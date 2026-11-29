@@ -143,8 +143,8 @@
     </div>
 
     <!-- ==================== MODAL TAMBAH / EDIT SOAL (PORTAL GURU MAPEL) ==================== -->
-    <div id="questionFormModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-6 my-8 border border-slate-200">
+    <div id="questionFormModal" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-5 sm:p-6 my-2 sm:my-4 max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2.5rem)] overflow-y-auto border border-slate-200">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
@@ -347,16 +347,31 @@
                 </div>
 
                 <!-- Bagian Menjodohkan -->
-                <div id="qSectionJODOH" class="hidden space-y-3">
+                <div id="qSectionJODOH" class="hidden space-y-3.5">
                     <div class="p-3.5 rounded-xl border border-purple-200 bg-purple-50/60 text-xs text-purple-900">
-                        Isi pasangan yang <strong>benar</strong> (kiri ⇄ kanan), minimal 2 dan maksimal 8 pasangan. Siswa akan melihat kolom kanan dalam urutan acak dan memilih huruf pasangannya.
-                        Soal dianggap benar jika <strong>semua</strong> pasangan benar.
+                        Isi pasangan yang <strong>benar</strong> (kiri ⇄ kanan), minimal 2 dan maksimal 8 pasangan. Anda juga dapat menambahkan <strong>jawaban pengecoh</strong> (opsional) agar pilihan di kolom kanan lebih banyak daripada jumlah pernyataan kiri (misal 5 soal dengan 7 pilihan).
                     </div>
-                    <div id="qPairsContainer" class="space-y-2"></div>
-                    <button type="button" id="btnAddPair" onclick="addPair()"
-                            class="px-3.5 py-2 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-bold transition disabled:opacity-40 disabled:pointer-events-none">
-                        + Tambah Pasangan
-                    </button>
+                    <div class="space-y-2">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-purple-800">Pasangan Benar (Kiri ⇄ Kanan)</span>
+                        <div id="qPairsContainer" class="space-y-2"></div>
+                        <button type="button" id="btnAddPair" onclick="addPair()"
+                                class="px-3.5 py-2 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-bold transition disabled:opacity-40 disabled:pointer-events-none">
+                            + Tambah Pasangan
+                        </button>
+                    </div>
+                    <div class="pt-3 border-t border-purple-200/70 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="block text-[11px] font-bold uppercase tracking-wider text-amber-800">Jawaban Pengecoh / Distraktor (Opsional)</span>
+                                <span class="text-[11px] text-slate-500">Pilihan tambahan di kolom kanan yang tidak berpasangan dengan pernyataan mana pun.</span>
+                            </div>
+                            <button type="button" id="btnAddDistractor" onclick="addDistractor()"
+                                    class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition disabled:opacity-40 disabled:pointer-events-none">
+                                + Tambah Pengecoh
+                            </button>
+                        </div>
+                        <div id="qDistractorsContainer" class="space-y-2"></div>
+                    </div>
                 </div>
 
                 <!-- Bagian Essay -->
@@ -1521,7 +1536,7 @@
                 badge: "bg-purple-50 border-purple-200 text-purple-800",
                 border: "border-l-purple-500",
                 studentHint: "Pasangkan setiap pernyataan di kiri dengan pilihan yang sesuai di kanan (pilih hurufnya).",
-                formHint: "Isi pasangan yang benar. Urutan pilihan di kolom kanan akan diacak otomatis untuk siswa."
+                formHint: "Isi pasangan yang benar dan tambahkan jawaban pengecoh bila perlu. Urutan pilihan kanan akan diacak otomatis untuk siswa."
             },
             ESSAY: {
                 label: "Essay / Uraian",
@@ -1532,6 +1547,7 @@
             }
         };
         let draftPairs = [{ left: "", right: "" }, { left: "", right: "" }];
+        let draftDistractors = [];
 
         const DEFAULT_QUESTIONS = [
             {
@@ -1956,13 +1972,23 @@
             return idx;
         }
 
-        // Urutan kolom kanan (diacak tetap per soal) + kunci huruf untuk tiap pernyataan kiri
+        // Urutan kolom kanan (pasangan benar + pengecoh, diacak tetap per soal) + kunci huruf untuk tiap pernyataan kiri
         function getMatchingLayout(q) {
-            const n = q.pairs.length;
-            const order = seededOrder(n, q.id || q.question);
-            const keyLetters = new Array(n);
-            order.forEach((orig, pos) => { keyLetters[orig] = String.fromCharCode(65 + pos); });
-            return { order, keyLetters };
+            const nPairs = q.pairs.length;
+            const distractors = Array.isArray(q.distractors) ? q.distractors : [];
+            const rightPool = [
+                ...q.pairs.map(p => p.right),
+                ...distractors
+            ];
+            const totalRight = rightPool.length;
+            const order = seededOrder(totalRight, q.id || q.question);
+            const keyLetters = new Array(nPairs);
+            order.forEach((orig, pos) => {
+                if (orig < nPairs) {
+                    keyLetters[orig] = String.fromCharCode(65 + pos);
+                }
+            });
+            return { order, keyLetters, rightPool };
         }
 
         function getAnswerKey(q) {
@@ -1996,6 +2022,9 @@
                     left: String((p && p.left) || "").trim(),
                     right: String((p && p.right) || "").trim()
                 })).filter(p => p.left && p.right).slice(0, 8)
+                : [];
+            const distractors = Array.isArray(q.distractors)
+                ? q.distractors.map(d => String(d || "").trim()).filter(Boolean).slice(0, 8)
                 : [];
             const blankImgs = { A: "", B: "", C: "", D: "" };
 
@@ -2039,6 +2068,7 @@
                 image: String(q.image || "").trim(),
                 type,
                 pairs: type === "JODOH" ? pairs : [],
+                distractors: type === "JODOH" ? distractors : [],
                 options,
                 optionImages,
                 answer
@@ -2952,7 +2982,9 @@
 
                 let keyLabel;
                 if (q.type === "BS") keyLabel = `Kunci: ${q.answer === "A" ? "Benar" : "Salah"}`;
-                else if (q.type === "JODOH") keyLabel = `${q.pairs.length} Pasangan`;
+                else if (q.type === "JODOH") keyLabel = q.distractors && q.distractors.length > 0
+                    ? `${q.pairs.length} Pasangan • ${q.distractors.length} Pengecoh (${q.pairs.length + q.distractors.length} Pilihan)`
+                    : `${q.pairs.length} Pasangan`;
                 else if (q.type === "ESSAY") keyLabel = "Dinilai manual";
                 else keyLabel = `Kunci: ${q.answer}`;
 
@@ -2982,6 +3014,12 @@
                             }).join("")}
                         </div>`;
                 } else if (q.type === "JODOH") {
+                    const distractorHtml = (q.distractors && q.distractors.length > 0)
+                        ? `<div class="mt-2 p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 flex flex-wrap items-center gap-1.5">
+                               <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 mr-1">Jawaban Pengecoh:</span>
+                               ${q.distractors.map(d => `<span class="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 font-semibold">${escapeHtml(d)}</span>`).join("")}
+                           </div>`
+                        : "";
                     bodyHtml = `
                         <div class="space-y-1.5 text-xs">
                             <div class="grid grid-cols-[1.5rem_1fr_1.5rem_1fr] gap-2 px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -2994,6 +3032,7 @@
                                     <span class="text-purple-500 font-bold text-center">⇄</span>
                                     <span class="font-semibold text-emerald-800">${escapeHtml(p.right)}</span>
                                 </div>`).join("")}
+                            ${distractorHtml}
                         </div>`;
                 } else {
                     bodyHtml = `
@@ -3129,7 +3168,10 @@
                     ta.placeholder = "Tuliskan butir pertanyaan di sini...";
                 }
             }
-            if (type === "JODOH") renderPairsEditor();
+            if (type === "JODOH") {
+                renderPairsEditor();
+                renderDistractorsEditor();
+            }
         }
 
         function renderPairsEditor() {
@@ -3161,6 +3203,37 @@
             if (draftPairs.length <= 2) return;
             draftPairs.splice(i, 1);
             renderPairsEditor();
+        }
+
+        function renderDistractorsEditor() {
+            const box = document.getElementById("qDistractorsContainer");
+            if (!box) return;
+            if (draftDistractors.length === 0) {
+                box.innerHTML = `<p class="text-[11px] text-slate-400 italic">Belum ada jawaban pengecoh. Klik "+ Tambah Pengecoh" jika ingin menambah pilihan pengecoh.</p>`;
+            } else {
+                box.innerHTML = draftDistractors.map((val, i) => `
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-1 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold shrink-0">Pengecoh ${i + 1}</span>
+                        <input type="text" value="${escapeHtml(val)}" oninput="draftDistractors[${i}] = this.value" placeholder="Teks pilihan jawaban pengecoh (kolom kanan)"
+                               class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-amber-300 bg-amber-50/40 text-sm focus:bg-white focus:border-amber-600 outline-none transition">
+                        <button type="button" onclick="removeDistractor(${i})"
+                                class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 shrink-0" title="Hapus pengecoh">✕</button>
+                    </div>
+                `).join("");
+            }
+            const addBtn = document.getElementById("btnAddDistractor");
+            if (addBtn) addBtn.disabled = draftDistractors.length >= 8;
+        }
+
+        function addDistractor() {
+            if (draftDistractors.length >= 8) return;
+            draftDistractors.push("");
+            renderDistractorsEditor();
+        }
+
+        function removeDistractor(i) {
+            draftDistractors.splice(i, 1);
+            renderDistractorsEditor();
         }
 
         function openQuestionModal(editIndex = -1) {
@@ -3200,6 +3273,7 @@
                 draftPairs = q.pairs.length >= 2
                     ? q.pairs.map(p => ({ left: p.left, right: p.right }))
                     : [{ left: "", right: "" }, { left: "", right: "" }];
+                draftDistractors = Array.isArray(q.distractors) ? [...q.distractors] : [];
                 setQuestionImagePreview(q.image || "");
                 ["A", "B", "C", "D"].forEach(l => setOptionImagePreview(l, q.optionImages[l] || ""));
                 setQuestionType(q.type);
@@ -3220,6 +3294,7 @@
                 document.getElementById("inputQuestionAnswerBS").value = "A";
                 document.getElementById("inputEssayKey").value = "";
                 draftPairs = [{ left: "", right: "" }, { left: "", right: "" }];
+                draftDistractors = [];
                 setQuestionImagePreview("");
                 ["A", "B", "C", "D"].forEach(l => setOptionImagePreview(l, ""));
                 setQuestionType("PG");
@@ -3227,7 +3302,10 @@
 
             modal.classList.remove("hidden");
             modal.classList.add("flex");
-            setTimeout(() => document.getElementById("inputQuestionText").focus(), 50);
+            modal.scrollTop = 0;
+            const innerCard = modal.firstElementChild;
+            if (innerCard) innerCard.scrollTop = 0;
+            setTimeout(() => document.getElementById("inputQuestionText").focus({ preventScroll: true }), 50);
         }
 
         function closeQuestionModal() {
@@ -3273,6 +3351,7 @@
                 raw.answer = document.getElementById("inputEssayKey").value.trim();
             } else {
                 raw.pairs = draftPairs.map(p => ({ left: (p.left || "").trim(), right: (p.right || "").trim() }));
+                raw.distractors = draftDistractors.map(d => String(d || "").trim()).filter(Boolean);
             }
 
             const questionObj = normalizeQuestionRecord(raw);
@@ -3523,10 +3602,10 @@
                 fileName = `template_benar_salah_${safeSubj}.csv`;
             } else if (templateType === "JODOH") {
                 csvContent =
-                    "tipe,pertanyaan,pasangan,rombel\n" +
-                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas VII)!","Kiri 1=Kanan 1|Kiri 2=Kanan 2|Kiri 3=Kanan 3","VII-A"\n` +
-                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas VIII)!","Istilah A=Arti A|Istilah B=Arti B|Istilah C=Arti C","VIII-A"\n` +
-                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas IX)!","Konsep 1=Penjelasan 1|Konsep 2=Penjelasan 2","IX-A"\n`;
+                    "tipe,pertanyaan,pasangan,pengecoh,rombel\n" +
+                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas VII)!","Kiri 1=Kanan 1|Kiri 2=Kanan 2|Kiri 3=Kanan 3|Kiri 4=Kanan 4|Kiri 5=Kanan 5","Pengecoh 1|Pengecoh 2","VII-A"\n` +
+                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas VIII)!","Istilah A=Arti A|Istilah B=Arti B|Istilah C=Arti C","Pengecoh X|Pengecoh Y","VIII-A"\n` +
+                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas IX)!","Konsep 1=Penjelasan 1|Konsep 2=Penjelasan 2","Pengecoh Z","IX-A"\n`;
                 fileName = `template_menjodohkan_${safeSubj}.csv`;
             } else if (templateType === "ESSAY") {
                 csvContent =
@@ -3630,6 +3709,10 @@
                             } else if (typeof rawPairs === "string") {
                                 pairs = parsePairsString(rawPairs);
                             }
+                            const rawDist = item.distractors || item.pengecoh;
+                            const distractors = Array.isArray(rawDist)
+                                ? rawDist.map(d => String(d || "").trim()).filter(Boolean)
+                                : (typeof rawDist === "string" ? rawDist.split("|").map(s => s.trim()).filter(Boolean) : []);
 
                             const ans = typeVal === "BS"
                                 ? parseBsAnswer(rawAns, !!item.options)
@@ -3642,6 +3725,7 @@
                                 image: imgData,
                                 type: typeVal,
                                 pairs,
+                                distractors,
                                 options: { A: optA, B: optB, C: optC, D: optD },
                                 optionImages: {
                                     A: String(optImgs.A || optImgs.a || "").trim(),
@@ -3663,7 +3747,7 @@
                         );
 
                         const startRow = hasHeader ? 1 : 0;
-                        let qIdx = 0, aIdx = 1, bIdx = 2, cIdx = 3, dIdx = 4, ansIdx = 5, rombelIdx = 6, typeIdx = 7, pairIdx = 8;
+                        let qIdx = 0, aIdx = 1, bIdx = 2, cIdx = 3, dIdx = 4, ansIdx = 5, rombelIdx = 6, typeIdx = 7, pairIdx = 8, distIdx = 9;
 
                         if (hasHeader) {
                             const fQ = firstCols.findIndex(c => c.includes("pertanyaan") || c.includes("question") || c.includes("soal"));
@@ -3675,6 +3759,7 @@
                             const fRombel = firstCols.findIndex(c => c.includes("rombel") || c.includes("kelas"));
                             const fType = firstCols.findIndex(c => c === "tipe" || c === "jenis" || c === "type");
                             const fPair = firstCols.findIndex(c => c.includes("pasangan") || c.includes("pairs"));
+                            const fDist = firstCols.findIndex(c => c.includes("pengecoh") || c.includes("distractor"));
 
                             qIdx = fQ;
                             aIdx = fA;
@@ -3685,6 +3770,7 @@
                             rombelIdx = fRombel;
                             typeIdx = fType;
                             pairIdx = fPair;
+                            distIdx = fDist;
                         }
 
                         for (let i = startRow; i < lines.length; i++) {
@@ -3698,6 +3784,7 @@
                             const rombelVal = rombelIdx >= 0 ? (cols[rombelIdx] || "").trim() : "";
                             const typeVal = ((typeIdx >= 0 ? cols[typeIdx] : "") || "PG").trim().toUpperCase();
                             const pairsRaw = pairIdx >= 0 ? (cols[pairIdx] || "").trim() : "";
+                            const distRaw = distIdx >= 0 ? (cols[distIdx] || "").trim() : "";
 
                             const finalAns = typeVal === "BS"
                                 ? parseBsAnswer(rawAns || "Benar", false)
@@ -3710,6 +3797,7 @@
                                 image: "",
                                 type: typeVal,
                                 pairs: parsePairsString(pairsRaw),
+                                distractors: distRaw ? distRaw.split("|").map(s => s.trim()).filter(Boolean) : [],
                                 options: { A: optA, B: optB, C: optC, D: optD },
                                 optionImages: { A: "", B: "", C: "", D: "" },
                                 answer: finalAns
@@ -4734,12 +4822,12 @@
                             </div>`).join("")}
                     </div>
                     <div class="p-3.5 rounded-xl border border-purple-200 bg-purple-50/50 h-fit">
-                        <span class="block text-[11px] font-bold uppercase tracking-wider text-purple-800 mb-2">Pilihan Pasangan</span>
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-purple-800 mb-2">Pilihan Pasangan (${layout.rightPool.length} Pilihan)</span>
                         <div class="space-y-2">
                             ${layout.order.map((orig, pos) => `
                                 <div class="flex items-start gap-2.5">
                                     <span class="w-6 h-6 rounded-full bg-white border border-purple-300 text-purple-800 flex items-center justify-center text-[11px] font-bold shrink-0">${letters[pos]}</span>
-                                    <span class="${optSizeClass} text-slate-800 leading-snug">${escapeHtml(item.pairs[orig].right)}</span>
+                                    <span class="${optSizeClass} text-slate-800 leading-snug">${escapeHtml(layout.rightPool[orig])}</span>
                                 </div>`).join("")}
                         </div>
                     </div>`;
