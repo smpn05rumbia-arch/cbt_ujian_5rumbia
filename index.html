@@ -5035,5 +5035,19 @@
         }
     </script>
     <div id="printCardsArea"></div>
+    <script>
+        (function applyJenepontoLogo() {
+            const logoImg = document.getElementById("jenepontoLogoImg");
+            const fallbackSvg = document.getElementById("jenepontoLogoFallback");
+            if (logoImg) {
+                logoImg.src = "logo-jeneponto.png";
+                logoImg.classList.remove("hidden");
+            }
+            if (fallbackSvg) {
+                fallbackSvg.classList.add("hidden");
+            }
+        })();
+    </script>
+</body>
 </body>
 </html>
