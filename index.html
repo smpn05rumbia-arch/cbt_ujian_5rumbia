@@ -25,6 +25,27 @@
         .timer-warning {
             animation: pulseSlow 1.4s infinite;
         }
+        /* ===== Kartu Peserta ===== */
+        #printCardsArea { display: none; }
+        .kp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+        .kp-card { border: 1.5px dashed #64748b; border-radius: 8px; padding: 10px 14px; background: #fff; color: #0f172a;
+                   display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 62mm; box-sizing: border-box; }
+        .kp-school { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+        .kp-title { font-size: 10px; font-weight: 600; color: #475569; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; }
+        .kp-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #64748b; }
+        .kp-nisn { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 22px; font-weight: 800; letter-spacing: .06em;
+                   border: 2px solid #0f172a; border-radius: 6px; padding: 4px 8px; display: inline-block; margin: 2px 0 6px; }
+        .kp-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
+        .kp-meta { font-size: 11px; color: #334155; margin-top: 2px; }
+        .kp-foot { font-size: 9px; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 5px; line-height: 1.35; word-break: break-all; }
+        @media print {
+            @page { size: A4; margin: 10mm; }
+            html, body { background: #fff !important; }
+            body > *:not(#printCardsArea) { display: none !important; }
+            #printCardsArea { display: block !important; }
+            #printCardsArea .kp-grid { grid-template-columns: 1fr 1fr; gap: 4mm; }
+            #printCardsArea .kp-card { height: 62mm; min-height: 0; break-inside: avoid; page-break-inside: avoid; }
+        }
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
@@ -835,13 +856,25 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="downloadQuestionTemplateCSV()"
-                            class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-blue-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                        </svg>
-                        <span>Template CSV</span>
-                    </button>
+                    <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
+                        <span class="text-[11px] font-bold text-slate-500 px-1.5">Template CSV:</span>
+                        <button type="button" onclick="downloadQuestionTemplateCSV('PG')"
+                                class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-[11px] font-bold transition">
+                            PG
+                        </button>
+                        <button type="button" onclick="downloadQuestionTemplateCSV('BS')"
+                                class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-[11px] font-bold transition">
+                            Benar/Salah
+                        </button>
+                        <button type="button" onclick="downloadQuestionTemplateCSV('JODOH')"
+                                class="px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-[11px] font-bold transition">
+                            Menjodohkan
+                        </button>
+                        <button type="button" onclick="downloadQuestionTemplateCSV('ESSAY')"
+                                class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold transition">
+                            Essay
+                        </button>
+                    </div>
 
                     <button type="button" onclick="exportQuestionsJSON()"
                             class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
@@ -909,17 +942,23 @@
                 </form>
             </div>
 
-            <!-- Filter Rombel pada Daftar Soal Guru -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Filter Target Rombel:</span>
+            <!-- Filter Tingkat Kelas (VII, VIII, IX) & Rombel pada Daftar Soal Guru -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tingkat Kelas:</span>
+                        <div id="teacherLevelFilterChips" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <span id="teacherQuestionTotalInfo" class="text-xs font-bold text-blue-800">0 Soal Mapel</span>
+                </div>
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Target Rombel:</span>
                     <div id="teacherRombelFilterChips" class="flex flex-wrap gap-1.5"></div>
                 </div>
-                <span id="teacherQuestionTotalInfo" class="text-xs font-bold text-blue-800">0 Soal Mapel</span>
             </div>
 
             <div class="bg-blue-50/70 border border-blue-200/80 rounded-xl px-4 py-3 text-xs text-blue-900">
-                Mapel aktif: <strong id="teacherInfoSubjectLabel">-</strong>. Kolom CSV: <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200">pertanyaan,a,b,c,d,kunci,rombel</code> (kosongkan <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200">rombel</code> jika soal berlaku untuk semua rombel).
+                Mapel aktif: <strong id="teacherInfoSubjectLabel">-</strong>. Unduh template CSV terpisah sesuai jenis soal (<strong>PG</strong>, <strong>Benar/Salah</strong>, <strong>Menjodohkan</strong>, atau <strong>Essay</strong>). Isi kolom <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200">rombel</code> (mis. <code class="bg-white px-1 rounded border border-blue-200">VII-A</code>, <code class="bg-white px-1 rounded border border-blue-200">VIII-A</code>, <code class="bg-white px-1 rounded border border-blue-200">IX-A</code>) atau kosongkan untuk semua rombel.
             </div>
 
             <div id="teacherQuestionsContainer" class="space-y-4"></div>
@@ -970,6 +1009,11 @@
                         class="py-3.5 px-4 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap transition">
                     <span>Rombel / Kelas</span>
                     <span id="tabRombelCountBadge" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700">0</span>
+                </button>
+
+                <button type="button" id="adminTabBtn-cards" onclick="switchAdminTab('cards')"
+                        class="py-3.5 px-4 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+                    <span>Kartu Peserta</span>
                 </button>
 
                 <button type="button" id="adminTabBtn-questions" onclick="switchAdminTab('questions')"
@@ -1235,6 +1279,8 @@
             </div>
 
             <!-- TAB: HASIL UJIAN (SEMUA MAPEL) -->
+            <div id="adminPanel-cards" class="hidden"></div>
+
             <div id="adminPanel-questions" class="hidden"></div>
 
             <div id="adminPanel-results" class="hidden"></div>
@@ -1567,6 +1613,25 @@
         let teachers = [];
         let activeTeacher = null;
         let teacherRombelFilter = "ALL";
+        let teacherLevelFilter = "ALL";
+
+        function getRombelGradeLevel(rombel) {
+            const r = normalizeRombelValue(rombel);
+            if (!r) return "";
+            const m = r.match(/^(IX|VIII|VII|9|8|7)(?:[^A-Z0-9]|$)/);
+            if (!m) return "";
+            if (m[1] === "7") return "VII";
+            if (m[1] === "8") return "VIII";
+            if (m[1] === "9") return "IX";
+            return m[1];
+        }
+
+        function getGradeBadgeStyle(level) {
+            if (level === "VII") return { label: "Kelas VII", cls: "bg-sky-50 border-sky-200 text-sky-800" };
+            if (level === "VIII") return { label: "Kelas VIII", cls: "bg-violet-50 border-violet-200 text-violet-800" };
+            if (level === "IX") return { label: "Kelas IX", cls: "bg-rose-50 border-rose-200 text-rose-800" };
+            return { label: "Semua Tingkat", cls: "bg-slate-100 border-slate-200 text-slate-700" };
+        }
         let managedRombels = [];
         let registeredStudents = [];
         let questions = [];
@@ -2373,6 +2438,7 @@
 
             activeTeacher = found;
             teacherRombelFilter = "ALL";
+            teacherLevelFilter = "ALL";
             closeStaffLoginModal();
 
             const subj = normalizeSubjectName(activeTeacher.subject);
@@ -2742,9 +2808,42 @@
             if (tab === "results") renderResultsPanel("t");
         }
 
+        function selectTeacherLevelFilter(val) {
+            teacherLevelFilter = decodeURIComponent(val);
+            teacherRombelFilter = "ALL";
+            renderTeacherQuestionsList();
+        }
+
         function selectTeacherRombelFilter(val) {
             teacherRombelFilter = decodeURIComponent(val);
             renderTeacherQuestionsList();
+        }
+
+        function renderTeacherLevelFilterChips(subjectEntries) {
+            const container = document.getElementById("teacherLevelFilterChips");
+            if (!container) return;
+
+            const levels = [
+                { key: "ALL", label: "Semua Kelas", activeCls: "bg-blue-700 text-white", idleCls: "bg-slate-100 text-slate-700 hover:bg-slate-200" },
+                { key: "VII", label: "Kelas VII", activeCls: "bg-sky-700 text-white", idleCls: "bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100" },
+                { key: "VIII", label: "Kelas VIII", activeCls: "bg-violet-700 text-white", idleCls: "bg-violet-50 border border-violet-200 text-violet-800 hover:bg-violet-100" },
+                { key: "IX", label: "Kelas IX", activeCls: "bg-rose-700 text-white", idleCls: "bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100" },
+                { key: "__ALL_LEVEL__", label: "Lintas Kelas", activeCls: "bg-emerald-700 text-white", idleCls: "bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100" }
+            ];
+
+            container.innerHTML = levels.map(lv => {
+                const count = subjectEntries.filter(({ q }) => {
+                    const gl = getRombelGradeLevel(q.rombel);
+                    if (lv.key === "ALL") return true;
+                    if (lv.key === "__ALL_LEVEL__") return !gl;
+                    return gl === lv.key;
+                }).length;
+                const isActive = teacherLevelFilter === lv.key;
+                return `<button type="button" onclick="selectTeacherLevelFilter('${lv.key}')"
+                        class="px-3 py-1 rounded-lg text-[11px] font-bold transition ${isActive ? lv.activeCls : lv.idleCls}">
+                    ${lv.label} (${count})
+                </button>`;
+            }).join("");
         }
 
         function renderTeacherRombelFilterChips(subjectEntries) {
@@ -2805,9 +2904,18 @@
                 .map((q, idx) => ({ q: normalizeQuestionRecord(q), idx }))
                 .filter(entry => entry.q.teacherId === (activeTeacher ? activeTeacher.id : "__none__"));
 
-            renderTeacherRombelFilterChips(subjectEntries);
+            renderTeacherLevelFilterChips(subjectEntries);
 
-            const filteredEntries = subjectEntries.filter(({ q }) => {
+            const levelFilteredEntries = subjectEntries.filter(({ q }) => {
+                if (teacherLevelFilter === "ALL") return true;
+                const gl = getRombelGradeLevel(q.rombel);
+                if (teacherLevelFilter === "__ALL_LEVEL__") return !gl;
+                return gl === teacherLevelFilter;
+            });
+
+            renderTeacherRombelFilterChips(levelFilteredEntries);
+
+            const filteredEntries = levelFilteredEntries.filter(({ q }) => {
                 if (teacherRombelFilter === "ALL") return true;
                 const r = normalizeRombelValue(q.rombel);
                 if (teacherRombelFilter === "__ALL_ROMBEL__") return !r;
@@ -2838,6 +2946,8 @@
                 const optImgs = q.optionImages || {};
                 const hasOptImg = ["A", "B", "C", "D"].some(l => !!optImgs[l]);
                 const rombelLabel = q.rombel ? `Rombel: ${q.rombel}` : "Semua Rombel";
+                const gradeLevel = getRombelGradeLevel(q.rombel);
+                const gradeBadge = getGradeBadgeStyle(gradeLevel);
                 const meta = QUESTION_TYPES[q.type] || QUESTION_TYPES.PG;
 
                 let keyLabel;
@@ -2927,6 +3037,9 @@
                                 <span class="text-[11px] text-slate-400 font-semibold">Bank #${idx + 1}</span>
                                 <span class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold text-xs">
                                     ${escapeHtml(q.subject)}
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg font-bold text-xs border ${gradeBadge.cls}">
+                                    ${escapeHtml(gradeBadge.label)}
                                 </span>
                                 <span class="px-2.5 py-1 rounded-lg font-bold text-xs border ${
                                     q.rombel
@@ -3094,7 +3207,9 @@
                 titleEl.textContent = `Tambah Soal (${subj})`;
                 const presetRombel = (teacherRombelFilter !== "ALL" && teacherRombelFilter !== "__ALL_ROMBEL__")
                     ? teacherRombelFilter
-                    : "";
+                    : ((teacherLevelFilter === "VII" || teacherLevelFilter === "VIII" || teacherLevelFilter === "IX")
+                        ? (getKnownRombels().find(r => getRombelGradeLevel(r) === teacherLevelFilter) || `${teacherLevelFilter}-A`)
+                        : "");
                 document.getElementById("inputQuestionRombel").value = presetRombel;
                 document.getElementById("inputQuestionText").value = "";
                 document.getElementById("inputOptionA").value = "";
@@ -3182,6 +3297,83 @@
             closeQuestionModal();
         }
 
+        let cardsRombel = "ALL";
+
+        function getCardStudents() {
+            return registeredStudents
+                .map(st => ({ ...st, className: normalizeRombelValue(st.className) }))
+                .filter(st => cardsRombel === "ALL" || st.className === cardsRombel)
+                .sort((a, b) => (a.className || "").localeCompare(b.className || "", "id") || String(a.name).localeCompare(String(b.name), "id"));
+        }
+
+        function buildCardsHtml(list) {
+            const url = /^https?:/.test(location.protocol) ? location.href.split("#")[0] : "";
+            const school = escapeHtml(examConfig.schoolName || "");
+            const title = escapeHtml(examConfig.title || "");
+            return list.map(st => {
+                const ttl = [st.birthPlace, st.birthDate].filter(v => v && v !== "-").join(", ");
+                return `
+                    <div class="kp-card">
+                        <div>
+                            <div class="kp-school">${school}</div>
+                            <div class="kp-title">KARTU PESERTA &bull; ${title}</div>
+                        </div>
+                        <div>
+                            <div class="kp-label">NISN (untuk login ujian)</div>
+                            <div class="kp-nisn">${escapeHtml(st.nisn)}</div>
+                            <div class="kp-name">${escapeHtml(st.name)}</div>
+                            <div class="kp-meta">Rombel: ${escapeHtml(st.className || "-")}${ttl ? " &bull; " + escapeHtml(ttl) : ""}</div>
+                        </div>
+                        <div class="kp-foot">Masukkan NISN dan token ujian dari pengawas pada halaman login siswa.${url ? "<br>" + escapeHtml(url) : ""}</div>
+                    </div>`;
+            }).join("");
+        }
+
+        function renderCardsPanel() {
+            const box = document.getElementById("adminPanel-cards");
+            if (!box) return;
+            const rombels = Array.from(new Set(registeredStudents.map(st => normalizeRombelValue(st.className)).filter(Boolean)))
+                .sort((a, b) => a.localeCompare(b, "id"));
+            if (cardsRombel !== "ALL" && !rombels.includes(cardsRombel)) cardsRombel = "ALL";
+            const list = getCardStudents();
+            const opts = `<option value="ALL">Semua Rombel (${registeredStudents.length} siswa)</option>` + rombels.map(r => {
+                const n = registeredStudents.filter(st => normalizeRombelValue(st.className) === r).length;
+                return `<option value="${escapeHtml(r)}"${cardsRombel === r ? " selected" : ""}>${escapeHtml(r)} (${n})</option>`;
+            }).join("");
+
+            box.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-heading text-base font-bold text-slate-900">Kartu Peserta Ujian</h3>
+                            <p class="text-[11px] text-slate-500">Pilih rombel lalu cetak. Satu halaman A4 memuat 8 kartu. Token ujian tidak dicetak, bagikan oleh pengawas.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select onchange="setCardsRombel(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600">${opts}</select>
+                            <button type="button" onclick="printCards()" ${list.length === 0 ? "disabled" : ""}
+                                    class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition disabled:opacity-40 disabled:pointer-events-none">Cetak ${list.length} Kartu</button>
+                        </div>
+                    </div>
+                    <div class="p-4 max-h-[60vh] overflow-y-auto bg-slate-50">
+                        ${list.length === 0
+                            ? `<div class="p-8 text-center text-sm text-slate-500">Belum ada data siswa. Tambahkan siswa di tab Data Siswa terlebih dahulu.</div>`
+                            : `<div class="kp-grid">${buildCardsHtml(list)}</div>`}
+                    </div>
+                </div>`;
+        }
+
+        function setCardsRombel(val) {
+            cardsRombel = val;
+            renderCardsPanel();
+        }
+
+        function printCards() {
+            const list = getCardStudents();
+            if (list.length === 0) return;
+            document.getElementById("printCardsArea").innerHTML = `<div class="kp-grid">${buildCardsHtml(list)}</div>`;
+            window.print();
+        }
+
         let adminQFilter = "ALL";
 
         function setAdminQFilter(val) {
@@ -3216,6 +3408,7 @@
                                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
                                     <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${meta.badge}">${meta.label}</span>
                                     <span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-bold">${escapeHtml(q.subject)}</span>
+                                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${getGradeBadgeStyle(getRombelGradeLevel(q.rombel)).cls}">${escapeHtml(getGradeBadgeStyle(getRombelGradeLevel(q.rombel)).label)}</span>
                                     <span class="text-[11px] text-slate-500">${escapeHtml(teacherName(q.teacherId))} - ${q.rombel ? escapeHtml(q.rombel) : "Semua Rombel"}</span>
                                 </div>
                                 <p class="text-sm text-slate-700 leading-snug break-words">${escapeHtml(preview)}</p>
@@ -3314,19 +3507,49 @@
             });
         }
 
-        function downloadQuestionTemplateCSV() {
+        function downloadQuestionTemplateCSV(templateType = "PG") {
             const subj = getActiveTeacherSubject();
-            const csvContent =
-                "pertanyaan,a,b,c,d,kunci,rombel,tipe,pasangan\n" +
-                `"Contoh soal pilihan ganda ${subj} untuk semua rombel ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","A","","PG",""\n` +
-                `"Contoh soal pilihan ganda ${subj} khusus rombel VIII-A ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","B","VIII-A","PG",""\n` +
-                `"Contoh pernyataan benar/salah ${subj} ...","","","","","Benar","","BS",""\n` +
-                `"Contoh soal menjodohkan ${subj}: pasangkan kiri dengan kanan!","","","","","","","JODOH","Kiri 1=Kanan 1|Kiri 2=Kanan 2|Kiri 3=Kanan 3"\n`;
-            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const safeSubj = subj.toLowerCase().replace(/\s+/g, "_");
+            let csvContent = "";
+            let fileName = "";
+
+            if (templateType === "BS") {
+                csvContent =
+                    "tipe,pertanyaan,kunci,rombel\n" +
+                    `"BS","Contoh pernyataan Benar/Salah ${subj} untuk Kelas VII (VII-A) ...","Benar","VII-A"\n` +
+                    `"BS","Contoh pernyataan Benar/Salah ${subj} untuk Kelas VIII (VIII-A) ...","Salah","VIII-A"\n` +
+                    `"BS","Contoh pernyataan Benar/Salah ${subj} untuk Kelas IX (IX-A) ...","Benar","IX-A"\n` +
+                    `"BS","Contoh pernyataan Benar/Salah ${subj} untuk semua kelas ...","Salah",""\n`;
+                fileName = `template_benar_salah_${safeSubj}.csv`;
+            } else if (templateType === "JODOH") {
+                csvContent =
+                    "tipe,pertanyaan,pasangan,rombel\n" +
+                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas VII)!","Kiri 1=Kanan 1|Kiri 2=Kanan 2|Kiri 3=Kanan 3","VII-A"\n` +
+                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas VIII)!","Istilah A=Arti A|Istilah B=Arti B|Istilah C=Arti C","VIII-A"\n` +
+                    `"JODOH","Pasangkan pernyataan kiri dengan jawaban kanan (${subj} Kelas IX)!","Konsep 1=Penjelasan 1|Konsep 2=Penjelasan 2","IX-A"\n`;
+                fileName = `template_menjodohkan_${safeSubj}.csv`;
+            } else if (templateType === "ESSAY") {
+                csvContent =
+                    "tipe,pertanyaan,pedoman_jawaban,rombel\n" +
+                    `"ESSAY","Jelaskan secara singkat materi ${subj} untuk Kelas VII!","Poin 1: ...; Poin 2: ...","VII-A"\n` +
+                    `"ESSAY","Uraikan langkah penyelesaian soal ${subj} untuk Kelas VIII!","Langkah 1: ...; Langkah 2: ...","VIII-A"\n` +
+                    `"ESSAY","Analisislah permasalahan ${subj} untuk Kelas IX!","Kriteria jawaban lengkap dan runtut.","IX-A"\n`;
+                fileName = `template_essay_${safeSubj}.csv`;
+            } else {
+                csvContent =
+                    "tipe,pertanyaan,a,b,c,d,kunci,rombel\n" +
+                    `"PG","Contoh soal Pilihan Ganda ${subj} khusus Kelas VII (VII-A) ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","A","VII-A"\n` +
+                    `"PG","Contoh soal Pilihan Ganda ${subj} khusus Kelas VIII (VIII-A) ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","B","VIII-A"\n` +
+                    `"PG","Contoh soal Pilihan Ganda ${subj} khusus Kelas IX (IX-A) ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","C","IX-A"\n` +
+                    `"PG","Contoh soal Pilihan Ganda ${subj} untuk semua rombel ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","D",""\n`;
+                fileName = `template_pilihan_ganda_${safeSubj}.csv`;
+            }
+
+            const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            link.download = `template_soal_${subj.toLowerCase().replace(/\s+/g, "_")}.csv`;
+            link.download = fileName;
             link.click();
             URL.revokeObjectURL(url);
         }
@@ -3448,33 +3671,37 @@
                             const fB = firstCols.findIndex(c => c === "b" || c === "opsi b" || c === "pilihan b");
                             const fC = firstCols.findIndex(c => c === "c" || c === "opsi c" || c === "pilihan c");
                             const fD = firstCols.findIndex(c => c === "d" || c === "opsi d" || c === "pilihan d");
-                            const fAns = firstCols.findIndex(c => c.includes("kunci") || c.includes("answer") || c.includes("jawaban"));
+                            const fAns = firstCols.findIndex(c => c.includes("kunci") || c.includes("answer") || c.includes("jawaban") || c.includes("pedoman"));
                             const fRombel = firstCols.findIndex(c => c.includes("rombel") || c.includes("kelas"));
                             const fType = firstCols.findIndex(c => c === "tipe" || c === "jenis" || c === "type");
                             const fPair = firstCols.findIndex(c => c.includes("pasangan") || c.includes("pairs"));
 
-                            if (fQ !== -1) qIdx = fQ;
-                            if (fA !== -1) aIdx = fA;
-                            if (fB !== -1) bIdx = fB;
-                            if (fC !== -1) cIdx = fC;
-                            if (fD !== -1) dIdx = fD;
-                            if (fAns !== -1) ansIdx = fAns;
-                            if (fRombel !== -1) rombelIdx = fRombel;
+                            qIdx = fQ;
+                            aIdx = fA;
+                            bIdx = fB;
+                            cIdx = fC;
+                            dIdx = fD;
+                            ansIdx = fAns;
+                            rombelIdx = fRombel;
                             typeIdx = fType;
                             pairIdx = fPair;
                         }
 
                         for (let i = startRow; i < lines.length; i++) {
                             const cols = parseDelimitedLine(lines[i], delimiter);
-                            const qText = (cols[qIdx] || "").trim();
-                            const optA = (cols[aIdx] || "").trim();
-                            const optB = (cols[bIdx] || "").trim();
-                            const optC = (cols[cIdx] || "").trim();
-                            const optD = (cols[dIdx] || "").trim();
-                            const rawAns = (cols[ansIdx] || "A").trim();
-                            const rombelVal = (cols[rombelIdx] || "").trim();
+                            const qText = qIdx >= 0 ? (cols[qIdx] || "").trim() : "";
+                            const optA = aIdx >= 0 ? (cols[aIdx] || "").trim() : "";
+                            const optB = bIdx >= 0 ? (cols[bIdx] || "").trim() : "";
+                            const optC = cIdx >= 0 ? (cols[cIdx] || "").trim() : "";
+                            const optD = dIdx >= 0 ? (cols[dIdx] || "").trim() : "";
+                            const rawAns = ansIdx >= 0 ? (cols[ansIdx] || "").trim() : "";
+                            const rombelVal = rombelIdx >= 0 ? (cols[rombelIdx] || "").trim() : "";
                             const typeVal = ((typeIdx >= 0 ? cols[typeIdx] : "") || "PG").trim().toUpperCase();
-                            const pairsRaw = (pairIdx >= 0 ? cols[pairIdx] : "") || "";
+                            const pairsRaw = pairIdx >= 0 ? (cols[pairIdx] || "").trim() : "";
+
+                            const finalAns = typeVal === "BS"
+                                ? parseBsAnswer(rawAns || "Benar", false)
+                                : (typeVal === "ESSAY" ? rawAns : (rawAns || "A").toUpperCase());
 
                             const rec = normalizeQuestionRecord({
                                 subject: subj,
@@ -3485,7 +3712,7 @@
                                 pairs: parsePairsString(pairsRaw),
                                 options: { A: optA, B: optB, C: optC, D: optD },
                                 optionImages: { A: "", B: "", C: "", D: "" },
-                                answer: typeVal === "BS" ? parseBsAnswer(rawAns, false) : rawAns.toUpperCase()
+                                answer: finalAns
                             });
                             if (isValidQuestion(rec)) importedQuestions.push(rec);
                         }
@@ -3523,7 +3750,8 @@
            7. PORTAL ADMIN (KELOLA AKUN GURU PER MAPEL, DATA SISWA & PENGATURAN)
            ========================================================================= */
         function switchAdminTab(tabName) {
-            const tabs = ["teachers", "students", "rombels", "questions", "results", "settings"];
+            const tabs = ["teachers", "students", "rombels", "cards", "questions", "results", "settings"];
+            if (tabName === "cards") renderCardsPanel();
             if (tabName === "questions") renderAdminQuestions();
             if (tabName === "results") renderResultsPanel("a");
             if (tabName === "rombels") renderAdminRombelsTable();
@@ -4718,5 +4946,6 @@
             showView("viewStart");
         }
     </script>
+    <div id="printCardsArea"></div>
 </body>
 </html>
