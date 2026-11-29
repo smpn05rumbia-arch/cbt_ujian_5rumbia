@@ -164,6 +164,35 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL PENILAIAN JAWABAN SISWA ==================== -->
+    <div id="gradeModal" class="fixed inset-0 z-40 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-5">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-1 sm:my-3 border border-slate-200 flex flex-col max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2.5rem)]">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 id="gradeModalTitle" class="font-heading text-base sm:text-lg font-bold text-slate-900 truncate">Penilaian Jawaban</h3>
+                    <p id="gradeModalSub" class="text-[11px] sm:text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeGradeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0" title="Tutup">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div id="gradeModalBody" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50"></div>
+            <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white rounded-b-2xl">
+                <div>
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Nilai Akhir (pratinjau)</span>
+                    <div class="flex items-baseline gap-2">
+                        <span id="gradePreviewScore" class="font-heading text-3xl font-extrabold text-blue-700">0</span>
+                        <span id="gradePreviewDetail" class="text-[11px] text-slate-500"></span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeGradeModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                    <button type="button" onclick="saveGrade()" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Simpan Penilaian</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL TAMBAH / EDIT SOAL (PORTAL GURU MAPEL) ==================== -->
     <div id="questionFormModal" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-5 sm:p-6 my-2 sm:my-4 max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2.5rem)] overflow-y-auto border border-slate-200">
@@ -226,6 +255,13 @@
                         <button type="button" id="qTypeBtnESSAY" onclick="setQuestionType('ESSAY')">Essay / Uraian</button>
                     </div>
                     <span id="qTypeHint" class="block text-[11px] text-slate-500 mt-1.5"></span>
+                </div>
+
+                <div>
+                    <label for="inputQuestionWeight" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Bobot / Skor Maksimal Soal</label>
+                    <input type="number" id="inputQuestionWeight" min="0" step="0.5" value="1"
+                           class="w-full sm:w-48 px-3.5 py-2.5 rounded-xl border border-yellow-300 bg-yellow-50/60 text-sm font-bold text-yellow-950 focus:bg-white focus:border-yellow-600 outline-none transition">
+                    <span class="block text-[11px] text-slate-500 mt-1">Nilai akhir = total poin ÷ total bobot × 100. Untuk soal <strong>essay</strong>, bobot adalah skor maksimal yang bisa diberikan guru saat menilai (mis. 5 atau 10).</span>
                 </div>
 
                 <div>
@@ -797,7 +833,7 @@
                     <div class="py-6 px-4 rounded-2xl bg-slate-50 border border-slate-200 mb-6">
                         <span class="block text-xs font-bold uppercase tracking-wider text-slate-500">Nilai Akhir Anda</span>
                         <span id="resultScore" class="font-heading block text-6xl font-extrabold text-blue-700 mt-2">0</span>
-                        <span class="text-xs text-slate-400 mt-1 block">Skala Nilai 0 – 100</span>
+                        <span id="resultScaleNote" class="text-xs text-slate-400 mt-1 block">Skala Nilai 0 – 100</span>
                     </div>
 
                     <div class="grid grid-cols-3 gap-3 mb-7">
@@ -1902,9 +1938,11 @@
                 finishedAt: now,
                 durationSec: Math.max(0, Math.round((now - examStartedAt) / 1000)),
                 answers: studentExamQuestions.map((entry, idx) => ({
-                    qId: entry.q.id, chosen: userAnswers[idx] || "", key: getAnswerKey(entry.q)
+                    qId: entry.q.id, chosen: userAnswers[idx] || "", key: getAnswerKey(entry.q),
+                    type: entry.q.type, weight: entry.q.weight
                 }))
             };
+            record.score = calcResultScore(record).score;
             examResults.push(record);
             if (!safeStorageSet(STORAGE_KEYS.RESULTS, JSON.stringify(examResults))) {
                 openDialog({
@@ -1912,6 +1950,7 @@
                     message: "Penyimpanan browser penuh atau diblokir sehingga hasil ujian tidak tersimpan. Laporkan ke guru/proktor."
                 });
             }
+            return record;
         }
 
         function findTeacherByToken(token) {
@@ -2038,6 +2077,12 @@
             return !!(q.options.A && q.options.B && q.options.C && q.options.D);
         }
 
+        function normalizeWeight(v) {
+            if (v === undefined || v === null || String(v).trim() === "") return 1;
+            const w = parseFloat(String(v).replace(",", "."));
+            return isFinite(w) && w >= 0 ? Math.round(w * 100) / 100 : 1;
+        }
+
         function normalizeQuestionRecord(q) {
             const optImgs = q.optionImages || {};
             const rawType = String(q.type || q.tipe || "PG").toUpperCase();
@@ -2096,7 +2141,8 @@
                 distractors: type === "JODOH" ? distractors : [],
                 options,
                 optionImages,
-                answer
+                answer,
+                weight: normalizeWeight(q.weight !== undefined ? q.weight : q.bobot)
             };
         }
 
@@ -2723,18 +2769,27 @@
                     const sc = r.score >= 75 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : r.score >= 50 ? "bg-amber-50 text-amber-800 border-amber-200"
                         : "bg-rose-50 text-rose-700 border-rose-200";
+                    const cs = calcResultScore(r);
                     return `
                     <tr class="hover:bg-slate-50/80 transition">
                         <td class="py-3 px-3.5 text-xs font-semibold text-slate-400">${i + 1}</td>
                         <td class="py-3 px-3.5 font-mono text-xs font-bold text-blue-800">${escapeHtml(r.nisn)}</td>
-                        <td class="py-3 px-3.5 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
+                        <td class="py-3 px-3.5">
+                            <button type="button" onclick="openGradeModal('${p}', '${escapeHtml(r.id)}')" title="Klik untuk melihat jawaban & memberi nilai"
+                                    class="font-semibold text-blue-800 hover:text-blue-950 hover:underline text-left">${escapeHtml(r.name)}</button>
+                        </td>
                         <td class="py-3 px-3.5"><span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">${escapeHtml(r.className || "-")}</span></td>
                         ${p === "a" ? `<td class="py-3 px-3.5 text-xs font-semibold text-indigo-800">${escapeHtml(r.subject)}</td>` : ""}
-                        <td class="py-3 px-3.5"><span class="px-2.5 py-0.5 rounded-md border text-xs font-extrabold ${sc}">${escapeHtml(String(r.score))}</span></td>
+                        <td class="py-3 px-3.5">
+                            <span class="px-2.5 py-0.5 rounded-md border text-xs font-extrabold ${sc}">${escapeHtml(String(r.score))}</span>
+                            ${cs.pending > 0 ? `<span class="block text-[10px] font-bold text-amber-700 mt-1">Essay belum dinilai (${cs.pending})</span>` : (r.gradedAt ? `<span class="block text-[10px] font-semibold text-emerald-700 mt-1">Sudah dinilai guru</span>` : "")}
+                        </td>
                         <td class="py-3 px-3.5 text-xs text-slate-600">${r.correct} / ${r.wrong} / ${r.empty}</td>
                         <td class="py-3 px-3.5 text-xs text-slate-600">${escapeHtml(formatDurationSec(r.durationSec))}</td>
                         <td class="py-3 px-3.5 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(formatDateTimeId(r.finishedAt))}</td>
-                        <td class="py-3 px-3.5 text-right">
+                        <td class="py-3 px-3.5 text-right whitespace-nowrap">
+                            <button type="button" onclick="openGradeModal('${p}', '${escapeHtml(r.id)}')" title="Lihat jawaban & beri nilai"
+                                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition mr-1">Nilai</button>
                             <button type="button" onclick="confirmDeleteResult('${p}', '${escapeHtml(r.id)}')" title="Hapus hasil (siswa bisa mengulang)"
                                     class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 transition">Hapus</button>
                         </td>
@@ -2787,6 +2842,249 @@
                 </div>`;
         }
 
+        /* ---------- PENILAIAN GURU: BOBOT, SKOR MANUAL, NILAI AKHIR ---------- */
+        const round2 = n => Math.round(n * 100) / 100;
+
+        function resolveAnswerMeta(a) {
+            const raw = questions.find(x => x.id === a.qId);
+            const q = raw ? normalizeQuestionRecord(raw) : null;
+            const type = a.type || (q ? q.type : "PG");
+            const w = parseFloat(a.weight);
+            const weight = (a.weight !== undefined && a.weight !== null && isFinite(w) && w >= 0) ? w : (q ? q.weight : 1);
+            return { q, type, weight };
+        }
+
+        // Poin otomatis soal objektif (null untuk essay karena harus dinilai guru)
+        function autoPoints(a, meta) {
+            if (meta.type === "ESSAY") return null;
+            return a.chosen && String(a.chosen) === String(a.key) ? meta.weight : 0;
+        }
+
+        function effectivePoints(a, meta) {
+            if (a.awarded !== undefined && a.awarded !== null && a.awarded !== "" && isFinite(Number(a.awarded))) {
+                return Math.min(Math.max(Number(a.awarded), 0), meta.weight);
+            }
+            return autoPoints(a, meta);
+        }
+
+        // Nilai akhir 0-100 = total poin / total bobot. Essay yang belum dinilai tidak ikut dihitung.
+        function calcResultScore(r) {
+            if (!Array.isArray(r.answers) || r.answers.length === 0) {
+                return { score: r.score || 0, earned: 0, max: 0, pending: 0 };
+            }
+            let earned = 0, max = 0, pending = 0;
+            r.answers.forEach(a => {
+                const meta = resolveAnswerMeta(a);
+                const pts = effectivePoints(a, meta);
+                if (pts === null) { pending++; return; }
+                earned += pts;
+                max += meta.weight;
+            });
+            return { score: max > 0 ? Math.round((earned / max) * 100) : 0, earned: round2(earned), max: round2(max), pending };
+        }
+
+        let gradeCtx = null;
+        let gradeDraft = [];
+
+        function draftPoints(a, meta, v) {
+            const n = parseFloat(v);
+            if (v === "" || v === undefined || !isFinite(n)) return autoPoints(a, meta);
+            return Math.min(Math.max(n, 0), meta.weight);
+        }
+
+        function openGradeModal(p, id) {
+            const r = examResults.find(x => x.id === id);
+            if (!r) return;
+            if (p === "t" && (!activeTeacher || r.teacherId !== activeTeacher.id)) return;
+            gradeCtx = { p, id };
+            gradeDraft = (r.answers || []).map(a => {
+                const meta = resolveAnswerMeta(a);
+                const pts = effectivePoints(a, meta);
+                return pts === null ? "" : String(round2(pts));
+            });
+            renderGradeModal();
+            const modal = document.getElementById("gradeModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            document.getElementById("gradeModalBody").scrollTop = 0;
+        }
+
+        function closeGradeModal() {
+            const modal = document.getElementById("gradeModal");
+            if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); }
+            gradeCtx = null;
+        }
+
+        function gradeOptionRow(letter, text, isKey, isChosen) {
+            let cls = "bg-white border-slate-200 text-slate-600";
+            let badge = "";
+            if (isKey && isChosen) { cls = "bg-emerald-50 border-emerald-400 text-emerald-950 font-semibold"; badge = `<span class="ml-auto text-[10px] font-bold uppercase text-emerald-700">Kunci • Dipilih siswa</span>`; }
+            else if (isKey) { cls = "bg-emerald-50/60 border-emerald-300 text-emerald-950"; badge = `<span class="ml-auto text-[10px] font-bold uppercase text-emerald-700">Kunci</span>`; }
+            else if (isChosen) { cls = "bg-rose-50 border-rose-400 text-rose-950 font-semibold"; badge = `<span class="ml-auto text-[10px] font-bold uppercase text-rose-700">Dipilih siswa</span>`; }
+            return `<div class="flex items-center gap-2 p-2.5 rounded-xl border text-xs ${cls}">
+                        <span class="w-5 h-5 rounded-full bg-white border border-slate-300 text-slate-600 flex items-center justify-center text-[11px] font-bold shrink-0">${escapeHtml(letter)}</span>
+                        <span>${escapeHtml(text)}</span>${badge}
+                    </div>`;
+        }
+
+        function gradeAnswerBody(a, meta) {
+            const q = meta.q;
+            const chosen = String(a.chosen || "");
+            if (meta.type === "ESSAY") {
+                const guide = (q && q.answer) ? escapeHtml(q.answer).replace(/\n/g, "<br>") : `<em class="text-slate-400">Tidak ada pedoman.</em>`;
+                return `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Jawaban Siswa</span>
+                        <div class="text-sm text-slate-800 whitespace-pre-wrap break-words">${chosen ? escapeHtml(chosen) : `<em class="text-slate-400">Tidak dijawab.</em>`}</div>
+                    </div>
+                    <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/60 text-xs text-amber-950">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">Pedoman Penilaian</span>${guide}
+                    </div>`;
+            }
+            if (!q) {
+                return `<p class="text-xs text-slate-500">Soal sudah dihapus dari bank soal. Jawaban siswa: <strong>${escapeHtml(chosen || "-")}</strong> • Kunci: <strong>${escapeHtml(String(a.key || "-"))}</strong></p>`;
+            }
+            if (meta.type === "BS") {
+                return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">` +
+                    ["A", "B"].map(l => gradeOptionRow(l === "A" ? "✓" : "✕", l === "A" ? "Benar" : "Salah", String(a.key) === l, chosen === l)).join("") + `</div>`;
+            }
+            if (meta.type === "JODOH") {
+                const layout = getMatchingLayout(q);
+                const got = chosen.split("|");
+                return `<div class="space-y-1.5">` + q.pairs.map((pr, i) => {
+                    const letter = got[i] || "";
+                    const pos = letter ? letter.charCodeAt(0) - 65 : -1;
+                    const studentText = pos >= 0 && layout.order[pos] !== undefined ? layout.rightPool[layout.order[pos]] : "";
+                    const ok = letter && letter === layout.keyLetters[i];
+                    return `<div class="grid grid-cols-1 sm:grid-cols-[1.5rem_1fr_1fr_1fr] gap-2 items-center p-2.5 rounded-xl border text-xs ${ok ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-slate-200"}">
+                                <span class="w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center text-[11px] font-bold">${i + 1}</span>
+                                <span class="text-slate-800">${escapeHtml(pr.left)}</span>
+                                <span class="${ok ? "text-emerald-800" : "text-rose-700"} font-semibold">${studentText ? escapeHtml(letter + ". " + studentText) : "<em class='text-slate-400'>Kosong</em>"}</span>
+                                <span class="text-emerald-800">Kunci: ${escapeHtml(layout.keyLetters[i] + ". " + pr.right)}</span>
+                            </div>`;
+                }).join("") + `</div>`;
+            }
+            return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">` +
+                ["A", "B", "C", "D"].map(l => gradeOptionRow(l, q.options[l] || "", q.answer === l, chosen === l)).join("") + `</div>`;
+        }
+
+        function renderGradeModal() {
+            const r = gradeCtx && examResults.find(x => x.id === gradeCtx.id);
+            if (!r) return;
+            document.getElementById("gradeModalTitle").textContent = r.name;
+            document.getElementById("gradeModalSub").textContent =
+                `NISN ${r.nisn} • Rombel ${r.className || "-"} • ${r.subject} • Selesai ${formatDateTimeId(r.finishedAt)}`;
+            const body = document.getElementById("gradeModalBody");
+
+            if (!Array.isArray(r.answers) || r.answers.length === 0) {
+                body.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">Rincian jawaban tidak tersimpan untuk hasil ujian ini, sehingga tidak bisa dinilai ulang.</div>`;
+                updateGradePreview();
+                return;
+            }
+
+            body.innerHTML = r.answers.map((a, i) => {
+                const meta = resolveAnswerMeta(a);
+                const tm = QUESTION_TYPES[meta.type] || QUESTION_TYPES.PG;
+                const auto = autoPoints(a, meta);
+                let verdict;
+                if (meta.type === "ESSAY") verdict = `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">Dinilai manual</span>`;
+                else if (!a.chosen) verdict = `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-bold">Kosong</span>`;
+                else if (auto > 0) verdict = `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">Benar</span>`;
+                else verdict = `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[11px] font-bold">Salah</span>`;
+                const qText = meta.q ? escapeHtml(meta.q.question) : "<em class='text-slate-400'>(teks soal tidak tersedia)</em>";
+                const img = meta.q && meta.q.image ? `<img src="${escapeHtml(meta.q.image)}" alt="Gambar Soal" class="max-h-40 w-auto rounded-xl border border-slate-200 bg-white object-contain mt-2">` : "";
+                const hint = meta.type === "ESSAY" ? "Isi skor 0 – " + meta.weight : "Kosongkan = otomatis (" + round2(auto || 0) + ")";
+                return `
+                <div class="bg-white rounded-2xl border border-slate-200 border-l-4 ${tm.border} shadow-sm p-4">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">${i + 1}</span>
+                        <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${tm.badge}">${tm.label}</span>
+                        ${verdict}
+                        <span class="px-2 py-0.5 rounded-md bg-yellow-50 border border-yellow-200 text-yellow-800 text-[11px] font-bold">Bobot: ${meta.weight}</span>
+                    </div>
+                    <p class="text-sm font-medium text-slate-800 leading-relaxed">${qText}</p>
+                    ${img}
+                    <div class="mt-3 space-y-2">${gradeAnswerBody(a, meta)}</div>
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                        <label for="gradePts-${i}" class="text-xs font-bold text-slate-700">Skor:</label>
+                        <input type="number" id="gradePts-${i}" min="0" max="${meta.weight}" step="0.5" value="${escapeHtml(gradeDraft[i])}"
+                               oninput="onGradeInput(${i}, this)" placeholder="${meta.type === "ESSAY" ? "Belum dinilai" : "Otomatis"}"
+                               class="w-28 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:border-blue-600 outline-none">
+                        <span class="text-xs font-semibold text-slate-500">/ ${meta.weight}</span>
+                        <div class="flex flex-wrap items-center gap-1.5 ml-1">
+                            <button type="button" onclick="setGradePts(${i}, '0')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition">0</button>
+                            ${meta.type === "ESSAY" ? `<button type="button" onclick="setGradePts(${i}, '${round2(meta.weight / 2)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition">½</button>` : ""}
+                            <button type="button" onclick="setGradePts(${i}, '${meta.weight}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold transition">Penuh</button>
+                        </div>
+                        <span class="text-[11px] text-slate-400 w-full sm:w-auto sm:ml-auto">${escapeHtml(hint)}</span>
+                    </div>
+                </div>`;
+            }).join("");
+            updateGradePreview();
+        }
+
+        function setGradePts(i, val) {
+            const el = document.getElementById("gradePts-" + i);
+            if (el) el.value = val;
+            gradeDraft[i] = String(val);
+            updateGradePreview();
+        }
+
+        function onGradeInput(i, el) {
+            gradeDraft[i] = el.value;
+            const max = parseFloat(el.max);
+            const n = parseFloat(el.value);
+            el.classList.toggle("border-rose-500", isFinite(n) && (n > max || n < 0));
+            updateGradePreview();
+        }
+
+        function updateGradePreview() {
+            const r = gradeCtx && examResults.find(x => x.id === gradeCtx.id);
+            if (!r) return;
+            let earned = 0, max = 0, pending = 0;
+            (r.answers || []).forEach((a, i) => {
+                const meta = resolveAnswerMeta(a);
+                const pts = draftPoints(a, meta, gradeDraft[i]);
+                if (pts === null) { pending++; return; }
+                earned += pts;
+                max += meta.weight;
+            });
+            const score = max > 0 ? Math.round((earned / max) * 100) : 0;
+            document.getElementById("gradePreviewScore").textContent = score;
+            document.getElementById("gradePreviewDetail").textContent =
+                `${round2(earned)} dari ${round2(max)} poin` + (pending > 0 ? ` • ${pending} essay belum dinilai (belum dihitung)` : "");
+        }
+
+        function saveGrade() {
+            const r = gradeCtx && examResults.find(x => x.id === gradeCtx.id);
+            if (!r) return;
+            if (!Array.isArray(r.answers) || r.answers.length === 0) { closeGradeModal(); return; }
+            const p = gradeCtx.p;
+            r.answers.forEach((a, i) => {
+                const meta = resolveAnswerMeta(a);
+                a.type = meta.type;
+                a.weight = meta.weight;
+                const v = gradeDraft[i];
+                const n = parseFloat(v);
+                if (v === "" || v === undefined || !isFinite(n)) { delete a.awarded; return; }
+                const pts = round2(Math.min(Math.max(n, 0), meta.weight));
+                if (meta.type !== "ESSAY" && pts === autoPoints(a, meta)) delete a.awarded;
+                else a.awarded = pts;
+            });
+            const cs = calcResultScore(r);
+            r.score = cs.score;
+            r.gradedAt = Date.now();
+            r.gradedBy = activeTeacher ? activeTeacher.name : "Admin";
+            closeGradeModal();
+            saveExamResultsStore();
+            renderResultsPanel(p);
+            openDialog({
+                title: "Penilaian Disimpan",
+                message: `Nilai akhir ${r.name} sekarang ${r.score} (${cs.earned} dari ${cs.max} poin).` +
+                    (cs.pending > 0 ? ` Masih ada ${cs.pending} soal essay yang belum dinilai dan belum dihitung.` : "")
+            });
+        }
+
         function confirmDeleteResult(p, id) {
             const r = examResults.find(x => x.id === id);
             if (!r) return;
@@ -2827,12 +3125,12 @@
                 return;
             }
             const esc = v => '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"';
-            const header = ["No", "NISN", "Nama", "Rombel", "Mapel", "Guru", "Nilai", "Benar", "Salah", "Kosong", "Jumlah Soal", "Durasi (menit)", "Selesai"];
+            const header = ["No", "NISN", "Nama", "Rombel", "Mapel", "Guru", "Nilai", "Benar", "Salah", "Kosong", "Jumlah Soal", "Essay Belum Dinilai", "Durasi (menit)", "Selesai"];
             const lines = [header.map(esc).join(";")];
             rows.forEach((r, i) => {
                 lines.push([
                     i + 1, '="' + r.nisn + '"', r.name, r.className, r.subject, r.teacherName,
-                    r.score, r.correct, r.wrong, r.empty, r.total,
+                    r.score, r.correct, r.wrong, r.empty, r.total, calcResultScore(r).pending,
                     ((r.durationSec || 0) / 60).toFixed(1), formatDateTimeId(r.finishedAt)
                 ].map(esc).join(";"));
             });
@@ -3115,6 +3413,7 @@
                                 <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs">
                                     ${escapeHtml(keyLabel)}
                                 </span>
+                                <span class="px-2.5 py-1 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800 font-bold text-xs">Bobot: ${q.weight}</span>
                                 ${q.image ? `<span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 font-semibold text-xs">Gambar Soal</span>` : ""}
                                 ${hasOptImg ? `<span class="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-800 font-semibold text-xs">Gambar Opsi</span>` : ""}
                             </div>
@@ -3287,6 +3586,7 @@
                 }
                 titleEl.textContent = `Edit Soal ${QUESTION_TYPES[q.type].label} (${subj})`;
                 document.getElementById("inputQuestionRombel").value = q.rombel || "";
+                document.getElementById("inputQuestionWeight").value = q.weight;
                 document.getElementById("inputQuestionText").value = q.question;
                 document.getElementById("inputOptionA").value = q.options.A;
                 document.getElementById("inputOptionB").value = q.options.B;
@@ -3310,6 +3610,7 @@
                         ? (getKnownRombels().find(r => getRombelGradeLevel(r) === teacherLevelFilter) || `${teacherLevelFilter}-A`)
                         : "");
                 document.getElementById("inputQuestionRombel").value = presetRombel;
+                document.getElementById("inputQuestionWeight").value = 1;
                 document.getElementById("inputQuestionText").value = "";
                 document.getElementById("inputOptionA").value = "";
                 document.getElementById("inputOptionB").value = "";
@@ -3353,7 +3654,8 @@
                 rombel: document.getElementById("inputQuestionRombel").value,
                 question: document.getElementById("inputQuestionText").value.trim(),
                 image: document.getElementById("inputQuestionImageData").value || "",
-                type
+                type,
+                weight: document.getElementById("inputQuestionWeight").value
             };
 
             if (type === "PG") {
@@ -3634,10 +3936,10 @@
                 fileName = `template_menjodohkan_${safeSubj}.csv`;
             } else if (templateType === "ESSAY") {
                 csvContent =
-                    "tipe,pertanyaan,pedoman_jawaban,rombel\n" +
-                    `"ESSAY","Jelaskan secara singkat materi ${subj} untuk Kelas VII!","Poin 1: ...; Poin 2: ...","VII-A"\n` +
-                    `"ESSAY","Uraikan langkah penyelesaian soal ${subj} untuk Kelas VIII!","Langkah 1: ...; Langkah 2: ...","VIII-A"\n` +
-                    `"ESSAY","Analisislah permasalahan ${subj} untuk Kelas IX!","Kriteria jawaban lengkap dan runtut.","IX-A"\n`;
+                    "tipe,pertanyaan,pedoman_jawaban,rombel,bobot\n" +
+                    `"ESSAY","Jelaskan secara singkat materi ${subj} untuk Kelas VII!","Poin 1: ...; Poin 2: ...","VII-A","5"\n` +
+                    `"ESSAY","Uraikan langkah penyelesaian soal ${subj} untuk Kelas VIII!","Langkah 1: ...; Langkah 2: ...","VIII-A","5"\n` +
+                    `"ESSAY","Analisislah permasalahan ${subj} untuk Kelas IX!","Kriteria jawaban lengkap dan runtut.","IX-A","10"\n`;
                 fileName = `template_essay_${safeSubj}.csv`;
             } else {
                 csvContent =
@@ -3748,6 +4050,7 @@
                                 rombel: rombelVal,
                                 question: qText,
                                 image: imgData,
+                                weight: item.weight !== undefined ? item.weight : item.bobot,
                                 type: typeVal,
                                 pairs,
                                 distractors,
@@ -3772,7 +4075,7 @@
                         );
 
                         const startRow = hasHeader ? 1 : 0;
-                        let qIdx = 0, aIdx = 1, bIdx = 2, cIdx = 3, dIdx = 4, ansIdx = 5, rombelIdx = 6, typeIdx = 7, pairIdx = 8, distIdx = 9;
+                        let qIdx = 0, aIdx = 1, bIdx = 2, cIdx = 3, dIdx = 4, ansIdx = 5, rombelIdx = 6, typeIdx = 7, pairIdx = 8, distIdx = 9, weightIdx = -1;
 
                         if (hasHeader) {
                             const fQ = firstCols.findIndex(c => c.includes("pertanyaan") || c.includes("question") || c.includes("soal"));
@@ -3796,6 +4099,7 @@
                             typeIdx = fType;
                             pairIdx = fPair;
                             distIdx = fDist;
+                            weightIdx = firstCols.findIndex(c => c.includes("bobot") || c.includes("weight") || c.includes("skor"));
                         }
 
                         for (let i = startRow; i < lines.length; i++) {
@@ -3810,6 +4114,7 @@
                             const typeVal = ((typeIdx >= 0 ? cols[typeIdx] : "") || "PG").trim().toUpperCase();
                             const pairsRaw = pairIdx >= 0 ? (cols[pairIdx] || "").trim() : "";
                             const distRaw = distIdx >= 0 ? (cols[distIdx] || "").trim() : "";
+                            const weightRaw = weightIdx >= 0 ? (cols[weightIdx] || "").trim() : "";
 
                             const finalAns = typeVal === "BS"
                                 ? parseBsAnswer(rawAns || "Benar", false)
@@ -3820,6 +4125,7 @@
                                 rombel: rombelVal,
                                 question: qText,
                                 image: "",
+                                weight: weightRaw,
                                 type: typeVal,
                                 pairs: parsePairsString(pairsRaw),
                                 distractors: distRaw ? distRaw.split("|").map(s => s.trim()).filter(Boolean) : [],
@@ -5035,12 +5341,16 @@
             const score = objTotal > 0 ? Math.round((correctCount / objTotal) * 100) : 0;
             const rombelDisp = normalizeRombelValue(student.className) || "-";
 
-            saveExamResult({ correct: correctCount, wrong: wrongCount, empty: emptyCount, total, score, essay: essayTotal });
+            const savedRec = saveExamResult({ correct: correctCount, wrong: wrongCount, empty: emptyCount, total, score, essay: essayTotal });
             clearExamSession();
 
             document.getElementById("resultName").textContent = student.name;
             document.getElementById("resultClass").textContent = `NISN: ${student.nisn} • Rombel: ${rombelDisp}`;
-            document.getElementById("resultScore").textContent = score;
+            document.getElementById("resultScore").textContent = savedRec ? savedRec.score : score;
+            const scaleEl = document.getElementById("resultScaleNote");
+            if (scaleEl) scaleEl.textContent = essayTotal > 0
+                ? "Skala Nilai 0 – 100 • Nilai sementara, soal essay dinilai oleh guru"
+                : "Skala Nilai 0 – 100";
             document.getElementById("resultCorrect").textContent = correctCount;
             document.getElementById("resultWrong").textContent = wrongCount;
             document.getElementById("resultEmpty").textContent = emptyCount;
