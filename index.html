@@ -972,6 +972,11 @@
                     <span id="tabRombelCountBadge" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700">0</span>
                 </button>
 
+                <button type="button" id="adminTabBtn-questions" onclick="switchAdminTab('questions')"
+                        class="py-3.5 px-4 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+                    <span>Bank Soal</span>
+                </button>
+
                 <button type="button" id="adminTabBtn-results" onclick="switchAdminTab('results')"
                         class="py-3.5 px-4 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap transition">
                     <span>Hasil Ujian</span>
@@ -1212,6 +1217,8 @@
             </div>
 
             <!-- TAB: HASIL UJIAN (SEMUA MAPEL) -->
+            <div id="adminPanel-questions" class="hidden"></div>
+
             <div id="adminPanel-results" class="hidden"></div>
 
             <!-- TAB 3: PENGATURAN UJIAN, TOKEN & PIN ADMIN -->
@@ -1298,6 +1305,118 @@
             SESSION: "cbt_anbk_active_session_v1"
         };
 
+        /* ===== SUPABASE START ===== */
+        const SB_URL = "https://odjlystznfuincznkgrq.supabase.co";
+        const SB_KEY = "sb_publishable_-3ymhFW3N6XfDDQzU7XNfw_y2n9QE9D";
+        const SB_ARRAYS = {
+            [STORAGE_KEYS.TEACHERS]: { t: "teachers", pk: "id", ord: true, row: o => ({ id: o.id, name: o.name, subject: o.subject, pin: o.pin, data: o }) },
+            [STORAGE_KEYS.STUDENTS]: { t: "students", pk: "nisn", ord: false, row: o => ({ nisn: o.nisn, name: o.name, rombel: o.className || "", data: o }) },
+            [STORAGE_KEYS.QUESTIONS]: { t: "questions", pk: "id", ord: true, row: o => ({ id: o.id, teacher_id: o.teacherId, subject: o.subject, rombel: o.rombel, type: o.type, data: o }) },
+            [STORAGE_KEYS.RESULTS]: { t: "results", pk: "id", ord: false, row: o => ({ id: o.id, nisn: o.nisn, subject: o.subject, score: o.score, data: o }) }
+        };
+        const SB_SETTINGS = [STORAGE_KEYS.ADMIN_PIN, STORAGE_KEYS.EXAM_CONFIG, STORAGE_KEYS.ROMBELS];
+        const sbSeen = {};
+        const sbTimers = {};
+        let sbQueue = Promise.resolve();
+
+        async function sbReq(path, opts = {}) {
+            const r = await fetch(SB_URL + "/rest/v1/" + path, {
+                ...opts,
+                headers: { apikey: SB_KEY, "Content-Type": "application/json", ...(opts.headers || {}) }
+            });
+            if (!r.ok) throw new Error(r.status + " " + (await r.text()));
+            const txt = await r.text();
+            return txt ? JSON.parse(txt) : null;
+        }
+
+        async function sbPullAll() {
+            try {
+                for (const [key, cfg] of Object.entries(SB_ARRAYS)) {
+                    let all = [];
+                    for (let from = 0; ; from += 1000) {
+                        const rows = await sbReq(`${cfg.t}?select=data&order=${cfg.pk}.asc&limit=1000&offset=${from}`);
+                        all = all.concat(rows || []);
+                        if (!rows || rows.length < 1000) break;
+                    }
+                    let objs = all.map(r => r.data).filter(o => o && o[cfg.pk]);
+                    if (cfg.ord) objs.sort((a, b) => (a._o || 0) - (b._o || 0));
+                    sbSeen[key] = {};
+                    if (objs.length) {
+                        objs.forEach(o => { sbSeen[key][o[cfg.pk]] = JSON.stringify(o); });
+                        localStorage.setItem(key, JSON.stringify(objs));
+                    } else {
+                        const local = localStorage.getItem(key);
+                        if (local) sbSchedulePush(key, local);
+                    }
+                }
+                const st = (await sbReq("app_settings?select=key,value")) || [];
+                const remote = {};
+                st.forEach(r => { if (r.value && typeof r.value.v === "string") remote[r.key] = r.value.v; });
+                SB_SETTINGS.forEach(key => {
+                    if (key in remote) localStorage.setItem(key, remote[key]);
+                    else if (localStorage.getItem(key)) sbSchedulePush(key, localStorage.getItem(key));
+                });
+                return true;
+            } catch (e) {
+                console.error("Supabase pull gagal:", e);
+                return false;
+            }
+        }
+
+        function sbSchedulePush(key, value) {
+            clearTimeout(sbTimers[key]);
+            const delay = key === STORAGE_KEYS.RESULTS ? 0 : 500;
+            sbTimers[key] = setTimeout(() => {
+                sbQueue = sbQueue.then(() => sbPush(key, value)).catch(e => console.error("Supabase push gagal:", e));
+            }, delay);
+        }
+
+        async function sbPush(key, value) {
+            if (SB_SETTINGS.includes(key)) {
+                await sbReq("app_settings?on_conflict=key", {
+                    method: "POST",
+                    headers: { Prefer: "resolution=merge-duplicates" },
+                    body: JSON.stringify({ key, value: { v: value } })
+                });
+                return;
+            }
+            const cfg = SB_ARRAYS[key];
+            if (!cfg) return;
+            let arr;
+            try { arr = JSON.parse(value); } catch (e) { return; }
+            if (!Array.isArray(arr)) return;
+            const seen = sbSeen[key] || (sbSeen[key] = {});
+            const now = {};
+            const rows = [];
+            arr.forEach((o, i) => {
+                if (!o || !o[cfg.pk]) return;
+                const stored = cfg.ord ? { ...o, _o: i } : o;
+                const js = JSON.stringify(stored);
+                now[o[cfg.pk]] = js;
+                if (seen[o[cfg.pk]] !== js) rows.push(cfg.row(stored));
+            });
+            for (let i = 0; i < rows.length; i += 50) {
+                await sbReq(`${cfg.t}?on_conflict=${cfg.pk}`, {
+                    method: "POST",
+                    headers: { Prefer: "resolution=merge-duplicates" },
+                    body: JSON.stringify(rows.slice(i, i + 50))
+                });
+            }
+            const gone = Object.keys(seen).filter(id => !(id in now));
+            for (let i = 0; i < gone.length; i += 50) {
+                const list = gone.slice(i, i + 50).map(x => '"' + String(x).replace(/"/g, "") + '"').join(",");
+                await sbReq(`${cfg.t}?${cfg.pk}=in.(${list})`, { method: "DELETE" });
+            }
+            sbSeen[key] = now;
+        }
+
+        function safeStorageSet(key, value) {
+            const ok = safeStorageSetLocal(key, value);
+            if (SB_ARRAYS[key] || SB_SETTINGS.includes(key)) sbSchedulePush(key, value);
+            return ok;
+        }
+        /* ===== SUPABASE END ===== */
+
         function safeStorageGet(key) {
             try {
                 return localStorage.getItem(key);
@@ -1306,7 +1425,7 @@
             }
         }
 
-        function safeStorageSet(key, value) {
+        function safeStorageSetLocal(key, value) {
             try {
                 localStorage.setItem(key, value);
                 return true;
@@ -1971,11 +2090,18 @@
             }
         });
 
-        window.onload = function() {
+        window.onload = async function() {
+            const sbOk = await sbPullAll();
             setTimeout(tryResumeExamSession, 0);
             loadAdminData();
             populateTeacherSelectOptions();
             syncQuestionCountUI();
+            if (!sbOk) {
+                openDialog({
+                    title: "Database Tidak Terhubung",
+                    message: "Aplikasi tidak dapat terhubung ke database (Supabase). Data yang tampil hanya dari browser ini dan perubahan tidak dibagikan ke perangkat lain. Periksa koneksi internet lalu muat ulang halaman."
+                });
+            }
         };
 
         function showView(viewId) {
@@ -3038,6 +3164,102 @@
             closeQuestionModal();
         }
 
+        let adminQFilter = "ALL";
+
+        function setAdminQFilter(val) {
+            adminQFilter = val;
+            renderAdminQuestions();
+        }
+
+        function renderAdminQuestions() {
+            const box = document.getElementById("adminPanel-questions");
+            if (!box) return;
+            const teacherName = id => {
+                const t = teachers.find(x => x.id === id);
+                return t ? t.name : "(akun guru sudah dihapus)";
+            };
+            const entries = questions.map(q => normalizeQuestionRecord(q));
+            const shown = adminQFilter === "ALL" ? entries : entries.filter(q => q.teacherId === adminQFilter);
+            const filterOpts = `<option value="ALL">Semua guru (${entries.length} soal)</option>` + teachers.map(t => {
+                const n = entries.filter(q => q.teacherId === t.id).length;
+                return `<option value="${escapeHtml(t.id)}"${adminQFilter === t.id ? " selected" : ""}>${escapeHtml(t.name)} - ${escapeHtml(t.subject)} (${n})</option>`;
+            }).join("");
+            const clearLabel = adminQFilter === "ALL" ? "Hapus Semua Soal" : "Hapus Semua Soal Guru Ini";
+
+            const rowsHtml = shown.length === 0
+                ? `<div class="p-8 text-center text-sm text-slate-500">Belum ada soal pada pilihan ini.</div>`
+                : shown.map((q, i) => {
+                    const meta = QUESTION_TYPES[q.type] || QUESTION_TYPES.PG;
+                    const preview = q.question.length > 140 ? q.question.slice(0, 140) + "..." : q.question;
+                    return `
+                        <div class="flex items-start gap-3 p-3.5 border-b border-slate-100 last:border-0">
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${meta.badge}">${meta.label}</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-bold">${escapeHtml(q.subject)}</span>
+                                    <span class="text-[11px] text-slate-500">${escapeHtml(teacherName(q.teacherId))} - ${q.rombel ? escapeHtml(q.rombel) : "Semua Rombel"}</span>
+                                </div>
+                                <p class="text-sm text-slate-700 leading-snug break-words">${escapeHtml(preview)}</p>
+                            </div>
+                            <button type="button" onclick="confirmAdminDeleteQuestion('${escapeHtml(q.id)}')"
+                                    class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition shrink-0">Hapus</button>
+                        </div>`;
+                }).join("");
+
+            box.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-heading text-base font-bold text-slate-900">Bank Soal Semua Guru</h3>
+                            <p class="text-[11px] text-slate-500">Admin dapat menghapus soal milik guru mana pun. Penghapusan bersifat permanen.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select onchange="setAdminQFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600">${filterOpts}</select>
+                            <button type="button" onclick="confirmAdminClearQuestions()" ${shown.length === 0 ? "disabled" : ""}
+                                    class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition disabled:opacity-40 disabled:pointer-events-none">${clearLabel}</button>
+                        </div>
+                    </div>
+                    <div>${rowsHtml}</div>
+                </div>`;
+        }
+
+        function confirmAdminDeleteQuestion(id) {
+            const target = questions.find(q => q.id === id);
+            if (!target) return;
+            openDialog({
+                title: "Hapus Soal?",
+                message: `Butir soal ini (${target.subject}) akan dihapus permanen dari bank soal.`,
+                showCancel: true,
+                confirmText: "Ya, Hapus",
+                onConfirm: () => {
+                    questions = questions.filter(q => q.id !== id);
+                    saveQuestionsToStorage();
+                    renderAdminQuestions();
+                }
+            });
+        }
+
+        function confirmAdminClearQuestions() {
+            const isAll = adminQFilter === "ALL";
+            const targets = isAll ? questions : questions.filter(q => q.teacherId === adminQFilter);
+            if (targets.length === 0) return;
+            const t = teachers.find(x => x.id === adminQFilter);
+            openDialog({
+                title: isAll ? "Hapus SEMUA Soal?" : "Hapus Semua Soal Guru Ini?",
+                message: isAll
+                    ? `${targets.length} butir soal milik semua guru akan dihapus permanen.`
+                    : `${targets.length} butir soal milik ${t ? t.name : "guru ini"} akan dihapus permanen. Soal guru lain tidak terhapus.`,
+                showCancel: true,
+                confirmText: "Ya, Hapus",
+                onConfirm: () => {
+                    questions = isAll ? [] : questions.filter(q => q.teacherId !== adminQFilter);
+                    saveQuestionsToStorage();
+                    renderAdminQuestions();
+                }
+            });
+        }
+
         function confirmDeleteQuestion(index) {
             if (!activeTeacher) return;
             const subj = getActiveTeacherSubject();
@@ -3283,7 +3505,8 @@
            7. PORTAL ADMIN (KELOLA AKUN GURU PER MAPEL, DATA SISWA & PENGATURAN)
            ========================================================================= */
         function switchAdminTab(tabName) {
-            const tabs = ["teachers", "students", "rombels", "results", "settings"];
+            const tabs = ["teachers", "students", "rombels", "questions", "results", "settings"];
+            if (tabName === "questions") renderAdminQuestions();
             if (tabName === "results") renderResultsPanel("a");
             if (tabName === "rombels") renderAdminRombelsTable();
             tabs.forEach(t => {
