@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CBT Ujian Siswa - Standar ANBK</title>
+    <meta name="author" content="appank159">
+    <meta name="copyright" content="© 2026 appank159">
+    <!-- © 2026 appank159. Hak cipta dilindungi. -->
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
@@ -85,6 +88,12 @@
             #printCardsArea .kp-grid { grid-template-columns: 1fr 1fr; gap: 4mm; }
             #printCardsArea .kp-card { height: 62mm; min-height: 0; break-inside: avoid; page-break-inside: avoid; }
         }
+            /* ===== Copyright footer ===== */
+        .app-copyright { margin-top: auto; padding: 14px 16px 18px; text-align: center; font-size: 11px; line-height: 1.4;
+                         color: #94a3b8; letter-spacing: .02em; user-select: none; }
+        .app-copyright strong { color: #64748b; font-weight: 700; letter-spacing: .05em; }
+        .app-copyright .dot { margin: 0 8px; opacity: .55; }
+        .app-copyright.staff { background: #fff; border-top: 1px solid #e2e8f0; padding: 11px 16px; }
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
@@ -112,6 +121,53 @@
                 </button>
             </div>
         </div>
+    </div>
+
+    <!-- ==================== MODAL UBAH PIN GURU (Admin & Guru mandiri) ==================== -->
+    <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <form id="pinModalForm" onsubmit="submitPinModal(event)" autocomplete="off"
+              class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 id="pinModalTitle" class="font-heading text-lg font-bold text-slate-900">Ubah PIN</h3>
+                    <p id="pinModalSub" class="mt-0.5 text-xs text-slate-500 truncate"></p>
+                </div>
+            </div>
+
+            <div class="mt-5 space-y-3">
+                <div id="pinOldWrap" class="hidden">
+                    <label for="pinOldInput" class="block text-xs font-semibold text-slate-600 mb-1">PIN Saat Ini</label>
+                    <input type="password" id="pinOldInput" maxlength="30" inputmode="text"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="pinNewInput" class="block text-xs font-semibold text-slate-600">PIN Baru <span class="font-normal text-slate-400">(min. 4 karakter)</span></label>
+                        <button type="button" id="pinRandomBtn" onclick="fillRandomPin()" class="text-[11px] font-bold text-blue-700 hover:text-blue-900">Acak</button>
+                    </div>
+                    <input type="password" id="pinNewInput" minlength="4" maxlength="30" inputmode="text"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div id="pinConfirmWrap" class="hidden">
+                    <label for="pinConfirmInput" class="block text-xs font-semibold text-slate-600 mb-1">Ulangi PIN Baru</label>
+                    <input type="password" id="pinConfirmInput" maxlength="30" inputmode="text"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-600 select-none cursor-pointer">
+                    <input type="checkbox" id="pinShowToggle" onchange="togglePinVisibility(this.checked)" class="rounded border-slate-300">
+                    Tampilkan PIN
+                </label>
+                <p id="pinModalError" class="hidden text-xs font-semibold text-rose-600"></p>
+            </div>
+
+            <div class="mt-6 flex justify-end gap-2.5">
+                <button type="button" onclick="closePinModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Simpan PIN</button>
+            </div>
+        </form>
     </div>
 
     <!-- ==================== MODAL LOGIN STAF (GURU MAPEL & ADMIN) ==================== -->
@@ -633,6 +689,9 @@
                 </div>
             </div>
         </div>
+            <footer class="app-copyright" role="contentinfo">
+            © 2026 <strong>appank159</strong><span class="dot">•</span>Hak Cipta Dilindungi
+        </footer>
     </section>
 
     <!-- ==================== 2. RUANG UJIAN STANDAR ANBK ==================== -->
@@ -897,12 +956,19 @@
                         <span class="text-xs text-blue-200/80 block">Input & kelola bank soal mapel Anda beserta target rombel/kelas</span>
                     </div>
                 </div>
+                <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openPinModal('self', activeTeacher && activeTeacher.id)" title="Ganti PIN login saya"
+                        class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                    <span>Ganti PIN</span>
+                </button>
                 <button type="button" onclick="logoutStaffPortal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white transition flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12"></path>
                     </svg>
                     <span>Keluar ke Halaman Login</span>
                 </button>
+                </div>
             </div>
         </header>
 
@@ -1056,6 +1122,9 @@
         </div>
         </main>
         </div>
+            <footer class="app-copyright staff" role="contentinfo">
+            © 2026 <strong>appank159</strong><span class="dot">•</span>Hak Cipta Dilindungi
+        </footer>
     </section>
 
     <!-- ==================== 5. PORTAL ADMIN (KELOLA GURU PER MAPEL, DATA SISWA & PENGATURAN UJIAN) ==================== -->
@@ -1186,9 +1255,16 @@
                             <h3 class="font-heading text-sm font-bold text-slate-800">Daftar Akun Guru & Mapel</h3>
                             <p class="text-[11px] text-slate-500">Akun aktif yang dapat masuk ke Portal Guru Mapel</p>
                         </div>
-                        <span id="adminTeacherCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                            3 Guru
-                        </span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="downloadAllTeacherPins()" title="Unduh semua PIN guru (CSV)"
+                                    class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                <span>Unduh PIN</span>
+                            </button>
+                            <span id="adminTeacherCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                                3 Guru
+                            </span>
+                        </div>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -1428,6 +1504,9 @@
         </div>
         </main>
         </div>
+            <footer class="app-copyright staff" role="contentinfo">
+            © 2026 <strong>appank159</strong><span class="dot">•</span>Hak Cipta Dilindungi
+        </footer>
     </section>
 
     <!-- ==================== DATA SOAL & LOGIKA UJIAN ==================== -->
@@ -4232,6 +4311,30 @@
             pinInput.value = "";
         }
 
+        function downloadAllTeacherPins() {
+            if (!teachers.length) {
+                openDialog({ title: "Belum Ada Akun Guru", message: "Belum ada akun guru yang bisa diunduh." });
+                return;
+            }
+            const q = v => {
+                const t = String(v == null ? "" : v);
+                return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+            };
+            const rows = teachers.map(t => [t.name, t.subject, t.pin, t.token || ""].map(q).join(","));
+            const csv = "\ufeffnama,mapel,pin,token\n" + rows.join("\n") + "\n";
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            const d = new Date();
+            const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+            link.href = url;
+            link.download = "daftar_pin_guru_" + stamp + ".csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
         function downloadTeacherTemplateCSV() {
             const csvContent =
                 "nama,mapel,pin\n" +
@@ -4358,6 +4461,112 @@
             }
         }
 
+        /* ---------- UBAH PIN GURU (oleh Admin / mandiri oleh Guru) ---------- */
+        let pinModalCtx = null;
+
+        function openPinModal(mode, teacherId) {
+            const t = teachers.find(x => x.id === teacherId);
+            if (!t) {
+                openDialog({ title: "Akun Tidak Ditemukan", message: "Akun guru tidak ditemukan. Silakan muat ulang halaman." });
+                return;
+            }
+            const isSelf = mode === "self";
+            pinModalCtx = { mode: isSelf ? "self" : "admin", id: t.id };
+
+            document.getElementById("pinModalTitle").textContent = isSelf ? "Ganti PIN Login Saya" : "Ubah PIN Guru";
+            document.getElementById("pinModalSub").textContent = `${t.name} • ${t.subject}`;
+            document.getElementById("pinOldWrap").classList.toggle("hidden", !isSelf);
+            document.getElementById("pinConfirmWrap").classList.toggle("hidden", !isSelf);
+            document.getElementById("pinRandomBtn").classList.toggle("hidden", isSelf);
+
+            ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => { document.getElementById(id).value = ""; });
+            const show = document.getElementById("pinShowToggle");
+            // Admin melihat PIN secara langsung (sama seperti di tabel); guru default tersembunyi
+            show.checked = !isSelf;
+            togglePinVisibility(show.checked);
+            const err = document.getElementById("pinModalError");
+            err.classList.add("hidden");
+            err.textContent = "";
+
+            const modal = document.getElementById("pinModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            setTimeout(() => {
+                const f = document.getElementById(isSelf ? "pinOldInput" : "pinNewInput");
+                if (f) f.focus();
+            }, 50);
+        }
+
+        function closePinModal() {
+            const modal = document.getElementById("pinModal");
+            if (!modal) return;
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => { document.getElementById(id).value = ""; });
+            pinModalCtx = null;
+        }
+
+        function togglePinVisibility(visible) {
+            ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => {
+                document.getElementById(id).type = visible ? "text" : "password";
+            });
+        }
+
+        function fillRandomPin() {
+            const used = new Set(teachers.map(t => String(t.pin)));
+            let pin = "";
+            for (let i = 0; i < 50; i++) {
+                pin = String(Math.floor(1000 + Math.random() * 9000));
+                if (!used.has(pin)) break;
+            }
+            document.getElementById("pinNewInput").value = pin;
+            document.getElementById("pinShowToggle").checked = true;
+            togglePinVisibility(true);
+        }
+
+        function showPinModalError(msg) {
+            const err = document.getElementById("pinModalError");
+            err.textContent = msg;
+            err.classList.remove("hidden");
+        }
+
+        function submitPinModal(event) {
+            event.preventDefault();
+            if (!pinModalCtx) return;
+            const t = teachers.find(x => x.id === pinModalCtx.id);
+            if (!t) { closePinModal(); return; }
+
+            const isSelf = pinModalCtx.mode === "self";
+            const oldPin = document.getElementById("pinOldInput").value.trim();
+            const newPin = document.getElementById("pinNewInput").value.trim();
+            const confirmPin = document.getElementById("pinConfirmInput").value.trim();
+
+            if (isSelf) {
+                if (oldPin !== String(t.pin)) { showPinModalError("PIN saat ini tidak sesuai."); return; }
+            }
+            if (newPin.length < 4) { showPinModalError("PIN baru minimal 4 karakter."); return; }
+            if (isSelf) {
+                if (newPin === String(t.pin)) { showPinModalError("PIN baru harus berbeda dari PIN saat ini."); return; }
+                if (newPin !== confirmPin) { showPinModalError("Ulangi PIN baru tidak sama dengan PIN baru."); return; }
+            }
+
+            t.pin = newPin;
+            if (activeTeacher && activeTeacher.id === t.id) activeTeacher.pin = newPin;
+            saveTeachersToStorage();
+            closePinModal();
+
+            openDialog({
+                title: "PIN Berhasil Diubah",
+                message: isSelf
+                    ? "PIN login Anda sudah diganti. Gunakan PIN baru saat login berikutnya."
+                    : `PIN untuk ${t.name} (${t.subject}) sudah diperbarui.`
+            });
+        }
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && pinModalCtx) closePinModal();
+        });
+
         function renderTeachersTable() {
             const tbody = document.getElementById("teachersTableBody");
             const badge = document.getElementById("adminTeacherCountBadge");
@@ -4383,7 +4592,13 @@
                         <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${t.active ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-rose-50 border-rose-200 text-rose-700"}">${t.active ? "Dibuka" : "Ditutup"}</span>
                         <span class="block text-[11px] text-slate-400 mt-0.5">${(t.allowedRombels && t.allowedRombels.length) ? escapeHtml(t.allowedRombels.join(", ")) : "Semua kelas"} • ${escapeHtml(String(t.durationMinutes || examConfig.durationMinutes))} mnt</span>
                     </td>
-                    <td class="py-3 px-4 text-right">
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button type="button" onclick="openPinModal('admin', '${escapeHtml(t.id)}')" title="Ubah PIN Guru"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                            </svg>
+                        </button>
                         <button type="button" onclick="removeTeacherAccount(${idx})" title="Hapus Akun Guru"
                                 class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
