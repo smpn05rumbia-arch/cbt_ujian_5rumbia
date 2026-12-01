@@ -30,6 +30,7 @@
         .side-nav { display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px; scrollbar-width: none; }
         .side-nav::-webkit-scrollbar { display: none; }
         .side-nav-label { display: none; }
+        .side-head { display: none; }
         .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; border: 0;
                     background: transparent; color: #cbd5e1; font-size: 13px; font-weight: 600; white-space: nowrap;
                     cursor: pointer; text-align: left; transition: background .15s, color .15s, transform .15s; position: relative; }
@@ -40,12 +41,28 @@
                                background: rgba(255,255,255,.1); color: #e2e8f0; }
         .nav-item.active .nav-badge { background: rgba(255,255,255,.22); color: #fff; }
         @media (min-width: 1024px) {
-            .side-nav { flex-direction: column; overflow: visible; padding: 20px 14px; position: sticky; top: 0; gap: 4px; }
-            .side-nav-label { display: block; padding: 0 12px 8px; font-size: 10px; font-weight: 800; letter-spacing: .12em;
-                              text-transform: uppercase; color: #64748b; }
-            .nav-item { width: 100%; }
-            .nav-item.active::before { content: ""; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 4px;
+            aside.side-aside { width: 14rem; transition: width .2s ease; }
+            .side-nav { flex-direction: column; overflow: visible; padding: 16px 10px; position: sticky; top: 0; gap: 4px; }
+            .side-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px 8px 10px; }
+            .side-nav-label { display: block; font-size: 10px; font-weight: 800; letter-spacing: .12em;
+                              text-transform: uppercase; color: #64748b; white-space: nowrap; }
+            .side-toggle { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0;
+                           border: 0; border-radius: 8px; background: rgba(255,255,255,.08); color: #cbd5e1; cursor: pointer;
+                           transition: background .15s, color .15s; }
+            .side-toggle:hover { background: rgba(255,255,255,.18); color: #fff; }
+            .side-toggle svg { width: 16px; height: 16px; transition: transform .2s; }
+            .nav-item { width: 100%; padding: 10px 12px; }
+            .nav-item.active::before { content: ""; position: absolute; left: -10px; top: 10px; bottom: 10px; width: 4px;
                                        border-radius: 0 4px 4px 0; background: #60a5fa; }
+            /* --- Menu diminimalkan: hanya ikon --- */
+            aside.side-aside.side-collapsed { width: 4.25rem; }
+            .side-collapsed .side-head { justify-content: center; padding: 0 0 8px; }
+            .side-collapsed .side-nav-label { display: none; }
+            .side-collapsed .side-toggle svg { transform: rotate(180deg); }
+            .side-collapsed .nav-item { justify-content: center; padding: 11px 0; }
+            .side-collapsed .nav-item > span { display: none; }
+            /* Saat menu diminimalkan, area konten boleh lebih lebar */
+            aside.side-aside.side-collapsed + main > div { max-width: 96rem; }
         }
         /* ===== Kartu Peserta ===== */
         #printCardsArea { display: none; }
@@ -890,9 +907,9 @@
         </header>
 
         <div class="flex-1 flex flex-col lg:flex-row min-w-0">
-        <aside class="lg:w-64 shrink-0 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800">
+        <aside class="side-aside lg:w-64 shrink-0 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800">
             <nav class="side-nav" aria-label="Menu Guru">
-                <span class="side-nav-label">Menu Guru</span>
+                <div class="side-head"><span class="side-nav-label">Menu Guru</span><button type="button" class="side-toggle" onclick="toggleSideMenu()" title="Kecilkan / besarkan menu" aria-label="Kecilkan atau besarkan menu"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path></svg></button></div>
                 <button type="button" id="teacherTabBtn-bank" onclick="switchTeacherTab('bank')" class="nav-item active">
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                     <span>Bank Soal &amp; Pengaturan</span>
@@ -905,7 +922,7 @@
                 </button>
             </nav>
         </aside>
-        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-6">
         <div class="max-w-6xl mx-auto w-full">
             <div id="teacherPanel-bank" class="space-y-5">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
@@ -1066,9 +1083,9 @@
         </header>
 
         <div class="flex-1 flex flex-col lg:flex-row min-w-0">
-        <aside class="lg:w-64 shrink-0 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800">
+        <aside class="side-aside lg:w-64 shrink-0 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800">
             <nav class="side-nav" aria-label="Menu Admin">
-                <span class="side-nav-label">Menu Admin</span>
+                <div class="side-head"><span class="side-nav-label">Menu Admin</span><button type="button" class="side-toggle" onclick="toggleSideMenu()" title="Kecilkan / besarkan menu" aria-label="Kecilkan atau besarkan menu"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path></svg></button></div>
                 <button type="button" id="adminTabBtn-teachers" onclick="switchAdminTab('teachers')" class="nav-item active">
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                     <span>Akun Guru Mapel</span>
@@ -1106,7 +1123,7 @@
                 </button>
             </nav>
         </aside>
-        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-6">
         <div class="max-w-6xl mx-auto w-full">
             <!-- TAB 1: AKUN GURU PER MAPEL -->
             <div id="adminPanel-teachers" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -5603,8 +5620,8 @@
                 }).join("");
                 return `<tr data-nisn="${escapeHtml(s.nisn)}" class="hover:bg-slate-50/70">
                     <td class="py-2 px-2.5 text-xs font-semibold text-slate-400 gb-s gb-l0">${i + 1}</td>
-                    <td class="py-2 px-2.5 font-semibold text-slate-800 whitespace-nowrap gb-s gb-l1"><div class="flex items-center justify-between gap-2"><span>${escapeHtml(s.name)}</span><button type="button" data-act="clrrow" data-nisn="${escapeHtml(s.nisn)}" title="Kosongkan semua nilai siswa ini" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100">Kosong</button></div></td>
-                    <td class="py-2 px-2.5 font-mono text-xs font-bold text-blue-800 whitespace-nowrap">${escapeHtml(s.nisn)}</td>
+                    <td class="py-1.5 px-2 font-semibold text-slate-800 gb-s gb-l1" title="${escapeHtml(s.name)}"><span class="gb-name">${escapeHtml(s.name)}</span></td>
+                    <td class="py-2 px-2.5 whitespace-nowrap"><div class="flex items-center gap-2"><span class="font-mono text-xs font-bold text-blue-800">${escapeHtml(s.nisn)}</span><button type="button" data-act="clrrow" data-nisn="${escapeHtml(s.nisn)}" title="Kosongkan semua nilai siswa ini" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100">Kosong</button></div></td>
                     ${cells}
                     <td class="py-2 px-2.5 text-center text-xs font-bold text-blue-800 gb-s gb-r3 c-H">${fmt(k.H)}</td>
                     <td class="py-2 px-2.5 text-center text-xs font-bold text-amber-800 gb-s gb-r2 c-PTS">${fmt(k.PTS)}</td>
@@ -6250,12 +6267,21 @@
 #teacherPanel-grades thead th{position:sticky;top:0;z-index:2;background:#f8fafc}
 #teacherPanel-grades .gb-s{position:sticky;background:#fff;z-index:1}
 #teacherPanel-grades thead .gb-s{background:#f8fafc;z-index:4}
-#teacherPanel-grades .gb-l0{left:0;min-width:44px;width:44px}
-#teacherPanel-grades .gb-l1{left:44px;min-width:170px;box-shadow:2px 0 0 #e2e8f0}
-#teacherPanel-grades .gb-r0{right:0;min-width:72px;width:72px;border-left:2px solid #cbd5e1}
-#teacherPanel-grades .gb-r1{right:72px;min-width:60px;width:60px}
-#teacherPanel-grades .gb-r2{right:132px;min-width:60px;width:60px}
-#teacherPanel-grades .gb-r3{right:192px;min-width:60px;width:60px;box-shadow:-2px 0 0 #e2e8f0}`;
+#teacherPanel-grades .gb-l0{left:0;min-width:32px;width:32px;padding-left:6px!important;padding-right:4px!important}
+#teacherPanel-grades .gb-l1{left:32px;min-width:112px;width:112px;max-width:112px;box-shadow:2px 0 0 #e2e8f0}
+#teacherPanel-grades .gb-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:12px;line-height:1.25;white-space:normal;word-break:break-word}
+#teacherPanel-grades .gb-r0{right:0;min-width:58px;width:58px;border-left:2px solid #cbd5e1}
+#teacherPanel-grades .gb-r1{right:58px;min-width:46px;width:46px}
+#teacherPanel-grades .gb-r2{right:104px;min-width:46px;width:46px}
+#teacherPanel-grades .gb-r3{right:150px;min-width:46px;width:46px;box-shadow:-2px 0 0 #e2e8f0}
+#teacherPanel-grades thead .gb-r0,#teacherPanel-grades thead .gb-r1,#teacherPanel-grades thead .gb-r2,#teacherPanel-grades thead .gb-r3{padding-left:4px!important;padding-right:4px!important;line-height:1.1}
+@media (max-width:767px){
+  #teacherPanel-grades .gb-l0{display:none}
+  #teacherPanel-grades .gb-l1{left:0;min-width:92px;width:92px;max-width:92px}
+  /* Layar kecil: kolom rata-rata/nilai akhir ikut bergulir agar kolom TH, PTS, SAS tidak tertutup */
+  #teacherPanel-grades .gb-r0,#teacherPanel-grades .gb-r1,#teacherPanel-grades .gb-r2,#teacherPanel-grades .gb-r3{position:static}
+}`;
         document.head.appendChild(st);
     }
 
@@ -6311,6 +6337,7 @@
         btn.type = "button";
         btn.id = "teacherTabBtn-grades";
         btn.className = "nav-item";
+        btn.title = "Nilai Harian & Rapor";
         btn.setAttribute("onclick", "switchTeacherTab('grades')");
         btn.innerHTML = `<svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg><span>Nilai Harian &amp; Rapor</span>`;
         nav.appendChild(btn);
@@ -6343,6 +6370,381 @@
     install();
 })();
 
+</script>
+    <script>
+/* =========================================================================
+   MODUL IMPOR LANGSUNG FILE EXCEL DAPODIK (Peserta Didik & Guru)
+   - Siswa : ambil NISN, Nama, Tempat/Tanggal Lahir, Rombel (data lain diabaikan)
+   - Guru  : ambil Nama saja; mapel & PIN diisi admin pada layar pratinjau
+   Dipasang setelah script utama index.html. Mengganti handleStudentFileUpload
+   dan handleTeacherFileUpload; file CSV/JSON tetap ditangani cara lama.
+   ========================================================================= */
+(function () {
+    "use strict";
+
+    const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const $ = id => document.getElementById(id);
+    const isExcel = f => /\.xlsx?$/i.test(f.name);
+    let xlsxPromise = null;
+
+    function loadXlsx() {
+        if (window.XLSX) return Promise.resolve(window.XLSX);
+        if (!xlsxPromise) {
+            xlsxPromise = new Promise((resolve, reject) => {
+                const sc = document.createElement("script");
+                sc.src = XLSX_URL;
+                sc.onload = () => resolve(window.XLSX);
+                sc.onerror = () => { xlsxPromise = null; reject(new Error("Pustaka Excel tidak dapat dimuat. Periksa koneksi internet lalu coba lagi.")); };
+                document.head.appendChild(sc);
+            });
+        }
+        return xlsxPromise;
+    }
+
+    function readRows(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error("File tidak dapat dibaca."));
+            reader.onload = ev => {
+                loadXlsx().then(X => {
+                    const wb = X.read(ev.target.result, { type: "array" });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    resolve(X.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true }));
+                }).catch(reject);
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    const txt = v => String(v === undefined || v === null ? "" : v).replace(/\s+/g, " ").trim();
+
+    // Cari baris judul kolom (Dapodik menaruh judul laporan di beberapa baris teratas)
+    function findHeaderRow(rows, needAll, needAny) {
+        for (let i = 0; i < Math.min(rows.length, 25); i++) {
+            const cells = rows[i].map(c => txt(c).toLowerCase());
+            if (needAll.every(k => cells.includes(k)) && (!needAny || needAny.some(k => cells.includes(k)))) return i;
+        }
+        return -1;
+    }
+
+    function colIndex(header, pred) {
+        return header.findIndex(h => pred(txt(h).toLowerCase()));
+    }
+
+    function formatTanggal(v) {
+        const s = txt(v);
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return `${parseInt(m[3], 10)} ${BULAN[parseInt(m[2], 10) - 1] || m[2]} ${m[1]}`;
+        return s || "-";
+    }
+
+    // "KELAS 9 A" -> "IX-A", "KELAS 8" -> "VIII"
+    function dapodikRombel(raw) {
+        const s = txt(raw).toUpperCase();
+        if (!s) return "";
+        const m = s.match(/^(?:KELAS\s*)?(VIII|VII|IX|7|8|9)\s*[-\s]?\s*([A-Z0-9]{1,2})?$/);
+        if (!m) return normalizeRombelValue(s);
+        const roman = { "7": "VII", "8": "VIII", "9": "IX" }[m[1]] || m[1];
+        return m[2] ? `${roman}-${m[2]}` : roman;
+    }
+
+    function nisnOf(v) {
+        if (typeof v === "number") return String(v).padStart(10, "0");
+        return txt(v).replace(/\D/g, "") || txt(v);
+    }
+
+    function fail(err) {
+        openDialog({ title: "Gagal Membaca File Dapodik", message: (err && err.message) || "Pastikan file adalah hasil ekspor daftar peserta didik / daftar guru dari Dapodik." });
+    }
+
+    /* ---------------------------- SISWA ---------------------------- */
+    function importStudents(file) {
+        readRows(file).then(rows => {
+            const h = findHeaderRow(rows, ["nama", "nisn"]);
+            if (h < 0) throw new Error("Judul kolom Nama dan NISN tidak ditemukan. Gunakan file \"Daftar Peserta Didik\" hasil ekspor Dapodik.");
+            const head = rows[h];
+            const iName = colIndex(head, x => x === "nama");
+            const iNisn = colIndex(head, x => x === "nisn");
+            const iPlace = colIndex(head, x => x === "tempat lahir");
+            const iDate = colIndex(head, x => x === "tanggal lahir");
+            const iRombel = colIndex(head, x => x.startsWith("rombel"));
+            if (iRombel < 0) throw new Error("Kolom \"Rombel Saat Ini\" tidak ditemukan pada file.");
+
+            const list = [];
+            let skipped = 0;
+            const mapping = {};
+            rows.slice(h + 1).forEach(r => {
+                const name = txt(r[iName]);
+                if (!name) return;
+                const nisn = nisnOf(r[iNisn]);
+                if (!nisn) { skipped++; return; }
+                const rawRombel = txt(r[iRombel]);
+                const className = dapodikRombel(rawRombel);
+                mapping[rawRombel + "→" + className] = (mapping[rawRombel + "→" + className] || 0) + 1;
+                list.push({
+                    nisn, name, className,
+                    birthPlace: txt(r[iPlace]) || "-",
+                    birthDate: formatTanggal(r[iDate])
+                });
+            });
+            if (!list.length) throw new Error("Tidak ada siswa dengan NISN yang bisa dibaca dari file ini.");
+
+            let added = 0, updated = 0;
+            list.forEach(it => {
+                registeredStudents.some(s => normalizeText(s.nisn) === normalizeText(it.nisn)) ? updated++ : added++;
+            });
+            const map = Object.keys(mapping).map(k => {
+                const [a, b] = k.split("→");
+                return `${a || "(kosong)"} → ${b || "(kosong)"} (${mapping[k]} siswa)`;
+            }).join("; ");
+
+            openDialog({
+                title: "Impor Data Siswa dari Dapodik",
+                message: `${list.length} siswa dibaca: ${added} baru, ${updated} diperbarui (berdasarkan NISN).` +
+                    (skipped ? ` ${skipped} baris dilewati karena NISN kosong.` : "") +
+                    ` Penyesuaian nama rombel: ${map}. Lanjutkan impor?`,
+                showCancel: true, confirmText: "Ya, Impor Siswa",
+                onConfirm: () => {
+                    list.forEach(it => {
+                        const i = registeredStudents.findIndex(s => normalizeText(s.nisn) === normalizeText(it.nisn));
+                        if (i === -1) registeredStudents.push(it); else registeredStudents[i] = it;
+                    });
+                    saveRegisteredStudents();
+                    openDialog({ title: "Impor Siswa Berhasil", message: `Total siswa terdaftar sekarang: ${registeredStudents.length}.` });
+                }
+            });
+        }).catch(fail);
+    }
+
+    /* ----------------------------- GURU ----------------------------- */
+    let tRows = [];
+
+    function randomPin() {
+        const used = new Set(teachers.map(t => String(t.pin)).concat(tRows.map(r => String(r.pin))));
+        for (let i = 0; i < 200; i++) {
+            const p = String(Math.floor(1000 + Math.random() * 9000));
+            if (!used.has(p)) return p;
+        }
+        return String(Date.now()).slice(-4);
+    }
+
+    function importTeachers(file) {
+        readRows(file).then(rows => {
+            const h = findHeaderRow(rows, ["nama"], ["nuptk", "nip", "jenis ptk"]);
+            if (h < 0) throw new Error("Judul kolom Nama tidak ditemukan. Gunakan file \"Daftar Guru\" hasil ekspor Dapodik.");
+            const iName = colIndex(rows[h], x => x === "nama");
+            const names = [];
+            rows.slice(h + 1).forEach(r => {
+                const n = txt(r[iName]);
+                if (n && !names.includes(n)) names.push(n);
+            });
+            if (!names.length) throw new Error("Tidak ada nama guru yang bisa dibaca dari file ini.");
+            tRows = [];
+            names.forEach(n => {
+                const existing = teachers.filter(t => normalizeText(t.name) === normalizeText(n));
+                tRows.push({ name: n, subject: "", pin: randomPin(), include: existing.length === 0, existing: existing.map(t => t.subject).join(", ") });
+            });
+            openTeacherPreview();
+        }).catch(fail);
+    }
+
+    function ensureSubjectSuggestions() {
+        const dl = $("adminSubjectSuggestions");
+        if (!dl) return;
+        ["PAI dan Budi Pekerti", "PJOK", "Seni Budaya", "Informatika", "Prakarya", "Bahasa Makassar", "BK / Bimbingan Konseling"].forEach(s => {
+            if (!Array.from(dl.options).some(o => o.value === s)) {
+                const o = document.createElement("option");
+                o.value = s;
+                dl.appendChild(o);
+            }
+        });
+    }
+
+    function injectTeacherModal() {
+        if ($("dpTeacherModal")) return;
+        const m = document.createElement("div");
+        m.id = "dpTeacherModal";
+        m.className = "fixed inset-0 z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto";
+        m.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full my-2 sm:my-6 border border-slate-200 flex flex-col">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200">
+                <h3 class="font-heading text-base font-bold text-slate-900">Impor Akun Guru dari Dapodik</h3>
+                <p class="text-[11px] text-slate-500 mt-1">Dapodik tidak memuat mapel yang diampu. Isi <strong>mapel</strong> tiap guru di bawah ini. PIN sudah dibuatkan acak dan bisa Anda ganti. Guru yang mengampu dua mapel: klik <strong>+ Mapel</strong> untuk menambah baris. Hapus centang untuk melewati seorang guru.</p>
+            </div>
+            <div class="px-3 sm:px-5 py-3 overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <tr><th class="py-2 px-2 w-8"></th><th class="py-2 px-2">Nama Guru</th><th class="py-2 px-2">Mapel</th><th class="py-2 px-2 w-24">PIN</th><th class="py-2 px-2 w-28"></th></tr>
+                    </thead>
+                    <tbody id="dpTeacherBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+            <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50 rounded-b-2xl">
+                <span id="dpTeacherInfo" class="text-xs font-semibold text-slate-600"></span>
+                <div class="flex gap-2">
+                    <button type="button" id="dpTeacherCancel" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                    <button type="button" id="dpTeacherSave" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Simpan Akun Guru</button>
+                </div>
+            </div>
+        </div>`;
+        document.body.appendChild(m);
+        const body = $("dpTeacherBody");
+        body.addEventListener("input", e => {
+            const tr = e.target.closest("tr[data-i]");
+            if (!tr) return;
+            const r = tRows[Number(tr.dataset.i)];
+            const f = e.target.dataset.f;
+            if (f === "subject") r.subject = e.target.value;
+            else if (f === "pin") r.pin = e.target.value;
+            updateTeacherInfo();
+        });
+        body.addEventListener("change", e => {
+            const tr = e.target.closest("tr[data-i]");
+            if (tr && e.target.dataset.f === "include") { tRows[Number(tr.dataset.i)].include = e.target.checked; updateTeacherInfo(); }
+        });
+        body.addEventListener("click", e => {
+            const b = e.target.closest("[data-act]");
+            const tr = e.target.closest("tr[data-i]");
+            if (!b || !tr) return;
+            const i = Number(tr.dataset.i);
+            if (b.dataset.act === "dup") tRows.splice(i + 1, 0, { name: tRows[i].name, subject: "", pin: randomPin(), include: true, existing: "", extra: true });
+            if (b.dataset.act === "del") tRows.splice(i, 1);
+            renderTeacherRows();
+        });
+        $("dpTeacherCancel").addEventListener("click", closeTeacherPreview);
+        $("dpTeacherSave").addEventListener("click", saveTeacherRows);
+    }
+
+    function renderTeacherRows() {
+        const body = $("dpTeacherBody");
+        const inp = "w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm focus:border-blue-600 outline-none";
+        body.innerHTML = tRows.map((r, i) => `
+            <tr data-i="${i}">
+                <td class="py-2 px-2"><input type="checkbox" data-f="include" ${r.include ? "checked" : ""} class="rounded"></td>
+                <td class="py-2 px-2 font-semibold text-slate-800">${escapeHtml(r.name)}${r.existing ? `<span class="block text-[10px] font-semibold text-amber-700">Sudah punya akun: ${escapeHtml(r.existing)}</span>` : ""}</td>
+                <td class="py-2 px-2"><input type="text" data-f="subject" list="adminSubjectSuggestions" value="${escapeHtml(r.subject)}" placeholder="Mis. Matematika" class="${inp}"></td>
+                <td class="py-2 px-2"><input type="text" data-f="pin" value="${escapeHtml(r.pin)}" class="${inp} font-mono"></td>
+                <td class="py-2 px-2 whitespace-nowrap text-right">
+                    <button type="button" data-act="dup" class="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100">+ Mapel</button>
+                    <button type="button" data-act="del" title="Hapus baris" class="px-1.5 py-1 rounded-lg text-[11px] text-rose-600 hover:bg-rose-50">✕</button>
+                </td>
+            </tr>`).join("");
+        updateTeacherInfo();
+    }
+
+    function updateTeacherInfo() {
+        const inc = tRows.filter(r => r.include);
+        const ready = inc.filter(r => txt(r.subject)).length;
+        $("dpTeacherInfo").textContent = `${inc.length} akun dipilih, ${ready} sudah ada mapelnya.`;
+    }
+
+    function openTeacherPreview() {
+        injectTeacherModal();
+        ensureSubjectSuggestions();
+        renderTeacherRows();
+        const m = $("dpTeacherModal");
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+    }
+
+    function closeTeacherPreview() {
+        const m = $("dpTeacherModal");
+        if (!m) return;
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+    }
+
+    function saveTeacherRows() {
+        const inc = tRows.filter(r => r.include);
+        if (!inc.length) { openDialog({ title: "Tidak Ada Guru Dipilih", message: "Centang minimal satu guru untuk dibuatkan akun." }); return; }
+        const seen = new Set();
+        for (const r of inc) {
+            const subject = normalizeSubjectName(r.subject);
+            if (!txt(r.subject)) { openDialog({ title: "Mapel Belum Diisi", message: `Isi mapel untuk ${r.name}, atau hapus centangnya jika dilewati.` }); return; }
+            if (String(r.pin).trim().length < 4) { openDialog({ title: "PIN Terlalu Pendek", message: `PIN ${r.name} minimal 4 karakter.` }); return; }
+            const key = normalizeText(r.name) + "|" + normalizeText(subject);
+            if (seen.has(key) || teachers.some(t => normalizeText(t.name) + "|" + normalizeText(t.subject) === key)) {
+                openDialog({ title: "Akun Ganda", message: `${r.name} dengan mapel ${subject} sudah ada. Ubah mapelnya atau hapus baris ini.` });
+                return;
+            }
+            seen.add(key);
+        }
+        inc.forEach(r => {
+            const subject = normalizeSubjectName(r.subject);
+            teachers.push({
+                id: "guru-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                name: r.name, subject, pin: String(r.pin).trim(),
+                token: generateExamToken(subject),
+                durationMinutes: examConfig.durationMinutes,
+                allowedRombels: [],
+                active: true
+            });
+        });
+        migrateQuestions();
+        saveTeachersToStorage();
+        closeTeacherPreview();
+        openDialog({ title: "Akun Guru Dibuat", message: `${inc.length} akun guru ditambahkan. PIN dan token masing-masing bisa dilihat di tabel Daftar Akun Guru & Mapel.` });
+    }
+
+    /* ------------------------ PEMASANGAN ------------------------ */
+    const origStudent = window.handleStudentFileUpload;
+    const origTeacher = window.handleTeacherFileUpload;
+
+    window.handleStudentFileUpload = function (event) {
+        const file = event.target.files[0];
+        if (file && isExcel(file)) { importStudents(file); event.target.value = ""; return; }
+        return origStudent.call(this, event);
+    };
+
+    window.handleTeacherFileUpload = function (event) {
+        const file = event.target.files[0];
+        if (file && isExcel(file)) { importTeachers(file); event.target.value = ""; return; }
+        return origTeacher.call(this, event);
+    };
+
+    function adjustAdminUI() {
+        const sIn = $("studentFileInput");
+        const tIn = $("teacherFileInput");
+        if (sIn) sIn.accept = ".csv,.json,.txt,.xlsx,.xls";
+        if (tIn) tIn.accept = ".csv,.json,.txt,.xlsx,.xls";
+        document.querySelectorAll("#adminPanel-students p").forEach(p => {
+            if (p.textContent.includes("Pilih file CSV atau JSON")) p.innerHTML = "Pilih file <strong>Excel Dapodik</strong> (Daftar Peserta Didik), CSV, atau JSON";
+        });
+        document.querySelectorAll("#adminPanel-teachers p").forEach(p => {
+            if (p.textContent.includes("Tambah banyak akun guru sekaligus")) {
+                p.innerHTML = "Tambah banyak akun sekaligus dari file <strong>Excel Dapodik (Daftar Guru)</strong>, CSV, atau JSON. Untuk file Dapodik, mapel dan PIN diisi pada layar pratinjau.";
+            }
+        });
+    }
+
+    adjustAdminUI();
+})();
+
+</script>
+<script>
+/* ===== Menu kiri: bisa diminimalkan (ingat pilihan terakhir) ===== */
+(function () {
+    var KEY = "sideMenuCollapsed";
+    function isCollapsed() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+    function apply(collapsed) {
+        document.querySelectorAll("aside.side-aside").forEach(function (a) {
+            a.classList.toggle("side-collapsed", collapsed);
+            a.querySelectorAll(".nav-item").forEach(function (b) {
+                if (!b.title) {
+                    var t = b.querySelector("span");
+                    if (t) b.title = t.textContent.trim();
+                }
+            });
+        });
+    }
+    window.toggleSideMenu = function () {
+        var next = !document.querySelector("aside.side-aside.side-collapsed");
+        try { localStorage.setItem(KEY, next ? "1" : "0"); } catch (e) {}
+        apply(next);
+    };
+    apply(isCollapsed());
+})();
 </script>
 </body>
 </html>
