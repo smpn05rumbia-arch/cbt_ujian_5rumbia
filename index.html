@@ -683,6 +683,7 @@
                                 <li>Ujian berjalan dalam mode layar penuh dan hanya boleh dibuka di satu tab / satu perangkat.</li>
                                 <li>Dilarang berpindah tab, membuka aplikasi lain, atau keluar dari layar penuh.</li>
                                 <li>Salin, tempel, dan klik kanan dinonaktifkan selama ujian.</li>
+                                <li>Untuk keluar dari layar penuh, tombol Esc harus ditahan (bukan sekali tekan).</li>
                                 <li>Jika keluar dari layar penuh, ujian terkunci dan hanya bisa dilanjutkan setelah pengawas memasukkan password.</li>
                                 <li>Setiap pelanggaran dicatat. Lebih dari 3 kali, jawaban dikumpulkan otomatis.</li>
                             </ul>
@@ -7051,11 +7052,21 @@ window.ExamGuard = (function () {
     function enterFs() {
         try {
             var f = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
-            if (f) { var r = f.call(docEl); if (r && r.catch) r.catch(function () {}); }
+            if (f) {
+                var r = f.call(docEl);
+                // Kunci tombol Esc: browser lalu mewajibkan Esc ditahan (bukan sekali tekan) untuk keluar dari layar penuh
+                var lockEsc = function () {
+                    try {
+                        if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(["Escape"]).catch(function () {});
+                    } catch (e) {}
+                };
+                if (r && r.then) r.then(lockEsc, function () {}); else lockEsc();
+            }
         } catch (e) {}
     }
     function exitFs() {
         try {
+            try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) {}
             if (inFs()) {
                 var f = document.exitFullscreen || document.webkitExitFullscreen;
                 var r = f.call(document);
