@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CBT Ujian Siswa - Standar ANBK</title>
+    <title>CBT SMP Negeri Satap 5 Rumbia</title>
     <meta name="author" content="appank159">
     <meta name="copyright" content="© 2026 appank159">
     <!-- © 2026 appank159. Hak cipta dilindungi. -->
@@ -67,6 +67,14 @@
             /* Saat menu diminimalkan, area konten boleh lebih lebar */
             aside.side-aside.side-collapsed + main > div { max-width: 96rem; }
         }
+        /* ===== Tombol Keluar di sidebar & pemulihan sesi staf ===== */
+        html.staff-restoring #viewStart { visibility: hidden; }
+        .nav-sep { flex: none; width: 1px; height: 22px; align-self: center; margin: 0 4px; background: rgba(255,255,255,.14); }
+        .nav-item.nav-logout { color: #fda4af; }
+        .nav-item.nav-logout:hover { background: rgba(244,63,94,.2); color: #fff; }
+        @media (min-width: 1024px) {
+            .nav-sep { width: auto; height: 1px; align-self: stretch; margin: 8px 6px; }
+        }
         /* ===== Kartu Peserta ===== */
         #printCardsArea { display: none; }
         .kp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
@@ -98,6 +106,7 @@
         .app-copyright .dot { margin: 0 8px; opacity: .55; }
         .app-copyright.staff { background: #fff; border-top: 1px solid #e2e8f0; padding: 11px 16px; }
     </style>
+<script>try{if(sessionStorage.getItem("cbt_staff_session_v1"))document.documentElement.classList.add("staff-restoring");}catch(e){}</script>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 
@@ -542,7 +551,7 @@
                              onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20136%22%20width%3D%22120%22%20height%3D%22136%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230284c7%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2265%25%22%20stop-color%3D%22%230369a1%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e3a8a%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22goldGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fde047%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23eab308%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ca8a04%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cpath%20d%3D%22M12%2010%20L108%2010%20L108%2068%20C108%20102%2060%20126%2060%20126%20C60%20126%2012%20102%2012%2068%20Z%22%20fill%3D%22url%28%23goldGrad%29%22%20stroke%3D%22%23713f12%22%20stroke-width%3D%222.5%22/%3E%0A%20%20%3Cpath%20d%3D%22M17%2015%20L103%2015%20L103%2067%20C103%2097%2060%20119%2060%20119%20C60%20119%2017%2097%2017%2067%20Z%22%20fill%3D%22url%28%23bgGrad%29%22/%3E%0A%20%20%3Cpath%20d%3D%22M17%2015%20L103%2015%20L103%2027%20L17%2027%20Z%22%20fill%3D%22%23dc2626%22/%3E%0A%20%20%3Cpolygon%20points%3D%2260%2C17%2062.5%2C24%2070%2C24%2064%2C28.5%2066.2%2C35.5%2060%2C31%2053.8%2C35.5%2056%2C28.5%2050%2C24%2057.5%2C24%22%20fill%3D%22%23fde047%22%20stroke%3D%22%23854d0e%22%20stroke-width%3D%220.8%22/%3E%0A%20%20%3Cg%20transform%3D%22translate%2836%2C%2038%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M10%2034%20C12%2025%2022%2023%2032%2023%20L36%2012%20C38%208%2042%207%2045%209%20L48%2013%20L44%2016%20L40%2015%20L38%2025%20C41%2028%2042%2033%2041%2042%20L37%2042%20L36%2033%20L31%2033%20L30%2042%20L26%2042%20L27%2032%20L17%2032%20L15%2042%20L11%2042%20L12%2035%20L7%2040%20L4%2038%20Z%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%23cbd5e1%22%20stroke-width%3D%220.8%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M32%2022%20C31%2016%2033%2011%2036%209%22%20fill%3D%22none%22%20stroke%3D%22%23f8fafc%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20stroke%3D%22%23fde047%22%20stroke-width%3D%222%22%20fill%3D%22%23facc15%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M27%2084%20Q20%2062%2028%2040%22%20fill%3D%22none%22%20stroke%3D%22%23eab308%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2224%22%20cy%3D%2246%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-25%2024%2046%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2222%22%20cy%3D%2254%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-20%2022%2054%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2222%22%20cy%3D%2262%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-15%2022%2062%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2223%22%20cy%3D%2270%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-10%2023%2070%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2225%22%20cy%3D%2278%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-5%2025%2078%29%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20d%3D%22M93%2084%20Q100%2062%2092%2040%22%20fill%3D%22none%22%20stroke%3D%22%2316a34a%22%20stroke-width%3D%222.2%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2294%22%20cy%3D%2246%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.2%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2296%22%20cy%3D%2255%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.2%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2296%22%20cy%3D%2264%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.2%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2295%22%20cy%3D%2273%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cpath%20d%3D%22M26%2088%20Q43%2083%2060%2088%20T94%2088%20L88%2097%20Q60%20112%2032%2097%20Z%22%20fill%3D%22%230ea5e9%22%20opacity%3D%220.85%22/%3E%0A%20%20%3Cpath%20d%3D%22M30%2092%20Q45%2088%2060%2092%20T90%2092%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3Crect%20x%3D%2224%22%20y%3D%22102%22%20width%3D%2272%22%20height%3D%2215%22%20rx%3D%224%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231e3a8a%22%20stroke-width%3D%221.5%22/%3E%0A%20%20%3Ctext%20x%3D%2260%22%20y%3D%22112.5%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-weight%3D%22bold%22%20font-size%3D%228.5%22%20fill%3D%22%230f172a%22%20letter-spacing%3D%220.6%22%3EJENEPONTO%3C/text%3E%0A%3C/svg%3E';">
                     </div>
                     <div>
-                        <span id="portalSchoolName" class="font-heading font-bold text-sm sm:text-base tracking-tight block">SMP NEGERI NUSANTARA</span>
+                        <span id="portalSchoolName" class="font-heading font-bold text-sm sm:text-base tracking-tight block">SMP Negeri Satap 5 Rumbia</span>
                         <span class="text-xs text-blue-200/80 block">Aplikasi Ujian Berbasis Komputer (CBT)</span>
                     </div>
                 </div>
@@ -562,7 +571,7 @@
                             Portal Peserta Ujian
                         </span>
                         <h1 id="examTitleDisplay" class="font-heading text-xl sm:text-2xl font-extrabold leading-snug">
-                            Penilaian Tengah Semester
+                            CBT SMP Negeri Satap 5 Rumbia
                         </h1>
                         <p id="examSubjectDisplay" class="hidden text-sm text-blue-200 mt-1">
                             Mata Pelajaran: Multi Mata Pelajaran
@@ -720,7 +729,7 @@
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <span id="examHeaderSchool" class="font-heading font-bold text-xs sm:text-sm tracking-wide text-white">SMP NEGERI NUSANTARA</span>
+                            <span id="examHeaderSchool" class="font-heading font-bold text-xs sm:text-sm tracking-wide text-white">SMP Negeri Satap 5 Rumbia</span>
                             <span class="hidden md:inline-block text-blue-400">•</span>
                             <span id="examHeaderTitle" class="hidden md:inline-block text-xs text-blue-200 font-medium">Penilaian Tengah Semester</span>
                         </div>
@@ -902,7 +911,7 @@
                         </svg>
                     </div>
                     <div>
-                        <span id="resultSchoolName" class="font-heading font-bold text-sm sm:text-base block">SMP NEGERI NUSANTARA</span>
+                        <span id="resultSchoolName" class="font-heading font-bold text-sm sm:text-base block">SMP Negeri Satap 5 Rumbia</span>
                         <span class="text-xs text-blue-200/80 block">Laporan Hasil Ujian Siswa</span>
                     </div>
                 </div>
@@ -976,12 +985,6 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
                     <span>Ganti PIN</span>
                 </button>
-                <button type="button" onclick="logoutStaffPortal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white transition flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12"></path>
-                    </svg>
-                    <span>Keluar ke Halaman Login</span>
-                </button>
                 </div>
             </div>
         </header>
@@ -995,10 +998,19 @@
                     <span>Bank Soal &amp; Pengaturan</span>
                     
                 </button>
+                <button type="button" id="teacherTabBtn-monitor" onclick="switchTeacherTab('monitor')" class="nav-item">
+                    <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    <span>Monitor Pengerjaan</span>
+                </button>
                 <button type="button" id="teacherTabBtn-results" onclick="switchTeacherTab('results')" class="nav-item">
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
                     <span>Hasil Ujian</span>
                     
+                </button>
+                <div class="nav-sep" aria-hidden="true"></div>
+                <button type="button" class="nav-item nav-logout" onclick="logoutStaffPortal()" title="Keluar ke Halaman Login">
+                    <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                    <span>Keluar</span>
                 </button>
             </nav>
         </aside>
@@ -1133,6 +1145,7 @@
             <div id="teacherQuestionsContainer" class="space-y-4"></div>
             </div>
             <div id="teacherPanel-results" class="hidden"></div>
+            <div id="teacherPanel-monitor" class="hidden"></div>
         </div>
         </main>
         </div>
@@ -1156,12 +1169,6 @@
                         <span class="text-xs text-blue-200/80 block">Manajemen Akun Guru per Mapel, Data Siswa & Pengaturan Ujian</span>
                     </div>
                 </div>
-                <button type="button" onclick="logoutStaffPortal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white transition flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12"></path>
-                    </svg>
-                    <span>Keluar ke Halaman Login</span>
-                </button>
             </div>
         </header>
 
@@ -1194,6 +1201,10 @@
                     <span>Bank Soal</span>
                     
                 </button>
+                <button type="button" id="adminTabBtn-monitor" onclick="switchAdminTab('monitor')" class="nav-item">
+                    <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    <span>Monitor Pengerjaan</span>
+                </button>
                 <button type="button" id="adminTabBtn-results" onclick="switchAdminTab('results')" class="nav-item">
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
                     <span>Hasil Ujian</span>
@@ -1203,6 +1214,11 @@
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                     <span>Pengaturan &amp; Token</span>
                     
+                </button>
+                <div class="nav-sep" aria-hidden="true"></div>
+                <button type="button" class="nav-item nav-logout" onclick="logoutStaffPortal()" title="Keluar ke Halaman Login">
+                    <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                    <span>Keluar</span>
                 </button>
             </nav>
         </aside>
@@ -1465,6 +1481,7 @@
             <div id="adminPanel-questions" class="hidden"></div>
 
             <div id="adminPanel-results" class="hidden"></div>
+            <div id="adminPanel-monitor" class="hidden"></div>
 
             <!-- TAB 3: PENGATURAN UJIAN, TOKEN & PIN ADMIN -->
             <div id="adminPanel-settings" class="hidden max-w-2xl mx-auto">
@@ -2399,12 +2416,23 @@
             }
         });
 
+        // Pasang nama sekolah dari cache browser seketika (tanpa menunggu database), agar tidak ada kilatan teks lain
+        (function applyCachedSchoolName() {
+            try {
+                const cached = safeStorageGet(STORAGE_KEYS.EXAM_CONFIG);
+                if (!cached) return;
+                examConfig = { ...DEFAULT_EXAM_CONFIG, ...JSON.parse(cached) };
+                if (examConfig.schoolName === "SMP NEGERI NUSANTARA") examConfig.schoolName = DEFAULT_EXAM_CONFIG.schoolName;
+                applyExamConfigToUI();
+            } catch (e) { /* diabaikan: nanti diterapkan lagi setelah data dimuat */ }
+        })();
+
         window.onload = async function() {
             const sbOk = await sbPullAll();
-            setTimeout(tryResumeExamSession, 0);
             loadAdminData();
             populateTeacherSelectOptions();
             syncQuestionCountUI();
+            if (!(window.StaffSession && StaffSession.restore())) setTimeout(tryResumeExamSession, 0);
             if (!sbOk) {
                 openDialog({
                     title: "Database Tidak Terhubung",
@@ -2682,10 +2710,14 @@
                 return;
             }
 
+            closeStaffLoginModal();
+            enterTeacherPortal(found, "bank");
+        }
+
+        function enterTeacherPortal(found, tab) {
             activeTeacher = found;
             teacherRombelFilter = "ALL";
             teacherLevelFilter = "ALL";
-            closeStaffLoginModal();
 
             const subj = normalizeSubjectName(activeTeacher.subject);
             document.getElementById("teacherHeaderName").textContent = activeTeacher.name;
@@ -2695,8 +2727,9 @@
             syncRombelSuggestions();
             renderTeacherExamSettings();
             renderTeacherQuestionsList();
-            switchTeacherTab("bank");
+            switchTeacherTab(tab || "bank");
             showView("viewTeacher");
+            if (window.StaffSession) StaffSession.save({ role: "teacher", id: found.id, tab: tab || "bank" });
         }
 
         function verifyAdminPin(event) {
@@ -2710,18 +2743,25 @@
                 });
                 return;
             }
-            activeTeacher = null;
             closeStaffLoginModal();
+            enterAdminPortal("teachers");
+        }
+
+        function enterAdminPortal(tab) {
+            activeTeacher = null;
             populateExamConfigForm();
             renderTeachersTable();
             renderRegisteredStudentsTable();
             renderAdminRombelsTable();
-            switchAdminTab("teachers");
+            switchAdminTab(tab || "teachers");
             showView("viewAdmin");
+            if (window.StaffSession) StaffSession.save({ role: "admin", tab: tab || "teachers" });
         }
 
         function logoutStaffPortal() {
             activeTeacher = null;
+            if (window.Monitor) Monitor.hide();
+            if (window.StaffSession) StaffSession.clear();
             showView("viewStart");
         }
 
@@ -6608,7 +6648,7 @@
         btn.title = "Nilai Harian & Rapor";
         btn.setAttribute("onclick", "switchTeacherTab('grades')");
         btn.innerHTML = `<svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg><span>Nilai Harian &amp; Rapor</span>`;
-        nav.appendChild(btn);
+        nav.insertBefore(btn, nav.querySelector('.nav-sep'));
 
         const panel = document.createElement("div");
         panel.id = "teacherPanel-grades";
@@ -7191,6 +7231,7 @@ window.ExamGuard = (function () {
         log.push({ t: Date.now(), r: reason });
         updateBadge();
         saveExamSession();
+        setTimeout(beat, 200);
         if (count > LIMIT) {
             auto = true;
             finishExam();
@@ -7262,11 +7303,31 @@ window.ExamGuard = (function () {
         return { row: rows && rows[0] ? rows[0].value : null, now: isFinite(t) ? t : Date.now() };
     }
 
+    function liveValue(now) {
+        var v = { tab: tabId, hb: now, nisn: ctx.nisn, teacherId: ctx.teacherId };
+        if (started) {
+            try {
+                var qs = studentExamQuestions || [], n = 0;
+                for (var i = 0; i < qs.length; i++) { if (userAnswers[i]) n++; }
+                v.name = student.name;
+                v.cls = normalizeRombelValue(student.className);
+                v.subject = normalizeSubjectName(activeExamTeacher.subject);
+                v.total = qs.length;
+                v.answered = n;
+                v.violations = count;
+                v.startedAt = examStartedAt;
+                v.endAt = examEndAt;
+                v.cur = currentIndex + 1;
+            } catch (e) {}
+        }
+        return v;
+    }
+
     function writeLock(now) {
         return sbReq("app_settings?on_conflict=key", {
             method: "POST",
             headers: { Prefer: "resolution=merge-duplicates" },
-            body: JSON.stringify({ key: lockKey(ctx), value: { tab: tabId, hb: now } })
+            body: JSON.stringify({ key: lockKey(ctx), value: liveValue(now) })
         });
     }
 
@@ -7328,6 +7389,7 @@ window.ExamGuard = (function () {
         updateBadge();
         clearInterval(hbTimer);
         hbTimer = setInterval(beat, HB_MS);
+        setTimeout(beat, 300);
         if (opts && opts.reload) return violation("Halaman ujian dimuat ulang atau ditutup sementara", true);
         if (fsOK && !inFs()) { pending = true; showOverlay("fullscreen"); }
         return false;
@@ -7383,6 +7445,397 @@ window.ExamGuard = (function () {
         isLocked: function () { return locked; },
         enterFullscreen: enterFs, exitFullscreen: exitFs,
         badge: badge, logHtml: logHtml
+    };
+})();
+</script>
+<script>
+/* =========================================================================
+   MODUL SESI STAF & MONITOR PENGERJAAN
+   - Login guru/admin bertahan saat halaman di-refresh (per tab), hilang saat tombol Keluar ditekan
+   - Menu "Monitor Pengerjaan": siapa sedang mengerjakan, terputus, selesai, dan belum mulai
+   ========================================================================= */
+window.StaffSession = (function () {
+    "use strict";
+    var KEY = "cbt_staff_session_v1";   // disimpan di sessionStorage: bertahan saat refresh, hilang saat tab ditutup
+    var $ = function (id) { return document.getElementById(id); };
+
+    function read() {
+        try { var v = sessionStorage.getItem(KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+    }
+    function write(o) { try { sessionStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+    function unhide() { document.documentElement.classList.remove("staff-restoring"); }
+
+    function save(o) { write(o); }
+    function clear() { try { sessionStorage.removeItem(KEY); } catch (e) {} unhide(); }
+    function setTab(tab) { var s = read(); if (s) { s.tab = tab; write(s); } }
+
+    function restore() {
+        var s = read();
+        if (!s) { unhide(); return false; }
+        try {
+            if (s.role === "teacher") {
+                var t = teachers.find(function (x) { return x.id === s.id; });
+                if (!t) { clear(); return false; }
+                enterTeacherPortal(t, s.tab || "bank");
+            } else if (s.role === "admin") {
+                enterAdminPortal(s.tab || "teachers");
+            } else {
+                clear();
+                return false;
+            }
+            unhide();
+            return true;
+        } catch (e) {
+            console.error("Gagal memulihkan sesi staf:", e);
+            clear();
+            return false;
+        }
+    }
+
+    setTimeout(unhide, 10000);  // pengaman: halaman login tidak tertahan tersembunyi
+    return { save: save, clear: clear, setTab: setTab, restore: restore };
+})();
+
+window.Monitor = (function () {
+    "use strict";
+    var POLL_MS = 10000;          // pembaruan otomatis
+    var ALIVE_MS = 75000;         // tanpa sinyal lebih dari ini = Terputus
+    var MAX_AGE = 24 * 3600 * 1000;
+    var ORDER = { working: 0, lost: 1, todo: 2, done: 3 };
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (x) { return escapeHtml(String(x === undefined || x === null ? "" : x)); };
+
+    var scope = null, timer = null, busy = false, snap = null, err = "", sig = "", updated = 0;
+    var F = { a: { subject: "ALL", rombel: "ALL", status: "ALL" }, t: { rombel: "ALL", status: "ALL" } };
+
+    function boxEl() { return scope ? $(scope === "t" ? "teacherPanel-monitor" : "adminPanel-monitor") : null; }
+
+    function teachersInScope() {
+        if (scope === "t") return activeTeacher ? [activeTeacher] : [];
+        var f = F.a.subject;
+        return f === "ALL" ? teachers.slice() : teachers.filter(function (t) { return t.id === f; });
+    }
+
+    /* ---------- Ambil data ---------- */
+    async function getJson(path) {
+        var r = await fetch(SB_URL + "/rest/v1/" + path, { headers: { apikey: SB_KEY } });
+        if (!r.ok) throw new Error(path.split("?")[0] + " " + r.status);
+        return { data: await r.json(), date: r.headers.get("Date") };
+    }
+
+    async function load() {
+        var live = await getJson("app_settings?select=key,value&key=like.live-*");
+        var d = Date.parse(live.date || "");
+        var out = { live: live.data || [], now: isFinite(d) ? d : Date.now(), results: null };
+
+        var ts = teachersInScope();
+        var filt = ts.length === 1 ? "&" + encodeURIComponent("data->>teacherId") + "=eq." + encodeURIComponent(ts[0].id) : "";
+        var sel = "id,nisn,score,subject,teacherId:data->>teacherId,name:data->>name,className:data->>className," +
+                  "finishedAt:data->>finishedAt,violations:data->>violations,auto:data->>autoSubmitted";
+        try {
+            var all = [];
+            for (var off = 0; off < 10000; off += 1000) {
+                var r = await getJson("results?select=" + encodeURIComponent(sel) + filt + "&order=id.asc&limit=1000&offset=" + off);
+                all = all.concat(r.data || []);
+                if (!r.data || r.data.length < 1000) break;
+            }
+            out.results = all;
+        } catch (e) { out.results = null; }
+        return out;
+    }
+
+    /* ---------- Susun baris ---------- */
+    function compute(rem) {
+        var ts = teachersInScope(), byT = {};
+        ts.forEach(function (t) { byT[t.id] = t; });
+        var map = {};
+
+        var res = rem.results || examResults.map(function (r) {
+            return { nisn: r.nisn, score: r.score, subject: r.subject, teacherId: r.teacherId, name: r.name,
+                     className: r.className, finishedAt: r.finishedAt, violations: r.violations, auto: r.autoSubmitted };
+        });
+        res.forEach(function (r) {
+            if (!byT[r.teacherId]) return;
+            map[r.nisn + "|" + r.teacherId] = {
+                st: "done", nisn: String(r.nisn), name: r.name || "", cls: r.className || "", tid: r.teacherId,
+                score: r.score, fin: Number(r.finishedAt) || 0,
+                vio: (r.violations === undefined || r.violations === null) ? null : Number(r.violations),
+                auto: r.auto === true || r.auto === "true"
+            };
+        });
+
+        (rem.live || []).forEach(function (row) {
+            var v = row && row.value;
+            if (!v || !v.nisn || !v.startedAt || !byT[v.teacherId]) return;
+            var k = v.nisn + "|" + v.teacherId;
+            if (map[k]) return;
+            if (rem.now - Number(v.startedAt) > MAX_AGE) return;
+            var age = rem.now - Number(v.hb || 0);
+            map[k] = {
+                st: age <= ALIVE_MS ? "working" : "lost", nisn: String(v.nisn), name: v.name || "", cls: v.cls || "",
+                tid: v.teacherId, ans: Number(v.answered) || 0, total: Number(v.total) || 0, vio: Number(v.violations) || 0,
+                endAt: Number(v.endAt) || 0, age: age
+            };
+        });
+
+        var single = ts.length === 1;
+        if (single) {
+            var t = ts[0];
+            var allowed = (t.allowedRombels || []).map(normalizeRombelValue).filter(Boolean);
+            registeredStudents.forEach(function (s) {
+                var cls = normalizeRombelValue(s.className);
+                if (allowed.length && allowed.indexOf(cls) < 0) return;
+                var k = String(s.nisn) + "|" + t.id;
+                if (!map[k]) map[k] = { st: "todo", nisn: String(s.nisn), name: s.name, cls: cls, tid: t.id };
+            });
+        }
+
+        var byNisn = {};
+        registeredStudents.forEach(function (s) { byNisn[String(s.nisn)] = s; });
+        var rows = Object.keys(map).map(function (k) {
+            var o = map[k], s = byNisn[o.nisn];
+            if (!o.name && s) o.name = s.name;
+            if (!o.cls && s) o.cls = normalizeRombelValue(s.className);
+            o.subject = byT[o.tid] ? normalizeSubjectName(byT[o.tid].subject) : "";
+            return o;
+        });
+        rows.sort(function (a, b) {
+            return (ORDER[a.st] - ORDER[b.st]) || String(a.cls).localeCompare(String(b.cls)) || String(a.name).localeCompare(String(b.name));
+        });
+        return { rows: rows, single: single, now: rem.now };
+    }
+
+    /* ---------- Tampilan ---------- */
+    function ago(ms) {
+        var s = Math.max(0, Math.round(ms / 1000));
+        if (s < 15) return "baru saja";
+        if (s < 60) return s + " dtk lalu";
+        if (s < 3600) return Math.round(s / 60) + " mnt lalu";
+        return Math.round(s / 3600) + " jam lalu";
+    }
+
+    var BADGE = {
+        working: ["Mengerjakan", "bg-emerald-50 border-emerald-200 text-emerald-700"],
+        lost: ["Terputus", "bg-amber-50 border-amber-200 text-amber-800"],
+        done: ["Selesai", "bg-blue-50 border-blue-200 text-blue-700"],
+        todo: ["Belum mulai", "bg-slate-100 border-slate-200 text-slate-600"]
+    };
+
+    function vioBadge(n, auto) {
+        if (n === null || n === undefined) return '<span class="text-xs text-slate-400">-</span>';
+        var cls = n === 0 ? "bg-slate-100 border-slate-200 text-slate-600" : (n > 3 || auto) ? "bg-rose-50 border-rose-200 text-rose-700" : "bg-amber-50 border-amber-200 text-amber-800";
+        return '<span class="px-2 py-0.5 rounded-md border text-xs font-bold ' + cls + '">' + n + "</span>" +
+            (auto ? '<span class="block text-[10px] font-bold text-rose-700 mt-1">Auto-kumpul</span>' : "");
+    }
+
+    function rowHtml(r, i, now, admin) {
+        var b = BADGE[r.st], prog = "-", info = "-";
+        if (r.st === "working" || r.st === "lost") {
+            var pct = r.total ? Math.round(r.ans * 100 / r.total) : 0;
+            prog = '<div class="min-w-[110px]"><div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1"><span>' + r.ans + " / " + r.total +
+                '</span><span class="text-slate-400">' + pct + '%</span></div><div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ' +
+                (r.st === "working" ? "bg-emerald-500" : "bg-amber-400") + '" style="width:' + pct + '%"></div></div></div>';
+            if (r.st === "working") {
+                var left = r.endAt ? r.endAt - now : 0;
+                info = r.endAt ? (left > 0 ? "Sisa " + Math.ceil(left / 60000) + " menit" : "Waktu habis") : "-";
+            } else {
+                info = "Terakhir aktif " + ago(r.age);
+            }
+        } else if (r.st === "done") {
+            info = "Nilai " + esc(r.score) + (r.fin ? " • " + esc(formatDateTimeId(r.fin)) : "");
+        }
+        var vio = (r.st === "working" || r.st === "lost") ? vioBadge(r.vio, false) : (r.st === "done" ? vioBadge(r.vio, r.auto) : '<span class="text-xs text-slate-400">-</span>');
+        return '<tr class="hover:bg-slate-50/80 transition">' +
+            '<td class="py-3 px-3.5 text-xs font-semibold text-slate-400">' + (i + 1) + "</td>" +
+            '<td class="py-3 px-3.5 font-mono text-xs font-bold text-blue-800">' + esc(r.nisn) + "</td>" +
+            '<td class="py-3 px-3.5 font-semibold text-slate-800">' + esc(r.name || "-") + "</td>" +
+            '<td class="py-3 px-3.5"><span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">' + esc(r.cls || "-") + "</span></td>" +
+            (admin ? '<td class="py-3 px-3.5 text-xs font-semibold text-indigo-800">' + esc(r.subject) + "</td>" : "") +
+            '<td class="py-3 px-3.5"><span class="px-2.5 py-0.5 rounded-md border text-xs font-bold ' + b[1] + '">' + b[0] + "</span></td>" +
+            '<td class="py-3 px-3.5">' + prog + "</td>" +
+            '<td class="py-3 px-3.5 text-xs text-slate-600 whitespace-nowrap">' + info + "</td>" +
+            '<td class="py-3 px-3.5">' + vio + "</td></tr>";
+    }
+
+    function draw(force) {
+        var b = boxEl();
+        if (!b) return;
+        var admin = scope === "a", f = F[scope];
+
+        if (scope === "t" && !activeTeacher) { b.innerHTML = '<p class="text-xs text-slate-400 p-4">Akun guru tidak aktif.</p>'; return; }
+        if (!snap) { b.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">Memuat data pengerjaan…</div>'; return; }
+
+        var c = compute(snap);
+        var rombels = Array.from(new Set(c.rows.map(function (r) { return r.cls; }).filter(Boolean))).sort();
+        if (f.rombel !== "ALL" && rombels.indexOf(f.rombel) < 0) f.rombel = "ALL";
+        var byRombel = c.rows.filter(function (r) { return f.rombel === "ALL" || r.cls === f.rombel; });
+        var cnt = { working: 0, lost: 0, todo: 0, done: 0 };
+        byRombel.forEach(function (r) { cnt[r.st]++; });
+        var shown = byRombel.filter(function (r) { return f.status === "ALL" || r.st === f.status; });
+
+        var key = JSON.stringify([shown, cnt, f, err, c.single]);
+        if (!force && key === sig) { setUpdated(); return; }
+        sig = key;
+
+        var selCls = "px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600";
+        var card = function (label, val, cls) {
+            return '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4"><span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">' + label +
+                '</span><span class="font-heading text-2xl font-extrabold ' + cls + ' mt-1 block">' + val + "</span></div>";
+        };
+        var chip = function (st, label, n) {
+            var on = f.status === st;
+            return '<button type="button" onclick="Monitor.setFilter(\'status\',\'' + st + '\')" class="px-3 py-1.5 rounded-lg border text-xs font-bold transition ' +
+                (on ? "bg-blue-700 border-blue-700 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50") + '">' + label +
+                (n === null ? "" : ' <span class="' + (on ? "text-blue-100" : "text-slate-400") + '">' + n + "</span>") + "</button>";
+        };
+
+        var subjOpts = "";
+        if (admin) {
+            subjOpts = '<select onchange="Monitor.setFilter(\'subject\',this.value)" class="' + selCls + '" title="Mapel"><option value="ALL"' + (f.subject === "ALL" ? " selected" : "") + ">Semua mapel</option>" +
+                teachers.map(function (t) { return '<option value="' + esc(t.id) + '"' + (f.subject === t.id ? " selected" : "") + ">" + esc(normalizeSubjectName(t.subject)) + " - " + esc(t.name) + "</option>"; }).join("") + "</select>";
+        }
+        var rombelOpts = '<select onchange="Monitor.setFilter(\'rombel\',this.value)" class="' + selCls + '" title="Rombel"><option value="ALL"' + (f.rombel === "ALL" ? " selected" : "") + ">Semua rombel</option>" +
+            rombels.map(function (r) { return '<option value="' + esc(encodeURIComponent(r)) + '"' + (f.rombel === r ? " selected" : "") + ">" + esc(r) + "</option>"; }).join("") + "</select>";
+
+        var body = shown.length === 0
+            ? '<tr><td colspan="' + (admin ? 9 : 8) + '" class="py-10 px-4 text-center text-xs text-slate-400">' +
+              (c.rows.length === 0 ? (admin && !c.single ? "Belum ada siswa yang memulai ujian. Pilih satu mapel untuk melihat juga siswa yang belum mulai." : "Belum ada data pengerjaan.") : "Tidak ada siswa untuk filter ini.") + "</td></tr>"
+            : shown.map(function (r, i) { return rowHtml(r, i, c.now, admin); }).join("");
+
+        var errBox = err ? '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">Tidak dapat mengambil data langsung dari database (' + esc(err) + "). Menampilkan data yang tersedia di browser ini; pembaruan akan dicoba lagi otomatis.</div>" : "";
+
+        b.innerHTML = '<div class="space-y-5">' + errBox +
+            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' +
+            card("Sedang Mengerjakan", cnt.working, "text-emerald-700") + card("Terputus", cnt.lost, "text-amber-700") +
+            card("Selesai", cnt.done, "text-blue-700") + card("Belum Mulai", c.single ? cnt.todo : "-", "text-slate-700") + "</div>" +
+            '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">' +
+            '<div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold uppercase tracking-wider text-slate-500">Filter:</span>' + subjOpts + rombelOpts + "</div>" +
+            '<div class="flex flex-wrap items-center gap-2"><span id="monUpdated" class="text-[11px] text-slate-500"></span>' +
+            '<button type="button" onclick="Monitor.refresh()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Segarkan</button></div></div>' +
+            '<div class="flex flex-wrap items-center gap-2">' + chip("ALL", "Semua", byRombel.length) + chip("working", "Mengerjakan", cnt.working) + chip("lost", "Terputus", cnt.lost) +
+            (c.single ? chip("todo", "Belum mulai", cnt.todo) : "") + chip("done", "Selesai", cnt.done) + "</div>" +
+            '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left border-collapse">' +
+            '<thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500"><tr>' +
+            '<th class="py-3 px-3.5 w-10">No</th><th class="py-3 px-3.5">NISN</th><th class="py-3 px-3.5">Nama</th><th class="py-3 px-3.5">Rombel</th>' +
+            (admin ? '<th class="py-3 px-3.5">Mapel</th>' : "") +
+            '<th class="py-3 px-3.5">Status</th><th class="py-3 px-3.5">Progres Jawaban</th><th class="py-3 px-3.5">Keterangan</th><th class="py-3 px-3.5">Pelanggaran</th></tr></thead>' +
+            '<tbody class="divide-y divide-slate-100 text-xs sm:text-sm">' + body + "</tbody></table></div></div>" +
+            '<p class="text-[11px] text-slate-500">Data diperbarui otomatis tiap ' + (POLL_MS / 1000) + ' detik. "Terputus" berarti tidak ada sinyal dari perangkat siswa lebih dari ' + (ALIVE_MS / 1000) +
+            ' detik (internet putus, perangkat mati, atau browser ditutup); siswa bisa melanjutkan dengan login ulang di perangkat yang sama. "Belum mulai" dihitung dari data siswa dan rombel yang diizinkan untuk mapel tersebut.</p></div>';
+        setUpdated();
+    }
+
+    function setUpdated() {
+        var e = $("monUpdated");
+        if (e && updated) e.textContent = "Diperbarui " + new Date(updated).toLocaleTimeString("id-ID");
+    }
+
+    /* ---------- Siklus ---------- */
+    async function refresh() {
+        if (busy || !scope) return;
+        busy = true;
+        var sc = scope;
+        try {
+            var r = await load();
+            if (sc !== scope) return;
+            snap = r;
+            err = "";
+        } catch (e) {
+            if (sc !== scope) return;
+            err = String((e && e.message) || e);
+            if (!snap) snap = { live: [], now: Date.now(), results: null };
+        } finally {
+            busy = false;
+        }
+        updated = Date.now();
+        draw(false);
+    }
+
+    function show(sc) {
+        scope = sc;
+        snap = null;
+        err = "";
+        sig = "";
+        draw(true);
+        refresh();
+        clearInterval(timer);
+        timer = setInterval(function () {
+            var b = boxEl();
+            if (!b || b.classList.contains("hidden")) { hide(); return; }
+            if (!document.hidden) refresh();
+        }, POLL_MS);
+    }
+
+    function hide() {
+        clearInterval(timer);
+        timer = null;
+        scope = null;
+    }
+
+    function setFilter(key, val) {
+        if (!scope) return;
+        F[scope][key] = decodeURIComponent(val);
+        if (key === "subject") {
+            F[scope].rombel = "ALL";
+            snap = null;
+            draw(true);
+            refresh();
+            return;
+        }
+        draw(true);
+    }
+
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && scope) refresh(); });
+
+    return { show: show, hide: hide, refresh: refresh, setFilter: setFilter };
+})();
+
+/* ---------- Tab Monitor pada menu guru & admin + ingat tab terakhir ---------- */
+(function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+
+    var baseT = window.switchTeacherTab;
+    window.switchTeacherTab = function (tab) {
+        var mb = $("teacherTabBtn-monitor"), mp = $("teacherPanel-monitor");
+        if (tab === "monitor") {
+            activeTeacherTab = "monitor";
+            ["bank", "results", "grades"].forEach(function (t) {
+                var b = $("teacherTabBtn-" + t), p = $("teacherPanel-" + t);
+                if (b) b.className = "nav-item";
+                if (p) p.classList.add("hidden");
+            });
+            if (mb) mb.className = "nav-item active";
+            if (mp) mp.classList.remove("hidden");
+            Monitor.show("t");
+        } else {
+            if (mb) mb.className = "nav-item";
+            if (mp) mp.classList.add("hidden");
+            Monitor.hide();
+            baseT(tab);
+        }
+        StaffSession.setTab(tab);
+    };
+
+    var baseA = window.switchAdminTab;
+    window.switchAdminTab = function (tab) {
+        var mb = $("adminTabBtn-monitor"), mp = $("adminPanel-monitor");
+        if (tab === "monitor") {
+            ["teachers", "students", "rombels", "cards", "questions", "results", "settings"].forEach(function (t) {
+                var b = $("adminTabBtn-" + t), p = $("adminPanel-" + t);
+                if (b) b.className = "nav-item";
+                if (p) p.classList.add("hidden");
+            });
+            if (mb) mb.className = "nav-item active";
+            if (mp) mp.classList.remove("hidden");
+            Monitor.show("a");
+        } else {
+            if (mb) mb.className = "nav-item";
+            if (mp) mp.classList.add("hidden");
+            Monitor.hide();
+            baseA(tab);
+        }
+        StaffSession.setTab(tab);
     };
 })();
 </script>
