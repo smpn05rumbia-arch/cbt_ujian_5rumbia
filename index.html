@@ -4,9 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CBT SMP Negeri Satap 5 Rumbia</title>
+    <meta name="description" content="Aplikasi Ujian Berbasis Komputer (CBT) SMP Negeri Satap 5 Rumbia dengan portal siswa, guru mapel, dan admin/proktor." />
+    <meta property="og:title" content="CBT SMP Negeri Satap 5 Rumbia" />
+    <meta property="og:description" content="Aplikasi Ujian Berbasis Komputer (CBT) SMP Negeri Satap 5 Rumbia dengan portal siswa, guru mapel, dan admin/proktor." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="author" content="appank159">
     <meta name="copyright" content="© 2026 appank159">
     <!-- © 2026 appank159. Hak cipta dilindungi. -->
+    <script type="module" src="/src/main.tsx"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -84,24 +90,42 @@
         }
         /* ===== Kartu Peserta ===== */
         #printCardsArea { display: none; }
-        .kp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
-        .kp-card { border: 1.5px dashed #64748b; border-radius: 8px; padding: 10px 14px; background: #fff; color: #0f172a;
-                   display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 62mm; box-sizing: border-box; }
-        .kp-school { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-        .kp-title { font-size: 10px; font-weight: 600; color: #475569; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; }
-        .kp-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #64748b; }
-        .kp-nisn { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 22px; font-weight: 800; letter-spacing: .06em;
-                   border: 2px solid #0f172a; border-radius: 6px; padding: 4px 8px; display: inline-block; margin: 2px 0 6px; }
-        .kp-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
-        .kp-meta { font-size: 11px; color: #334155; margin-top: 2px; }
-        .kp-foot { font-size: 9px; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 5px; line-height: 1.35; word-break: break-all; }
+        .kp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+        .kp-card { border: 1.5px dashed #64748b; border-radius: 8px; padding: 10px 13px; background: #fff; color: #0f172a;
+                   display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 62mm; box-sizing: border-box;
+                   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .kp-school { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.2; }
+        .kp-title { font-size: 9.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-top: 1px; }
+        .kp-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1; min-width: 0; }
+        .kp-info { flex: 1; min-width: 0; }
+        .kp-label { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #64748b; }
+        .kp-nisn { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; font-weight: 800; letter-spacing: .05em;
+                   border: 2px solid #0f172a; border-radius: 6px; padding: 3px 7px; display: inline-block; margin: 2px 0 5px; line-height: 1.1; }
+        .kp-name { font-size: 13px; font-weight: 700; line-height: 1.2; word-break: break-word; }
+        .kp-meta { font-size: 10px; color: #334155; margin-top: 2px; line-height: 1.25; }
+        .kp-qr-wrap { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                      border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px; background: #fff; width: 90px; }
+        .kp-qr-svg { width: 80px; height: 80px; display: block; }
+        .kp-qr-cap { font-size: 7.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #334155;
+                     margin-top: 2px; text-align: center; line-height: 1.1; }
+        .kp-qr-empty { width: 80px; height: 80px; display: flex; align-items: center; justify-content: center;
+                       text-align: center; font-size: 8px; color: #64748b; background: #f8fafc; border-radius: 4px; padding: 4px; }
+        .kp-foot { font-size: 8.5px; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 4px; line-height: 1.25;
+                   overflow: hidden; text-overflow: ellipsis; word-break: break-all; }
         @media print {
             @page { size: A4; margin: 10mm; }
             html, body { background: #fff !important; }
             body > *:not(#printCardsArea) { display: none !important; }
             #printCardsArea { display: block !important; }
             #printCardsArea .kp-grid { grid-template-columns: 1fr 1fr; gap: 4mm; }
-            #printCardsArea .kp-card { height: 62mm; min-height: 0; break-inside: avoid; page-break-inside: avoid; }
+            #printCardsArea .kp-card { height: 62mm; min-height: 0; padding: 3mm 3.5mm; gap: 1.5mm; break-inside: avoid; page-break-inside: avoid; }
+            #printCardsArea .kp-nisn { font-size: 15pt; padding: 1mm 2mm; margin: 0.5mm 0 1.2mm; }
+            #printCardsArea .kp-name { font-size: 10pt; }
+            #printCardsArea .kp-meta { font-size: 7.5pt; }
+            #printCardsArea .kp-qr-wrap { width: 25mm; padding: 1mm; }
+            #printCardsArea .kp-qr-svg { width: 22mm; height: 22mm; }
+            #printCardsArea .kp-qr-cap { font-size: 5.8pt; }
+            #printCardsArea .kp-foot { font-size: 6.5pt; padding-top: 1mm; max-height: 8.5mm; }
         }
             /* ===== Pengamanan ujian ===== */
         body.exam-active { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -329,6 +353,117 @@
             <div class="mt-6 flex justify-end gap-2.5">
                 <button type="button" onclick="closePinModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
                 <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Simpan PIN</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ==================== MODAL EDIT AKUN GURU (ADMIN) ==================== -->
+    <div id="editTeacherModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="editTeacherModalTitle">
+        <form id="editTeacherModalForm" onsubmit="submitEditTeacherModal(event)" autocomplete="off"
+              class="bg-white rounded-2xl shadow-2xl max-w-lg w-full my-auto p-5 sm:p-6 border border-slate-200 max-h-[calc(100vh-1.5rem)] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
+                <div class="flex items-start gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="editTeacherModalTitle" class="font-heading text-base sm:text-lg font-bold text-slate-900">Edit Akun Guru</h3>
+                        <p id="editTeacherModalSub" class="mt-0.5 text-xs text-slate-500 truncate">Perbarui identitas, mapel, PIN, token, durasi, status &amp; kelas ujian</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeEditTeacherModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0" title="Tutup">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="editTeacherNameInput" class="block text-xs font-semibold text-slate-600 mb-1">Nama Guru</label>
+                        <input type="text" id="editTeacherNameInput" required
+                               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 focus:bg-white focus:border-blue-600 outline-none">
+                    </div>
+                    <div>
+                        <label for="editTeacherSubjectInput" class="block text-xs font-semibold text-slate-600 mb-1">Mata Pelajaran</label>
+                        <input type="text" id="editTeacherSubjectInput" list="adminSubjectSuggestions" required
+                               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-indigo-900 focus:bg-white focus:border-blue-600 outline-none">
+                    </div>
+                </div>
+                <p id="editTeacherSubjectNote" class="text-[11px] text-slate-500 -mt-1.5">Jika mapel diubah, label mapel pada seluruh soal milik guru ini ikut diperbarui otomatis.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="editTeacherPinInput" class="block text-xs font-semibold text-slate-600">PIN Login <span class="font-normal text-slate-400">(min. 4)</span></label>
+                            <button type="button" onclick="fillRandomEditPin()" class="text-[11px] font-bold text-blue-700 hover:text-blue-900">Acak</button>
+                        </div>
+                        <input type="text" id="editTeacherPinInput" minlength="4" maxlength="30" required
+                               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono focus:bg-white focus:border-blue-600 outline-none">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="editTeacherTokenInput" class="block text-xs font-semibold text-blue-800">Token Mapel <span class="font-normal text-slate-400">(min. 4)</span></label>
+                            <button type="button" onclick="fillRandomEditToken()" class="text-[11px] font-bold text-blue-700 hover:text-blue-900">Acak</button>
+                        </div>
+                        <input type="text" id="editTeacherTokenInput" minlength="4" maxlength="20" required
+                               class="w-full px-3.5 py-2 rounded-xl border border-blue-300 bg-blue-50/60 text-sm font-mono font-bold uppercase tracking-wider text-blue-950 focus:bg-white focus:border-blue-600 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="editTeacherDurationInput" class="block text-xs font-semibold text-slate-600 mb-1">Durasi Ujian (Menit)</label>
+                        <input type="number" id="editTeacherDurationInput" min="1" max="300" required
+                               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                    </div>
+                    <div>
+                        <label for="editTeacherActiveSelect" class="block text-xs font-semibold text-slate-600 mb-1">Status Ujian</label>
+                        <select id="editTeacherActiveSelect"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:bg-white focus:border-blue-600 outline-none">
+                            <option value="1">Dibuka (siswa bisa masuk)</option>
+                            <option value="0">Ditutup</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-1">
+                    <span class="block text-xs font-semibold text-slate-600 mb-1.5">Kelas / Rombel yang Diizinkan</span>
+                    <div id="editTeacherRombelChips" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
+                    <div class="flex gap-2 mt-2">
+                        <input type="text" id="editTeacherAddRombelInput" list="rombelSuggestionsList" placeholder="Tambah rombel, mis. VIII-A"
+                               class="min-w-0 flex-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold uppercase focus:bg-white focus:border-blue-600 outline-none">
+                        <button type="button" onclick="addEditTeacherRombel()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">+ Tambah</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Kosongkan semua pilihan jika token berlaku untuk <strong>semua kelas</strong>.</p>
+                </div>
+
+                <p id="editTeacherModalError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-slate-100 flex justify-end gap-2.5">
+                <button type="button" onclick="closeEditTeacherModal()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ==================== MODAL UBAH NAMA ROMBEL (ADMIN) ==================== -->
+    <div id="renameRombelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="renameRombelTitle">
+        <form onsubmit="submitRenameRombelModal(event)" autocomplete="off"
+              class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
+            <h3 id="renameRombelTitle" class="font-heading text-lg font-bold text-slate-900">Ubah Nama Rombel</h3>
+            <p id="renameRombelSub" class="mt-1 text-xs text-slate-500">Perubahan otomatis diterapkan ke data siswa, bank soal, dan izin kelas guru.</p>
+            <div class="mt-4">
+                <label for="renameRombelInput" class="block text-xs font-semibold text-slate-600 mb-1">Nama Rombel Baru</label>
+                <input type="text" id="renameRombelInput" required placeholder="Contoh: VIII-A"
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold uppercase focus:bg-white focus:border-blue-600 outline-none">
+                <p id="renameRombelError" class="hidden mt-1.5 text-xs font-semibold text-rose-600"></p>
+            </div>
+            <div class="mt-5 flex justify-end gap-2">
+                <button type="button" onclick="closeRenameRombelModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Simpan</button>
             </div>
         </form>
     </div>
@@ -1418,7 +1553,7 @@
                 <button type="button" id="adminTabBtn-questions" onclick="switchAdminTab('questions')" class="nav-item">
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                     <span>Bank Soal</span>
-                    
+                    <span id="tabQuestionCountBadge" class="nav-badge">0</span>
                 </button>
                 <button type="button" id="adminTabBtn-monitor" onclick="switchAdminTab('monitor')" class="nav-item">
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
@@ -1499,10 +1634,10 @@
                 </div>
 
                 <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                    <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 class="font-heading text-sm font-bold text-slate-800">Daftar Akun Guru & Mapel</h3>
-                            <p class="text-[11px] text-slate-500">Akun aktif yang dapat masuk ke Portal Guru Mapel</p>
+                            <h3 class="font-heading text-sm font-bold text-slate-800">Daftar Akun Guru &amp; Mapel</h3>
+                            <p class="text-[11px] text-slate-500">Klik tombol Edit pada baris guru untuk mengubah nama, mapel, PIN, token, durasi, status, atau kelas</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="downloadAllTeacherPins()" title="Unduh semua PIN guru (CSV)"
@@ -1516,6 +1651,18 @@
                         </div>
                     </div>
 
+                    <div class="px-5 py-2.5 border-b border-slate-100 bg-white flex flex-wrap items-center gap-2">
+                        <div class="relative flex-1 min-w-[180px]">
+                            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            <input type="text" id="adminTeacherSearchInput" oninput="setAdminTeacherSearch(this.value)" placeholder="Cari nama guru, mapel, atau token..."
+                                   class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-600 outline-none">
+                        </div>
+                        <select id="adminTeacherSubjectFilter" onchange="setAdminTeacherSubjectFilter(this.value)" title="Filter Mapel Guru"
+                                class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-blue-600">
+                            <option value="ALL">Semua Mapel</option>
+                        </select>
+                    </div>
+
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -1525,7 +1672,7 @@
                                     <th class="py-3 px-4">PIN</th>
                                     <th class="py-3 px-4">Token Mapel</th>
                                     <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-4 text-right w-16">Aksi</th>
+                                    <th class="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="teachersTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
@@ -1611,16 +1758,36 @@
                     <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="font-heading text-sm font-bold text-slate-800">Daftar Siswa Terdaftar Ujian</h3>
-                            <p class="text-[11px] text-slate-500">Biodata peserta yang dapat login menggunakan NISN & Token Ujian</p>
+                            <p class="text-[11px] text-slate-500">Biodata peserta yang dapat login menggunakan NISN &amp; Token Ujian</p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span id="adminStudentCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                                 0 Siswa
                             </span>
-                            <button type="button" onclick="confirmClearStudents()" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+                            <button type="button" id="adminClearStudentsBtn" onclick="confirmClearStudents()" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
                                 Hapus Semua
                             </button>
                         </div>
+                    </div>
+
+                    <!-- Filter per Kelas / Rombel & Pencarian Siswa -->
+                    <div class="px-5 py-3 border-b border-slate-200 bg-white space-y-2.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="adminStudentClassSelect" onchange="setAdminStudentClassFilter(this.value)" title="Filter per Kelas / Rombel"
+                                    class="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600">
+                                <option value="ALL">Semua Kelas (0)</option>
+                            </select>
+                            <div class="relative flex-1 min-w-[170px]">
+                                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                <input type="text" id="adminStudentSearchInput" oninput="setAdminStudentSearch(this.value)" placeholder="Cari nama atau NISN siswa..."
+                                       class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-600 outline-none">
+                            </div>
+                            <button type="button" id="adminStudentFilterResetBtn" onclick="resetAdminStudentFilter()"
+                                    class="hidden px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">
+                                Reset
+                            </button>
+                        </div>
+                        <div id="adminStudentClassChips" class="flex flex-wrap gap-1.5"></div>
                     </div>
 
                     <div class="overflow-x-auto max-h-[560px]">
@@ -1743,6 +1910,13 @@
                             </div>
                         </div>
 
+                        <div>
+                            <label for="settingCbtUrl" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Link CBT untuk QR Code Kartu Peserta <span class="font-normal normal-case text-slate-400">(opsional)</span></label>
+                            <input type="url" id="settingCbtUrl" placeholder="Kosongkan untuk pakai alamat halaman saat ini secara otomatis"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                            <span class="block text-[11px] text-slate-500 mt-1">Contoh: <code class="bg-slate-100 px-1.5 py-0.5 rounded">https://cbt.sekolah.sch.id</code>. Bisa juga diubah langsung di tab Kartu Peserta.</span>
+                        </div>
+
                         <div class="pt-4 border-t border-slate-100 flex justify-end">
                             <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
                                 Simpan Pengaturan
@@ -1769,7 +1943,8 @@
             title: "Penilaian Tengah Semester",
             subject: "Multi Mata Pelajaran",
             durationMinutes: 15,
-            token: "UJIAN2026"
+            token: "UJIAN2026",
+            cbtUrl: ""
         };
 
         const DEFAULT_TEACHERS = [
@@ -2608,10 +2783,17 @@
             syncRombelSuggestions();
             renderStartSubjectChips();
             renderTeacherQuestionsList();
+            const adminQPanel = document.getElementById("adminPanel-questions");
+            if (adminQPanel && !adminQPanel.classList.contains("hidden")) {
+                renderAdminQuestions();
+            }
         }
 
         function syncQuestionCountUI() {
-            document.getElementById("examCountInfo").textContent = questions.length + " Butir Soal";
+            const info = document.getElementById("examCountInfo");
+            if (info) info.textContent = questions.length + " Butir Soal";
+            const tabBadge = document.getElementById("tabQuestionCountBadge");
+            if (tabBadge) tabBadge.textContent = questions.length;
         }
 
         function updateRegisteredBanner() {
@@ -2651,6 +2833,16 @@
             loadAdminData();
             populateTeacherSelectOptions();
             syncQuestionCountUI();
+            try {
+                const params = new URLSearchParams(location.search);
+                const prefillNisn = (params.get("nisn") || "").trim();
+                const nisnEl = document.getElementById("studentNisnInput");
+                if (prefillNisn && nisnEl && !nisnEl.value) {
+                    nisnEl.value = prefillNisn;
+                    const tokenEl = document.getElementById("examTokenInput");
+                    if (tokenEl) setTimeout(() => tokenEl.focus(), 80);
+                }
+            } catch (e) { /* diabaikan */ }
             if (!(window.StaffSession && StaffSession.restore())) setTimeout(tryResumeExamSession, 0);
             if (!sbOk) {
                 openDialog({
@@ -4111,6 +4303,109 @@
         }
 
         let cardsRombel = "ALL";
+        let cardsIncludeNisn = false;
+
+        function getDefaultCbtUrl() {
+            if (/^https?:/.test(location.protocol)) {
+                return location.origin + location.pathname;
+            }
+            return "";
+        }
+
+        function normalizeCbtUrlInput(raw) {
+            const val = String(raw || "").trim();
+            if (!val) return "";
+            if (/^https?:\/\//i.test(val)) return val;
+            return "https://" + val;
+        }
+
+        function getCbtQrBaseUrl() {
+            const custom = String(examConfig.cbtUrl || "").trim();
+            if (custom) return custom;
+            return getDefaultCbtUrl();
+        }
+
+        function buildStudentQrUrl(nisn) {
+            const base = getCbtQrBaseUrl();
+            if (!base) return "";
+            if (!cardsIncludeNisn || !nisn) return base;
+            try {
+                const u = new URL(base);
+                u.searchParams.set("nisn", String(nisn).trim());
+                return u.toString();
+            } catch (e) {
+                const sep = base.includes("?") ? "&" : "?";
+                return base + sep + "nisn=" + encodeURIComponent(String(nisn).trim());
+            }
+        }
+
+        function renderQrSvgForCard(url) {
+            if (!url) {
+                return `<div class="kp-qr-empty">Isi Link CBT di atas untuk QR</div>`;
+            }
+            if (typeof window.generateCbtQrSvg === "function") {
+                const svg = window.generateCbtQrSvg(url, 2);
+                if (svg) return svg;
+            }
+            return `<div class="kp-qr-empty">Memuat QR...</div>`;
+        }
+
+        function saveCardsCbtUrl() {
+            const input = document.getElementById("cardsCbtUrlInput");
+            if (!input) return;
+            const raw = input.value.trim();
+            if (raw) {
+                const normalized = normalizeCbtUrlInput(raw);
+                try {
+                    const parsed = new URL(normalized);
+                    if (!/^https?:$/.test(parsed.protocol)) throw new Error("invalid");
+                    examConfig.cbtUrl = normalized;
+                } catch (e) {
+                    openDialog({
+                        title: "Link CBT Tidak Valid",
+                        message: "Masukkan alamat web yang valid, misalnya https://cbt.sekolah.sch.id"
+                    });
+                    return;
+                }
+            } else {
+                examConfig.cbtUrl = "";
+            }
+            safeStorageSet(STORAGE_KEYS.EXAM_CONFIG, JSON.stringify(examConfig));
+            const settingEl = document.getElementById("settingCbtUrl");
+            if (settingEl) settingEl.value = examConfig.cbtUrl;
+            renderCardsPanel();
+        }
+
+        function resetCardsCbtUrl() {
+            examConfig.cbtUrl = "";
+            safeStorageSet(STORAGE_KEYS.EXAM_CONFIG, JSON.stringify(examConfig));
+            const settingEl = document.getElementById("settingCbtUrl");
+            if (settingEl) settingEl.value = "";
+            renderCardsPanel();
+        }
+
+        function toggleCardsIncludeNisn(checked) {
+            cardsIncludeNisn = !!checked;
+            renderCardsPanel();
+        }
+
+        function copyCardsCbtUrl() {
+            const url = getCbtQrBaseUrl();
+            if (!url) {
+                openDialog({ title: "Link Belum Tersedia", message: "Isi Link CBT terlebih dahulu." });
+                return;
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    const btn = document.getElementById("copyCbtUrlBtn");
+                    if (btn) {
+                        const prev = btn.textContent;
+                        btn.textContent = "Tersalin!";
+                        setTimeout(() => { btn.textContent = prev; }, 1600);
+                    }
+                }).catch(() => {});
+            }
+        }
 
         function getCardStudents() {
             return registeredStudents
@@ -4120,24 +4415,33 @@
         }
 
         function buildCardsHtml(list) {
-            const url = /^https?:/.test(location.protocol) ? location.href.split("#")[0] : "";
+            const baseUrl = getCbtQrBaseUrl();
+            const displayUrl = baseUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "");
             const school = escapeHtml(examConfig.schoolName || "");
             const title = escapeHtml(examConfig.title || "");
+            const sharedQrSvg = !cardsIncludeNisn ? renderQrSvgForCard(baseUrl) : "";
             return list.map(st => {
                 const ttl = [st.birthPlace, st.birthDate].filter(v => v && v !== "-").join(", ");
+                const qrHtml = cardsIncludeNisn ? renderQrSvgForCard(buildStudentQrUrl(st.nisn)) : sharedQrSvg;
                 return `
                     <div class="kp-card">
                         <div>
                             <div class="kp-school">${school}</div>
                             <div class="kp-title">KARTU PESERTA &bull; ${title}</div>
                         </div>
-                        <div>
-                            <div class="kp-label">NISN (untuk login ujian)</div>
-                            <div class="kp-nisn">${escapeHtml(st.nisn)}</div>
-                            <div class="kp-name">${escapeHtml(st.name)}</div>
-                            <div class="kp-meta">Rombel: ${escapeHtml(st.className || "-")}${ttl ? " &bull; " + escapeHtml(ttl) : ""}</div>
+                        <div class="kp-body">
+                            <div class="kp-info">
+                                <div class="kp-label">NISN (untuk login ujian)</div>
+                                <div class="kp-nisn">${escapeHtml(st.nisn)}</div>
+                                <div class="kp-name">${escapeHtml(st.name)}</div>
+                                <div class="kp-meta">Rombel: <strong>${escapeHtml(st.className || "-")}</strong>${ttl ? "<br>" + escapeHtml(ttl) : ""}</div>
+                            </div>
+                            <div class="kp-qr-wrap">
+                                ${qrHtml}
+                                <span class="kp-qr-cap">${cardsIncludeNisn ? "Scan Login CBT" : "Scan Link CBT"}</span>
+                            </div>
                         </div>
-                        <div class="kp-foot">Masukkan NISN dan token ujian dari pengawas pada halaman login siswa.${url ? "<br>" + escapeHtml(url) : ""}</div>
+                        <div class="kp-foot">Scan QR / buka link CBT, masukkan NISN &amp; token dari pengawas.${displayUrl ? "<br>" + escapeHtml(displayUrl) : ""}</div>
                     </div>`;
             }).join("");
         }
@@ -4153,13 +4457,15 @@
                 const n = registeredStudents.filter(st => normalizeRombelValue(st.className) === r).length;
                 return `<option value="${escapeHtml(r)}"${cardsRombel === r ? " selected" : ""}>${escapeHtml(r)} (${n})</option>`;
             }).join("");
+            const currentUrl = getCbtQrBaseUrl();
+            const isCustom = !!String(examConfig.cbtUrl || "").trim();
 
             box.innerHTML = `
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h3 class="font-heading text-base font-bold text-slate-900">Kartu Peserta Ujian</h3>
-                            <p class="text-[11px] text-slate-500">Pilih rombel lalu cetak. Satu halaman A4 memuat 8 kartu. Token ujian tidak dicetak, bagikan oleh pengawas.</p>
+                            <h3 class="font-heading text-base font-bold text-slate-900">Kartu Peserta Ujian &amp; QR Code Link CBT</h3>
+                            <p class="text-[11px] text-slate-500">Setiap kartu dilengkapi QR Code langsung ke halaman CBT. Satu halaman A4 memuat 8 kartu. Token ujian tidak dicetak, dibagikan oleh pengawas.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <select onchange="setCardsRombel(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600">${opts}</select>
@@ -4167,7 +4473,27 @@
                                     class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition disabled:opacity-40 disabled:pointer-events-none">Cetak ${list.length} Kartu</button>
                         </div>
                     </div>
-                    <div class="p-4 max-h-[60vh] overflow-y-auto bg-slate-50">
+
+                    <div class="px-4 py-3 border-b border-slate-200 bg-blue-50/40 space-y-2.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label for="cardsCbtUrlInput" class="text-[11px] font-bold uppercase tracking-wider text-slate-600 shrink-0">Link CBT (QR):</label>
+                            <input type="url" id="cardsCbtUrlInput" value="${escapeHtml(currentUrl)}" placeholder="https://cbt.sekolah.sch.id"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault();saveCardsCbtUrl();}"
+                                   class="flex-1 min-w-[220px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono text-slate-800 focus:border-blue-600 outline-none">
+                            <button type="button" onclick="saveCardsCbtUrl()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">Terapkan Link</button>
+                            <button type="button" id="copyCbtUrlBtn" onclick="copyCardsCbtUrl()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">Salin</button>
+                            ${isCustom ? `<button type="button" onclick="resetCardsCbtUrl()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Reset Otomatis</button>` : ""}
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none font-medium">
+                                <input type="checkbox" onchange="toggleCardsIncludeNisn(this.checked)" ${cardsIncludeNisn ? "checked" : ""} class="rounded border-slate-300 accent-blue-700">
+                                <span>Sertakan NISN otomatis di link QR (saat dipindai, kolom NISN siswa langsung terisi)</span>
+                            </label>
+                            <span class="text-slate-400">${isCustom ? "Menggunakan link khusus" : (currentUrl ? "Otomatis dari alamat halaman ini" : "Buka via HTTPS atau isi link CBT di atas")}</span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 max-h-[62vh] overflow-y-auto bg-slate-50">
                         ${list.length === 0
                             ? `<div class="p-8 text-center text-sm text-slate-500">Belum ada data siswa. Tambahkan siswa di tab Data Siswa terlebih dahulu.</div>`
                             : `<div class="kp-grid">${buildCardsHtml(list)}</div>`}
@@ -4187,65 +4513,462 @@
             window.print();
         }
 
-        let adminQFilter = "ALL";
+        /* ---------- BANK SOAL ADMIN: PENGELOMPOKAN KELAS & MAPEL ---------- */
+        const adminQState = {
+            groupBy: "class-subject", // "class-subject" | "subject-class" | "flat"
+            level: "ALL",             // "ALL" | "VII" | "VIII" | "IX" | "__ALL_LEVEL__"
+            rombel: "ALL",            // "ALL" | "__ALL_ROMBEL__" | rombel name
+            subject: "ALL",           // "ALL" | subject name
+            teacherId: "ALL",         // "ALL" | teacher id
+            type: "ALL",              // "ALL" | "PG" | "BS" | "JODOH" | "ESSAY"
+            search: ""
+        };
+        const adminQCollapsed = {};
+        const adminQExpanded = {};
 
-        function setAdminQFilter(val) {
-            adminQFilter = val;
+        function setAdminQState(key, val) {
+            adminQState[key] = val;
+            if (key === "level") adminQState.rombel = "ALL";
             renderAdminQuestions();
         }
 
-        function renderAdminQuestions() {
+        function setAdminQSearch(val) {
+            adminQState.search = String(val || "");
+            renderAdminQuestions(true);
+        }
+
+        function resetAdminQFilters() {
+            adminQState.level = "ALL";
+            adminQState.rombel = "ALL";
+            adminQState.subject = "ALL";
+            adminQState.teacherId = "ALL";
+            adminQState.type = "ALL";
+            adminQState.search = "";
+            renderAdminQuestions();
+        }
+
+        function toggleAdminQGroup(encodedKey) {
+            const k = decodeURIComponent(encodedKey);
+            adminQCollapsed[k] = !adminQCollapsed[k];
+            renderAdminQuestions();
+        }
+
+        function setAllAdminQGroupsCollapsed(flag) {
+            const entries = getFilteredAdminQuestions();
+            const keys = collectAdminQGroupKeys(entries);
+            keys.forEach(k => { adminQCollapsed[k] = !!flag; });
+            renderAdminQuestions();
+        }
+
+        function toggleAdminQDetail(id) {
+            adminQExpanded[id] = !adminQExpanded[id];
+            renderAdminQuestions();
+        }
+
+        function getAdminQGradeKey(rombel) {
+            const gl = getRombelGradeLevel(rombel);
+            return gl || "__ALL_LEVEL__";
+        }
+
+        function getAdminQGradeMeta(key) {
+            if (key === "VII") return { label: "Kelas VII", order: 1, cls: "bg-sky-50 border-sky-200 text-sky-900", pill: "bg-sky-600 text-white" };
+            if (key === "VIII") return { label: "Kelas VIII", order: 2, cls: "bg-violet-50 border-violet-200 text-violet-900", pill: "bg-violet-600 text-white" };
+            if (key === "IX") return { label: "Kelas IX", order: 3, cls: "bg-rose-50 border-rose-200 text-rose-900", pill: "bg-rose-600 text-white" };
+            return { label: "Lintas Kelas / Semua Tingkat", order: 4, cls: "bg-emerald-50 border-emerald-200 text-emerald-900", pill: "bg-emerald-600 text-white" };
+        }
+
+        function getFilteredAdminQuestions() {
+            const needle = normalizeText(adminQState.search);
+            return questions
+                .map(q => normalizeQuestionRecord(q))
+                .filter(q => {
+                    if (adminQState.level !== "ALL" && getAdminQGradeKey(q.rombel) !== adminQState.level) return false;
+                    if (adminQState.rombel !== "ALL") {
+                        const r = normalizeRombelValue(q.rombel);
+                        if (adminQState.rombel === "__ALL_ROMBEL__") { if (r) return false; }
+                        else if (r !== adminQState.rombel) return false;
+                    }
+                    if (adminQState.subject !== "ALL" && normalizeSubjectName(q.subject) !== adminQState.subject) return false;
+                    if (adminQState.teacherId !== "ALL" && q.teacherId !== adminQState.teacherId) return false;
+                    if (adminQState.type !== "ALL" && q.type !== adminQState.type) return false;
+                    if (needle) {
+                        const hay = normalizeText(q.question + " " + q.subject + " " + (q.rombel || ""));
+                        if (!hay.includes(needle)) return false;
+                    }
+                    return true;
+                });
+        }
+
+        function collectAdminQGroupKeys(entries) {
+            const set = new Set();
+            entries.forEach(q => {
+                const gk = getAdminQGradeKey(q.rombel);
+                const sk = normalizeSubjectName(q.subject);
+                if (adminQState.groupBy === "class-subject") {
+                    set.add("L|" + gk);
+                    set.add("LS|" + gk + "|" + sk);
+                } else if (adminQState.groupBy === "subject-class") {
+                    set.add("S|" + sk);
+                    set.add("SL|" + sk + "|" + gk);
+                }
+            });
+            return Array.from(set);
+        }
+
+        function hasActiveAdminQFilter() {
+            return adminQState.level !== "ALL" ||
+                adminQState.rombel !== "ALL" ||
+                adminQState.subject !== "ALL" ||
+                adminQState.teacherId !== "ALL" ||
+                adminQState.type !== "ALL" ||
+                adminQState.search.trim() !== "";
+        }
+
+        function formatTypeBreakdown(list) {
+            const c = { PG: 0, BS: 0, JODOH: 0, ESSAY: 0 };
+            list.forEach(q => { c[q.type] = (c[q.type] || 0) + 1; });
+            const parts = [];
+            if (c.PG) parts.push(`PG: ${c.PG}`);
+            if (c.BS) parts.push(`BS: ${c.BS}`);
+            if (c.JODOH) parts.push(`Jodoh: ${c.JODOH}`);
+            if (c.ESSAY) parts.push(`Essay: ${c.ESSAY}`);
+            return parts.join(" • ");
+        }
+
+        function renderAdminQuestionDetailHtml(q) {
+            const imgHtml = q.image
+                ? `<div class="mt-2"><img src="${escapeHtml(q.image)}" alt="Gambar Soal" class="max-h-40 w-auto rounded-lg border border-slate-200 bg-white object-contain"></div>`
+                : "";
+            if (q.type === "BS") {
+                return `${imgHtml}<div class="mt-2 flex flex-wrap gap-2 text-xs">
+                    <span class="px-2.5 py-1 rounded-lg border ${q.answer === "A" ? "bg-emerald-50 border-emerald-300 text-emerald-800 font-bold" : "bg-slate-50 border-slate-200 text-slate-500"}">✓ Benar${q.answer === "A" ? " (Kunci)" : ""}</span>
+                    <span class="px-2.5 py-1 rounded-lg border ${q.answer === "B" ? "bg-emerald-50 border-emerald-300 text-emerald-800 font-bold" : "bg-slate-50 border-slate-200 text-slate-500"}">✕ Salah${q.answer === "B" ? " (Kunci)" : ""}</span>
+                </div>`;
+            }
+            if (q.type === "ESSAY") {
+                return `${imgHtml}<div class="mt-2 p-2.5 rounded-lg border border-amber-200 bg-amber-50/70 text-xs text-amber-950">
+                    <span class="font-bold text-amber-800">Pedoman:</span> ${q.answer ? escapeHtml(q.answer).replace(/\n/g, "<br>") : "<em class='text-slate-500'>Tidak diisi</em>"}
+                </div>`;
+            }
+            if (q.type === "JODOH") {
+                const dist = (q.distractors && q.distractors.length)
+                    ? `<div class="mt-1.5 text-[11px] text-amber-900"><strong>Pengecoh:</strong> ${q.distractors.map(escapeHtml).join(", ")}</div>`
+                    : "";
+                return `${imgHtml}<div class="mt-2 space-y-1 text-xs">
+                    ${q.pairs.map((p, idx) => `<div class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-1.5">
+                        <span class="font-bold text-purple-700">${idx + 1}.</span>
+                        <span>${escapeHtml(p.left)}</span>
+                        <span class="text-purple-500 font-bold">⇄</span>
+                        <span class="font-semibold text-emerald-800">${escapeHtml(p.right)}</span>
+                    </div>`).join("")}
+                    ${dist}
+                </div>`;
+            }
+            return `${imgHtml}<div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                ${["A", "B", "C", "D"].map(l => {
+                    const isKey = q.answer === l;
+                    const optImg = (q.optionImages && q.optionImages[l]) || "";
+                    return `<div class="px-2.5 py-1.5 rounded-lg border ${isKey ? "bg-emerald-50 border-emerald-300 text-emerald-950 font-semibold" : "bg-slate-50 border-slate-200 text-slate-600"}">
+                        <span class="font-bold mr-1">${l}.</span>${escapeHtml(q.options[l] || "")}${isKey ? ` <span class="text-[10px] font-bold text-emerald-700">(Kunci)</span>` : ""}
+                        ${optImg ? `<img src="${escapeHtml(optImg)}" alt="Opsi ${l}" class="mt-1 max-h-16 rounded border border-slate-200 bg-white">` : ""}
+                    </div>`;
+                }).join("")}
+            </div>`;
+        }
+
+        function renderAdminQuestionRowHtml(q, num, teacherNameFn) {
+            const meta = QUESTION_TYPES[q.type] || QUESTION_TYPES.PG;
+            const isOpen = !!adminQExpanded[q.id];
+            const preview = !isOpen && q.question.length > 150 ? q.question.slice(0, 150) + "..." : q.question;
+            const gb = getGradeBadgeStyle(getRombelGradeLevel(q.rombel));
+            const rombelBadge = q.rombel
+                ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${escapeHtml(q.rombel)}</span>`
+                : `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-semibold">Semua Rombel</span>`;
+            const safeId = escapeHtml(q.id);
+            return `
+                <div class="flex items-start gap-3 p-3.5 border-t border-slate-100 first:border-t-0 hover:bg-slate-50/60 transition">
+                    <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${num}</span>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${meta.badge}">${meta.label}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-bold">${escapeHtml(q.subject)}</span>
+                            <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${gb.cls}">${escapeHtml(gb.label)}</span>
+                            ${rombelBadge}
+                            <span class="px-1.5 py-0.5 rounded-md bg-yellow-50 border border-yellow-200 text-yellow-800 text-[10px] font-bold">Bobot ${q.weight}</span>
+                            ${q.image ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-semibold">Gambar</span>` : ""}
+                            <span class="text-[11px] text-slate-500">&bull; ${escapeHtml(teacherNameFn(q.teacherId))}</span>
+                        </div>
+                        <p class="text-sm text-slate-800 leading-snug break-words">${escapeHtml(preview)}</p>
+                        ${isOpen ? renderAdminQuestionDetailHtml(q) : ""}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="toggleAdminQDetail('${safeId}')"
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition">${isOpen ? "Tutup" : "Detail"}</button>
+                        <button type="button" onclick="confirmAdminDeleteQuestion('${safeId}')"
+                                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Hapus</button>
+                    </div>
+                </div>`;
+        }
+
+        function renderAdminQuestions(preserveSearchFocus) {
             const box = document.getElementById("adminPanel-questions");
             if (!box) return;
+            const prevFocusEl = preserveSearchFocus ? document.getElementById("adminQSearchInput") : null;
+            const selStart = prevFocusEl ? prevFocusEl.selectionStart : null;
+
             const teacherName = id => {
                 const t = teachers.find(x => x.id === id);
                 return t ? t.name : "(akun guru sudah dihapus)";
             };
-            const entries = questions.map(q => normalizeQuestionRecord(q));
-            const shown = adminQFilter === "ALL" ? entries : entries.filter(q => q.teacherId === adminQFilter);
-            const filterOpts = `<option value="ALL">Semua guru (${entries.length} soal)</option>` + teachers.map(t => {
-                const n = entries.filter(q => q.teacherId === t.id).length;
-                return `<option value="${escapeHtml(t.id)}"${adminQFilter === t.id ? " selected" : ""}>${escapeHtml(t.name)} - ${escapeHtml(t.subject)} (${n})</option>`;
-            }).join("");
-            const clearLabel = adminQFilter === "ALL" ? "Hapus Semua Soal" : "Hapus Semua Soal Guru Ini";
 
-            const rowsHtml = shown.length === 0
-                ? `<div class="p-8 text-center text-sm text-slate-500">Belum ada soal pada pilihan ini.</div>`
-                : shown.map((q, i) => {
-                    const meta = QUESTION_TYPES[q.type] || QUESTION_TYPES.PG;
-                    const preview = q.question.length > 140 ? q.question.slice(0, 140) + "..." : q.question;
-                    return `
-                        <div class="flex items-start gap-3 p-3.5 border-b border-slate-100 last:border-0">
-                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${meta.badge}">${meta.label}</span>
-                                    <span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-bold">${escapeHtml(q.subject)}</span>
-                                    <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${getGradeBadgeStyle(getRombelGradeLevel(q.rombel)).cls}">${escapeHtml(getGradeBadgeStyle(getRombelGradeLevel(q.rombel)).label)}</span>
-                                    <span class="text-[11px] text-slate-500">${escapeHtml(teacherName(q.teacherId))} - ${q.rombel ? escapeHtml(q.rombel) : "Semua Rombel"}</span>
-                                </div>
-                                <p class="text-sm text-slate-700 leading-snug break-words">${escapeHtml(preview)}</p>
-                            </div>
-                            <button type="button" onclick="confirmAdminDeleteQuestion('${escapeHtml(q.id)}')"
-                                    class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition shrink-0">Hapus</button>
-                        </div>`;
+            const allEntries = questions.map(q => normalizeQuestionRecord(q));
+            const allSubjects = Array.from(new Set(allEntries.map(q => normalizeSubjectName(q.subject)))).sort((a, b) => a.localeCompare(b, "id"));
+            if (adminQState.subject !== "ALL" && !allSubjects.includes(adminQState.subject)) adminQState.subject = "ALL";
+            if (adminQState.teacherId !== "ALL" && !teachers.some(t => t.id === adminQState.teacherId)) adminQState.teacherId = "ALL";
+
+            const rombelPool = allEntries.filter(q => adminQState.level === "ALL" || getAdminQGradeKey(q.rombel) === adminQState.level);
+            const allRombels = Array.from(new Set(rombelPool.map(q => normalizeRombelValue(q.rombel)).filter(Boolean))).sort((a, b) => a.localeCompare(b, "id"));
+            const hasLintasRombel = rombelPool.some(q => !normalizeRombelValue(q.rombel));
+            if (adminQState.rombel !== "ALL" && adminQState.rombel !== "__ALL_ROMBEL__" && !allRombels.includes(adminQState.rombel)) {
+                adminQState.rombel = "ALL";
+            }
+
+            const shown = getFilteredAdminQuestions();
+            const filtered = hasActiveAdminQFilter();
+
+            const levelDefs = [
+                { key: "ALL", label: "Semua Kelas", on: "bg-blue-700 text-white border-blue-700", off: "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200" },
+                { key: "VII", label: "Kelas VII", on: "bg-sky-700 text-white border-sky-700", off: "bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100" },
+                { key: "VIII", label: "Kelas VIII", on: "bg-violet-700 text-white border-violet-700", off: "bg-violet-50 text-violet-800 border-violet-200 hover:bg-violet-100" },
+                { key: "IX", label: "Kelas IX", on: "bg-rose-700 text-white border-rose-700", off: "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100" },
+                { key: "__ALL_LEVEL__", label: "Lintas Kelas", on: "bg-emerald-700 text-white border-emerald-700", off: "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100" }
+            ];
+            const levelChipsHtml = levelDefs.map(lv => {
+                const n = allEntries.filter(q => lv.key === "ALL" || getAdminQGradeKey(q.rombel) === lv.key).length;
+                const active = adminQState.level === lv.key;
+                return `<button type="button" onclick="setAdminQState('level','${lv.key}')"
+                        class="px-3 py-1 rounded-lg border text-[11px] font-bold transition ${active ? lv.on : lv.off}">${lv.label} (${n})</button>`;
+            }).join("");
+
+            const subjectOpts = `<option value="ALL">Semua Mapel (${allSubjects.length})</option>` + allSubjects.map(s => {
+                const n = allEntries.filter(q => normalizeSubjectName(q.subject) === s).length;
+                return `<option value="${escapeHtml(s)}"${adminQState.subject === s ? " selected" : ""}>${escapeHtml(s)} (${n})</option>`;
+            }).join("");
+
+            const rombelOpts = `<option value="ALL">Semua Rombel</option>` +
+                (hasLintasRombel ? `<option value="__ALL_ROMBEL__"${adminQState.rombel === "__ALL_ROMBEL__" ? " selected" : ""}>Lintas Rombel (${rombelPool.filter(q => !normalizeRombelValue(q.rombel)).length})</option>` : "") +
+                allRombels.map(r => {
+                    const n = rombelPool.filter(q => normalizeRombelValue(q.rombel) === r).length;
+                    return `<option value="${escapeHtml(r)}"${adminQState.rombel === r ? " selected" : ""}>${escapeHtml(r)} (${n})</option>`;
                 }).join("");
 
+            const teacherOpts = `<option value="ALL">Semua Guru (${allEntries.length})</option>` + teachers.map(t => {
+                const n = allEntries.filter(q => q.teacherId === t.id).length;
+                return `<option value="${escapeHtml(t.id)}"${adminQState.teacherId === t.id ? " selected" : ""}>${escapeHtml(t.name)} — ${escapeHtml(t.subject)} (${n})</option>`;
+            }).join("");
+
+            const typeOpts = [
+                ["ALL", "Semua Tipe"],
+                ["PG", "Pilihan Ganda"],
+                ["BS", "Benar / Salah"],
+                ["JODOH", "Menjodohkan"],
+                ["ESSAY", "Essay / Uraian"]
+            ].map(([k, l]) => `<option value="${k}"${adminQState.type === k ? " selected" : ""}>${l}</option>`).join("");
+
+            const grpBtn = (mode, label) => {
+                const on = adminQState.groupBy === mode;
+                return `<button type="button" onclick="setAdminQState('groupBy','${mode}')"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${on ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-900"}">${label}</button>`;
+            };
+
+            const chevSvg = collapsed => `<svg class="w-4 h-4 shrink-0 transition-transform ${collapsed ? "-rotate-90" : ""}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>`;
+
+            let contentHtml = "";
+            if (shown.length === 0) {
+                contentHtml = `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center">
+                        <p class="text-sm font-semibold text-slate-700">${allEntries.length === 0 ? "Belum ada soal di bank soal." : "Tidak ada soal yang cocok dengan filter ini."}</p>
+                        ${filtered ? `<button type="button" onclick="resetAdminQFilters()" class="mt-3 px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold">Reset Filter</button>` : ""}
+                    </div>`;
+            } else if (adminQState.groupBy === "class-subject") {
+                const byClass = {};
+                shown.forEach(q => {
+                    const gk = getAdminQGradeKey(q.rombel);
+                    if (!byClass[gk]) byClass[gk] = [];
+                    byClass[gk].push(q);
+                });
+                const classKeys = Object.keys(byClass).sort((a, b) => getAdminQGradeMeta(a).order - getAdminQGradeMeta(b).order);
+
+                contentHtml = `<div class="space-y-4">` + classKeys.map(gk => {
+                    const cList = byClass[gk];
+                    const cm = getAdminQGradeMeta(gk);
+                    const cKey = "L|" + gk;
+                    const cClosed = !!adminQCollapsed[cKey];
+                    const bySubj = {};
+                    cList.forEach(q => {
+                        const sk = normalizeSubjectName(q.subject);
+                        if (!bySubj[sk]) bySubj[sk] = [];
+                        bySubj[sk].push(q);
+                    });
+                    const subjKeys = Object.keys(bySubj).sort((a, b) => a.localeCompare(b, "id"));
+
+                    const subHtml = cClosed ? "" : `<div class="p-3 sm:p-4 space-y-3 bg-slate-50/70">` + subjKeys.map(sk => {
+                        const sList = bySubj[sk].slice().sort((a, b) => (a.rombel || "").localeCompare(b.rombel || "", "id"));
+                        const sKey = "LS|" + gk + "|" + sk;
+                        const sClosed = !!adminQCollapsed[sKey];
+                        const rombelsInSubj = Array.from(new Set(sList.map(q => q.rombel || "Semua Rombel"))).sort();
+                        return `
+                            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+                                <button type="button" onclick="toggleAdminQGroup('${encodeURIComponent(sKey).replace(/'/g, "%27")}')"
+                                        class="w-full px-4 py-2.5 bg-indigo-50/70 hover:bg-indigo-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-left transition">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-indigo-700">${chevSvg(sClosed)}</span>
+                                        <span class="font-heading text-sm font-bold text-indigo-950">${escapeHtml(sk)}</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold">${sList.length} soal</span>
+                                        ${rombelsInSubj.map(rb => `<span class="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-[10px] font-semibold">${escapeHtml(rb)}</span>`).join("")}
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-indigo-700/80">${escapeHtml(formatTypeBreakdown(sList))}</span>
+                                </button>
+                                ${sClosed ? "" : `<div>${sList.map((q, idx) => renderAdminQuestionRowHtml(q, idx + 1, teacherName)).join("")}</div>`}
+                            </div>`;
+                    }).join("") + `</div>`;
+
+                    return `
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <button type="button" onclick="toggleAdminQGroup('${encodeURIComponent(cKey).replace(/'/g, "%27")}')"
+                                    class="w-full px-4 sm:px-5 py-3.5 border-b ${cClosed ? "border-transparent" : "border-slate-200"} ${cm.cls} flex flex-wrap items-center justify-between gap-2 text-left transition">
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    ${chevSvg(cClosed)}
+                                    <span class="font-heading text-base font-extrabold">${escapeHtml(cm.label)}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${cm.pill}">${cList.length} soal</span>
+                                    <span class="text-xs font-semibold opacity-80">&bull; ${subjKeys.length} mapel</span>
+                                </div>
+                                <span class="text-[11px] font-bold opacity-80">${escapeHtml(formatTypeBreakdown(cList))}</span>
+                            </button>
+                            ${subHtml}
+                        </div>`;
+                }).join("") + `</div>`;
+            } else if (adminQState.groupBy === "subject-class") {
+                const bySubj = {};
+                shown.forEach(q => {
+                    const sk = normalizeSubjectName(q.subject);
+                    if (!bySubj[sk]) bySubj[sk] = [];
+                    bySubj[sk].push(q);
+                });
+                const subjKeys = Object.keys(bySubj).sort((a, b) => a.localeCompare(b, "id"));
+
+                contentHtml = `<div class="space-y-4">` + subjKeys.map(sk => {
+                    const sList = bySubj[sk];
+                    const sKey = "S|" + sk;
+                    const sClosed = !!adminQCollapsed[sKey];
+                    const byClass = {};
+                    sList.forEach(q => {
+                        const gk = getAdminQGradeKey(q.rombel);
+                        if (!byClass[gk]) byClass[gk] = [];
+                        byClass[gk].push(q);
+                    });
+                    const classKeys = Object.keys(byClass).sort((a, b) => getAdminQGradeMeta(a).order - getAdminQGradeMeta(b).order);
+
+                    const subHtml = sClosed ? "" : `<div class="p-3 sm:p-4 space-y-3 bg-slate-50/70">` + classKeys.map(gk => {
+                        const cList = byClass[gk].slice().sort((a, b) => (a.rombel || "").localeCompare(b.rombel || "", "id"));
+                        const cm = getAdminQGradeMeta(gk);
+                        const cKey = "SL|" + sk + "|" + gk;
+                        const cClosed = !!adminQCollapsed[cKey];
+                        return `
+                            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+                                <button type="button" onclick="toggleAdminQGroup('${encodeURIComponent(cKey).replace(/'/g, "%27")}')"
+                                        class="w-full px-4 py-2.5 ${cm.cls} border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-left transition">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        ${chevSvg(cClosed)}
+                                        <span class="font-heading text-sm font-bold">${escapeHtml(cm.label)}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cm.pill}">${cList.length} soal</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold opacity-80">${escapeHtml(formatTypeBreakdown(cList))}</span>
+                                </button>
+                                ${cClosed ? "" : `<div>${cList.map((q, idx) => renderAdminQuestionRowHtml(q, idx + 1, teacherName)).join("")}</div>`}
+                            </div>`;
+                    }).join("") + `</div>`;
+
+                    return `
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <button type="button" onclick="toggleAdminQGroup('${encodeURIComponent(sKey).replace(/'/g, "%27")}')"
+                                    class="w-full px-4 sm:px-5 py-3.5 border-b ${sClosed ? "border-transparent" : "border-slate-200"} bg-indigo-50 text-indigo-950 flex flex-wrap items-center justify-between gap-2 text-left transition">
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    ${chevSvg(sClosed)}
+                                    <span class="font-heading text-base font-extrabold">${escapeHtml(sk)}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-700 text-white">${sList.length} soal</span>
+                                    <span class="text-xs font-semibold text-indigo-800">&bull; ${classKeys.length} kelompok kelas</span>
+                                </div>
+                                <span class="text-[11px] font-bold text-indigo-800">${escapeHtml(formatTypeBreakdown(sList))}</span>
+                            </button>
+                            ${subHtml}
+                        </div>`;
+                }).join("") + `</div>`;
+            } else {
+                contentHtml = `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        ${shown.map((q, idx) => renderAdminQuestionRowHtml(q, idx + 1, teacherName)).join("")}
+                    </div>`;
+            }
+
+            const selCls = "px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600";
+            const clearLabel = filtered ? `Hapus Soal Terfilter (${shown.length})` : `Hapus Semua Soal (${allEntries.length})`;
+            const showCollapseBtns = adminQState.groupBy !== "flat" && shown.length > 0;
+
             box.innerHTML = `
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h3 class="font-heading text-base font-bold text-slate-900">Bank Soal Semua Guru</h3>
-                            <p class="text-[11px] text-slate-500">Admin dapat menghapus soal milik guru mana pun. Penghapusan bersifat permanen.</p>
+                <div class="space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h3 class="font-heading text-base font-bold text-slate-900">Bank Soal Semua Guru</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Dikelompokkan berdasarkan kelas &amp; mata pelajaran. Menampilkan <strong>${shown.length}</strong> dari <strong>${allEntries.length}</strong> soal${shown.length ? ` (${escapeHtml(formatTypeBreakdown(shown))})` : ""}.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="inline-flex p-0.5 rounded-xl bg-slate-100 border border-slate-200">
+                                    ${grpBtn("class-subject", "Kelas → Mapel")}
+                                    ${grpBtn("subject-class", "Mapel → Kelas")}
+                                    ${grpBtn("flat", "Daftar")}
+                                </div>
+                                ${showCollapseBtns ? `
+                                    <button type="button" onclick="setAllAdminQGroupsCollapsed(false)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition">Buka Semua</button>
+                                    <button type="button" onclick="setAllAdminQGroupsCollapsed(true)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition">Tutup Semua</button>
+                                ` : ""}
+                                <button type="button" onclick="confirmAdminClearQuestions()" ${shown.length === 0 ? "disabled" : ""}
+                                        class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition disabled:opacity-40 disabled:pointer-events-none">${clearLabel}</button>
+                            </div>
                         </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Kelas:</span>
+                            ${levelChipsHtml}
+                        </div>
+
                         <div class="flex flex-wrap items-center gap-2">
-                            <select onchange="setAdminQFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600">${filterOpts}</select>
-                            <button type="button" onclick="confirmAdminClearQuestions()" ${shown.length === 0 ? "disabled" : ""}
-                                    class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition disabled:opacity-40 disabled:pointer-events-none">${clearLabel}</button>
+                            <select onchange="setAdminQState('subject', this.value)" title="Filter Mapel" class="${selCls}">${subjectOpts}</select>
+                            <select onchange="setAdminQState('rombel', this.value)" title="Filter Rombel" class="${selCls}">${rombelOpts}</select>
+                            <select onchange="setAdminQState('teacherId', this.value)" title="Filter Guru" class="${selCls}">${teacherOpts}</select>
+                            <select onchange="setAdminQState('type', this.value)" title="Filter Tipe Soal" class="${selCls}">${typeOpts}</select>
+                            <div class="relative flex-1 min-w-[170px]">
+                                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                <input type="text" id="adminQSearchInput" value="${escapeHtml(adminQState.search)}" oninput="setAdminQSearch(this.value)" placeholder="Cari isi soal..."
+                                       class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-600 outline-none">
+                            </div>
+                            ${filtered ? `<button type="button" onclick="resetAdminQFilters()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">Reset Filter</button>` : ""}
                         </div>
                     </div>
-                    <div>${rowsHtml}</div>
+
+                    ${contentHtml}
                 </div>`;
+
+            if (preserveSearchFocus) {
+                const nextEl = document.getElementById("adminQSearchInput");
+                if (nextEl) {
+                    nextEl.focus();
+                    if (selStart !== null) {
+                        try { nextEl.setSelectionRange(selStart, selStart); } catch (e) {}
+                    }
+                }
+            }
         }
 
         function confirmAdminDeleteQuestion(id) {
@@ -4253,7 +4976,7 @@
             if (!target) return;
             openDialog({
                 title: "Hapus Soal?",
-                message: `Butir soal ini (${target.subject}) akan dihapus permanen dari bank soal.`,
+                message: `Butir soal ini (${target.subject}${target.rombel ? " - " + target.rombel : ""}) akan dihapus permanen dari bank soal.`,
                 showCancel: true,
                 confirmText: "Ya, Hapus",
                 onConfirm: () => {
@@ -4265,19 +4988,19 @@
         }
 
         function confirmAdminClearQuestions() {
-            const isAll = adminQFilter === "ALL";
-            const targets = isAll ? questions : questions.filter(q => q.teacherId === adminQFilter);
+            const filtered = hasActiveAdminQFilter();
+            const targets = getFilteredAdminQuestions();
             if (targets.length === 0) return;
-            const t = teachers.find(x => x.id === adminQFilter);
+            const targetIds = new Set(targets.map(q => q.id));
             openDialog({
-                title: isAll ? "Hapus SEMUA Soal?" : "Hapus Semua Soal Guru Ini?",
-                message: isAll
-                    ? `${targets.length} butir soal milik semua guru akan dihapus permanen.`
-                    : `${targets.length} butir soal milik ${t ? t.name : "guru ini"} akan dihapus permanen. Soal guru lain tidak terhapus.`,
+                title: filtered ? "Hapus Soal Terfilter?" : "Hapus SEMUA Soal?",
+                message: filtered
+                    ? `${targets.length} butir soal yang sesuai filter saat ini akan dihapus permanen. Soal lain di luar filter tidak terhapus.`
+                    : `${targets.length} butir soal milik semua guru akan dihapus permanen.`,
                 showCancel: true,
                 confirmText: "Ya, Hapus",
                 onConfirm: () => {
-                    questions = isAll ? [] : questions.filter(q => q.teacherId !== adminQFilter);
+                    questions = filtered ? questions.filter(q => !targetIds.has(q.id)) : [];
                     saveQuestionsToStorage();
                     renderAdminQuestions();
                 }
@@ -4752,7 +5475,7 @@
             reader.readAsText(file);
         }
 
-        function removeTeacherAccount(index) {
+        function removeTeacherAccount(teacherId) {
             if (teachers.length <= 1) {
                 openDialog({
                     title: "Tidak Dapat Menghapus",
@@ -4760,16 +5483,223 @@
                 });
                 return;
             }
-            teachers.splice(index, 1);
-            migrateQuestions();
-            saveTeachersToStorage();
-            const orphanCount = questions.filter(q => !teachers.some(t => t.id === q.teacherId)).length;
-            if (orphanCount > 0) {
-                openDialog({
-                    title: "Soal Tanpa Pemilik",
-                    message: `${orphanCount} butir soal milik guru yang dihapus belum punya pemilik karena tidak ada guru lain untuk mapel yang sama. Soal tetap tersimpan dan otomatis dialihkan saat akun guru mapel tersebut dibuat.`
-                });
+            const t = teachers.find(x => x.id === teacherId);
+            if (!t) return;
+            const ownedCount = questions.filter(q => q.teacherId === t.id).length;
+            openDialog({
+                title: "Hapus Akun Guru?",
+                message: `Akun "${t.name}" (${t.subject}) akan dihapus.` +
+                    (ownedCount > 0 ? ` Guru ini memiliki ${ownedCount} butir soal yang akan tetap tersimpan dan dialihkan ke guru mapel yang sama bila ada.` : ""),
+                showCancel: true,
+                confirmText: "Ya, Hapus",
+                onConfirm: () => {
+                    teachers = teachers.filter(x => x.id !== teacherId);
+                    migrateQuestions();
+                    saveTeachersToStorage();
+                    const orphanCount = questions.filter(q => !teachers.some(g => g.id === q.teacherId)).length;
+                    if (orphanCount > 0) {
+                        openDialog({
+                            title: "Soal Tanpa Pemilik",
+                            message: `${orphanCount} butir soal milik guru yang dihapus belum punya pemilik karena tidak ada guru lain untuk mapel yang sama. Soal tetap tersimpan dan otomatis dialihkan saat akun guru mapel tersebut dibuat.`
+                        });
+                    }
+                }
+            });
+        }
+
+        /* ---------- EDIT AKUN GURU (ADMIN) ---------- */
+        let editTeacherId = null;
+        let editTeacherDraftRombels = [];
+        let adminTeacherSearch = "";
+        let adminTeacherSubjectFilter = "ALL";
+
+        function setAdminTeacherSearch(val) {
+            adminTeacherSearch = String(val || "");
+            renderTeachersTable();
+        }
+
+        function setAdminTeacherSubjectFilter(val) {
+            adminTeacherSubjectFilter = val || "ALL";
+            renderTeachersTable();
+        }
+
+        function openEditTeacherModal(teacherId) {
+            const t = teachers.find(x => x.id === teacherId);
+            if (!t) {
+                openDialog({ title: "Akun Tidak Ditemukan", message: "Akun guru tidak ditemukan. Silakan muat ulang halaman." });
+                return;
             }
+            syncRombelSuggestions();
+            editTeacherId = t.id;
+            editTeacherDraftRombels = (t.allowedRombels || []).map(normalizeRombelValue).filter(Boolean);
+
+            const qCount = questions.filter(q => q.teacherId === t.id).length;
+            document.getElementById("editTeacherModalTitle").textContent = "Edit Akun Guru";
+            document.getElementById("editTeacherModalSub").textContent = `${t.name} • ${t.subject} (${qCount} soal)`;
+            document.getElementById("editTeacherNameInput").value = t.name || "";
+            document.getElementById("editTeacherSubjectInput").value = t.subject || "";
+            document.getElementById("editTeacherPinInput").value = t.pin || "";
+            document.getElementById("editTeacherTokenInput").value = t.token || "";
+            document.getElementById("editTeacherDurationInput").value = t.durationMinutes || examConfig.durationMinutes;
+            document.getElementById("editTeacherActiveSelect").value = t.active ? "1" : "0";
+            document.getElementById("editTeacherAddRombelInput").value = "";
+            document.getElementById("editTeacherSubjectNote").textContent = qCount > 0
+                ? `Guru ini memiliki ${qCount} soal. Jika mapel diubah, label mapel pada seluruh soal tersebut otomatis diperbarui.`
+                : "Setiap akun guru terikat ke satu mata pelajaran.";
+
+            const err = document.getElementById("editTeacherModalError");
+            err.classList.add("hidden");
+            err.textContent = "";
+
+            renderEditTeacherRombels();
+
+            const modal = document.getElementById("editTeacherModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            setTimeout(() => {
+                const f = document.getElementById("editTeacherNameInput");
+                if (f) f.focus();
+            }, 50);
+        }
+
+        function closeEditTeacherModal() {
+            const modal = document.getElementById("editTeacherModal");
+            if (!modal) return;
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            editTeacherId = null;
+            editTeacherDraftRombels = [];
+        }
+
+        function renderEditTeacherRombels() {
+            const box = document.getElementById("editTeacherRombelChips");
+            if (!box) return;
+            const selected = editTeacherDraftRombels.map(r => `
+                <button type="button" onclick="toggleEditTeacherRombel('${encodeURIComponent(r).replace(/'/g, "%27")}')"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition" title="Klik untuk menghapus">
+                    ${escapeHtml(r)} ✕
+                </button>`);
+            const suggestions = getKnownRombels().filter(r => !editTeacherDraftRombels.includes(r)).map(r => `
+                <button type="button" onclick="toggleEditTeacherRombel('${encodeURIComponent(r).replace(/'/g, "%27")}')"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 transition" title="Klik untuk menambahkan">
+                    + ${escapeHtml(r)}
+                </button>`);
+            const status = editTeacherDraftRombels.length === 0
+                ? `<span class="text-[11px] font-semibold text-slate-500 self-center mr-1">Semua kelas diizinkan</span>`
+                : "";
+            box.innerHTML = status + selected.join("") + suggestions.join("");
+        }
+
+        function toggleEditTeacherRombel(encoded) {
+            const r = normalizeRombelValue(decodeURIComponent(encoded));
+            if (!r) return;
+            const i = editTeacherDraftRombels.indexOf(r);
+            if (i === -1) editTeacherDraftRombels.push(r);
+            else editTeacherDraftRombels.splice(i, 1);
+            editTeacherDraftRombels.sort();
+            renderEditTeacherRombels();
+        }
+
+        function addEditTeacherRombel() {
+            const input = document.getElementById("editTeacherAddRombelInput");
+            const r = normalizeRombelValue(input.value);
+            if (!r) return;
+            if (!editTeacherDraftRombels.includes(r)) {
+                editTeacherDraftRombels.push(r);
+                editTeacherDraftRombels.sort();
+            }
+            input.value = "";
+            renderEditTeacherRombels();
+        }
+
+        function fillRandomEditPin() {
+            const used = new Set(teachers.filter(t => t.id !== editTeacherId).map(t => String(t.pin)));
+            let pin = "";
+            for (let i = 0; i < 50; i++) {
+                pin = String(Math.floor(1000 + Math.random() * 9000));
+                if (!used.has(pin)) break;
+            }
+            document.getElementById("editTeacherPinInput").value = pin;
+        }
+
+        function fillRandomEditToken() {
+            const subj = document.getElementById("editTeacherSubjectInput").value || "UJI";
+            document.getElementById("editTeacherTokenInput").value = generateExamToken(subj, editTeacherId);
+        }
+
+        function showEditTeacherError(msg) {
+            const err = document.getElementById("editTeacherModalError");
+            err.textContent = msg;
+            err.classList.remove("hidden");
+        }
+
+        function submitEditTeacherModal(event) {
+            event.preventDefault();
+            if (!editTeacherId) return;
+            const t = teachers.find(x => x.id === editTeacherId);
+            if (!t) { closeEditTeacherModal(); return; }
+
+            const pendingRombel = normalizeRombelValue(document.getElementById("editTeacherAddRombelInput").value);
+            if (pendingRombel && !editTeacherDraftRombels.includes(pendingRombel)) {
+                editTeacherDraftRombels.push(pendingRombel);
+            }
+
+            const name = document.getElementById("editTeacherNameInput").value.trim();
+            const subject = normalizeSubjectName(document.getElementById("editTeacherSubjectInput").value);
+            const pin = document.getElementById("editTeacherPinInput").value.trim();
+            const token = normalizeToken(document.getElementById("editTeacherTokenInput").value);
+            const durationMinutes = parseInt(document.getElementById("editTeacherDurationInput").value, 10);
+            const active = document.getElementById("editTeacherActiveSelect").value === "1";
+
+            if (!name) { showEditTeacherError("Nama guru wajib diisi."); return; }
+            if (!document.getElementById("editTeacherSubjectInput").value.trim()) { showEditTeacherError("Mata pelajaran wajib diisi."); return; }
+            if (pin.length < 4) { showEditTeacherError("PIN guru minimal 4 karakter."); return; }
+            if (token.length < 4) { showEditTeacherError("Token mapel minimal 4 karakter."); return; }
+            if (isTokenTaken(token, t.id)) {
+                showEditTeacherError(`Token "${token}" sudah digunakan guru lain. Pilih token lain atau klik Acak.`);
+                return;
+            }
+            if (!durationMinutes || durationMinutes < 1 || durationMinutes > 300) {
+                showEditTeacherError("Durasi ujian harus antara 1 sampai 300 menit.");
+                return;
+            }
+
+            const dup = teachers.find(x => x.id !== t.id &&
+                normalizeText(x.name) === normalizeText(name) &&
+                normalizeText(x.subject) === normalizeText(subject));
+            if (dup) {
+                showEditTeacherError(`Akun "${name}" untuk mapel "${subject}" sudah terdaftar.`);
+                return;
+            }
+
+            const oldSubject = normalizeSubjectName(t.subject);
+            t.name = name;
+            t.subject = subject;
+            t.pin = pin;
+            t.token = token;
+            t.durationMinutes = durationMinutes;
+            t.active = active;
+            t.allowedRombels = Array.from(new Set(editTeacherDraftRombels)).sort();
+
+            let updatedQuestions = 0;
+            if (oldSubject !== subject) {
+                questions.forEach(q => {
+                    if (q.teacherId === t.id) {
+                        q.subject = subject;
+                        updatedQuestions++;
+                    }
+                });
+                if (updatedQuestions > 0) saveQuestionsToStorage();
+            }
+
+            saveTeachersToStorage();
+            closeEditTeacherModal();
+
+            openDialog({
+                title: "Akun Guru Diperbarui",
+                message: `Data akun ${t.name} (${t.subject}) berhasil disimpan.` +
+                    (updatedQuestions > 0 ? ` Label mapel pada ${updatedQuestions} soal ikut diperbarui.` : "")
+            });
         }
 
         /* ---------- UBAH PIN GURU (oleh Admin / mandiri oleh Guru) ---------- */
@@ -4875,25 +5805,64 @@
         }
 
         document.addEventListener("keydown", function (e) {
-            if (e.key === "Escape" && pinModalCtx) closePinModal();
+            if (e.key === "Escape") {
+                if (pinModalCtx) closePinModal();
+                if (editTeacherId) closeEditTeacherModal();
+                if (renameRombelOldName) closeRenameRombelModal();
+            }
         });
 
         function renderTeachersTable() {
             const tbody = document.getElementById("teachersTableBody");
             const badge = document.getElementById("adminTeacherCountBadge");
             const tabBadge = document.getElementById("tabTeacherCountBadge");
-            if (badge) badge.textContent = `${teachers.length} Guru`;
+            const subjSelect = document.getElementById("adminTeacherSubjectFilter");
             if (tabBadge) tabBadge.textContent = teachers.length;
+
+            const allSubjects = Array.from(new Set(teachers.map(t => normalizeSubjectName(t.subject)))).sort((a, b) => a.localeCompare(b, "id"));
+            if (adminTeacherSubjectFilter !== "ALL" && !allSubjects.includes(adminTeacherSubjectFilter)) {
+                adminTeacherSubjectFilter = "ALL";
+            }
+            if (subjSelect) {
+                subjSelect.innerHTML = `<option value="ALL">Semua Mapel (${allSubjects.length})</option>` +
+                    allSubjects.map(s => `<option value="${escapeHtml(s)}"${adminTeacherSubjectFilter === s ? " selected" : ""}>${escapeHtml(s)}</option>`).join("");
+            }
+
+            const needle = normalizeText(adminTeacherSearch);
+            const shown = teachers.filter(t => {
+                if (adminTeacherSubjectFilter !== "ALL" && normalizeSubjectName(t.subject) !== adminTeacherSubjectFilter) return false;
+                if (needle) {
+                    const hay = normalizeText(`${t.name} ${t.subject} ${t.token || ""}`);
+                    if (!hay.includes(needle)) return false;
+                }
+                return true;
+            });
+
+            if (badge) {
+                badge.textContent = shown.length === teachers.length
+                    ? `${teachers.length} Guru`
+                    : `${shown.length} / ${teachers.length} Guru`;
+            }
 
             if (!tbody) return;
             if (teachers.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-xs text-slate-400">Belum ada akun guru mapel.</td></tr>`;
                 return;
             }
+            if (shown.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-xs text-slate-400">Tidak ada akun guru yang cocok dengan filter pencarian.</td></tr>`;
+                return;
+            }
 
-            tbody.innerHTML = teachers.map((t, idx) => `
+            tbody.innerHTML = shown.map(t => {
+                const safeId = escapeHtml(t.id);
+                const qCount = questions.filter(q => q.teacherId === t.id).length;
+                return `
                 <tr class="hover:bg-slate-50/80 transition">
-                    <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(t.name)}</td>
+                    <td class="py-3 px-4">
+                        <span class="font-semibold text-slate-800 block">${escapeHtml(t.name)}</span>
+                        <span class="text-[10px] text-slate-400">${qCount} soal</span>
+                    </td>
                     <td class="py-3 px-4">
                         <span class="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-800">${escapeHtml(t.subject)}</span>
                     </td>
@@ -4904,21 +5873,28 @@
                         <span class="block text-[11px] text-slate-400 mt-0.5">${(t.allowedRombels && t.allowedRombels.length) ? escapeHtml(t.allowedRombels.join(", ")) : "Semua kelas"} • ${escapeHtml(String(t.durationMinutes || examConfig.durationMinutes))} mnt</span>
                     </td>
                     <td class="py-3 px-4 text-right whitespace-nowrap">
-                        <button type="button" onclick="openPinModal('admin', '${escapeHtml(t.id)}')" title="Ubah PIN Guru"
-                                class="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 transition">
+                        <button type="button" onclick="openEditTeacherModal('${safeId}')" title="Edit Akun Guru"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition mr-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                            <span>Edit</span>
+                        </button>
+                        <button type="button" onclick="openPinModal('admin', '${safeId}')" title="Ubah PIN Cepat"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 transition align-middle">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
                             </svg>
                         </button>
-                        <button type="button" onclick="removeTeacherAccount(${idx})" title="Hapus Akun Guru"
-                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                        <button type="button" onclick="removeTeacherAccount('${safeId}')" title="Hapus Akun Guru"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition align-middle">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                             </svg>
                         </button>
                     </td>
-                </tr>
-            `).join("");
+                </tr>`;
+            }).join("");
         }
 
         function saveManagedRombels() {
@@ -4962,13 +5938,44 @@
             });
         }
 
+        let renameRombelOldName = "";
+
         function renameAdminRombel(encodedOldName) {
             const oldName = normalizeRombelValue(decodeURIComponent(encodedOldName));
             if (!oldName) return;
-            const rawNew = prompt(`Ubah nama rombel "${oldName}" menjadi:`, oldName);
-            if (rawNew === null) return;
-            const newName = normalizeRombelValue(rawNew);
-            if (!newName || newName === oldName) return;
+            renameRombelOldName = oldName;
+            document.getElementById("renameRombelTitle").textContent = `Ubah Nama Rombel "${oldName}"`;
+            const inp = document.getElementById("renameRombelInput");
+            inp.value = oldName;
+            const err = document.getElementById("renameRombelError");
+            err.classList.add("hidden");
+            err.textContent = "";
+            const modal = document.getElementById("renameRombelModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            setTimeout(() => { inp.focus(); inp.select(); }, 50);
+        }
+
+        function closeRenameRombelModal() {
+            const modal = document.getElementById("renameRombelModal");
+            if (!modal) return;
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            renameRombelOldName = "";
+        }
+
+        function submitRenameRombelModal(event) {
+            event.preventDefault();
+            const oldName = renameRombelOldName;
+            if (!oldName) { closeRenameRombelModal(); return; }
+            const newName = normalizeRombelValue(document.getElementById("renameRombelInput").value);
+            if (!newName) {
+                const err = document.getElementById("renameRombelError");
+                err.textContent = "Masukkan nama rombel yang valid (mis. VIII-A).";
+                err.classList.remove("hidden");
+                return;
+            }
+            if (newName === oldName) { closeRenameRombelModal(); return; }
 
             managedRombels = managedRombels.filter(r => r !== oldName);
             if (!managedRombels.includes(newName)) managedRombels.push(newName);
@@ -5003,6 +6010,7 @@
             if (teacherChanged) saveTeachersToStorage();
 
             saveManagedRombels();
+            closeRenameRombelModal();
         }
 
         function removeAdminRombel(encodedName) {
@@ -5080,6 +6088,8 @@
             document.getElementById("settingExamSubject").value = examConfig.subject;
             document.getElementById("settingExamDuration").value = examConfig.durationMinutes;
             document.getElementById("settingAdminPin").value = adminPin;
+            const urlEl = document.getElementById("settingCbtUrl");
+            if (urlEl) urlEl.value = examConfig.cbtUrl || "";
         }
 
         function saveExamConfigForm(event) {
@@ -5089,10 +6099,28 @@
             const subject = document.getElementById("settingExamSubject").value.trim();
             const durationMinutes = parseInt(document.getElementById("settingExamDuration").value, 10) || 15;
             const newPin = document.getElementById("settingAdminPin").value.trim();
+            const urlEl = document.getElementById("settingCbtUrl");
+            const rawCbtUrl = urlEl ? urlEl.value.trim() : (examConfig.cbtUrl || "");
 
             if (!schoolName || !title || !subject || newPin.length < 4) return;
 
-            examConfig = { ...examConfig, schoolName, title, subject, durationMinutes };
+            let cbtUrl = "";
+            if (rawCbtUrl) {
+                const normalized = normalizeCbtUrlInput(rawCbtUrl);
+                try {
+                    const parsed = new URL(normalized);
+                    if (!/^https?:$/.test(parsed.protocol)) throw new Error("invalid");
+                    cbtUrl = normalized;
+                } catch (e) {
+                    openDialog({
+                        title: "Link CBT Tidak Valid",
+                        message: "Masukkan alamat URL yang valid (diawali https:// atau http://), atau kosongkan untuk otomatis."
+                    });
+                    return;
+                }
+            }
+
+            examConfig = { ...examConfig, schoolName, title, subject, durationMinutes, cbtUrl };
             adminPin = newPin;
 
             safeStorageSet(STORAGE_KEYS.EXAM_CONFIG, JSON.stringify(examConfig));
@@ -5287,20 +6315,95 @@
             birthDateInput.value = "";
         }
 
-        function removeRegisteredStudent(index) {
-            registeredStudents.splice(index, 1);
-            saveRegisteredStudents();
+        /* ---------- FILTER PER KELAS & DATA SISWA (ADMIN) ---------- */
+        let adminStudentClassFilter = "ALL";
+        let adminStudentSearch = "";
+
+        function setAdminStudentClassFilter(val) {
+            adminStudentClassFilter = decodeURIComponent(val || "ALL");
+            renderRegisteredStudentsTable();
+        }
+
+        function setAdminStudentSearch(val) {
+            adminStudentSearch = String(val || "");
+            renderRegisteredStudentsTable();
+        }
+
+        function resetAdminStudentFilter() {
+            adminStudentClassFilter = "ALL";
+            adminStudentSearch = "";
+            const inp = document.getElementById("adminStudentSearchInput");
+            if (inp) inp.value = "";
+            renderRegisteredStudentsTable();
+        }
+
+        function getFilteredRegisteredStudents() {
+            const needle = normalizeText(adminStudentSearch);
+            return registeredStudents
+                .filter(s => {
+                    const cls = normalizeRombelValue(s.className);
+                    if (adminStudentClassFilter === "__EMPTY__") {
+                        if (cls) return false;
+                    } else if (adminStudentClassFilter !== "ALL") {
+                        if (cls !== adminStudentClassFilter) return false;
+                    }
+                    if (needle) {
+                        const hay = normalizeText(`${s.nisn} ${s.name} ${cls}`);
+                        if (!hay.includes(needle)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) =>
+                    normalizeRombelValue(a.className).localeCompare(normalizeRombelValue(b.className), "id") ||
+                    String(a.name || "").localeCompare(String(b.name || ""), "id")
+                );
+        }
+
+        function removeRegisteredStudent(encodedNisn) {
+            const targetNisn = decodeURIComponent(encodedNisn);
+            const target = registeredStudents.find(s => normalizeText(s.nisn) === normalizeText(targetNisn));
+            if (!target) return;
+            openDialog({
+                title: "Hapus Data Siswa?",
+                message: `Siswa "${target.name}" (NISN: ${target.nisn}, Kelas: ${normalizeRombelValue(target.className) || "-"}) akan dihapus dari daftar peserta ujian.`,
+                showCancel: true,
+                confirmText: "Ya, Hapus",
+                onConfirm: () => {
+                    registeredStudents = registeredStudents.filter(s => normalizeText(s.nisn) !== normalizeText(targetNisn));
+                    saveRegisteredStudents();
+                }
+            });
         }
 
         function confirmClearStudents() {
             if (registeredStudents.length === 0) return;
+            const isClassFiltered = adminStudentClassFilter !== "ALL";
+            const classLabel = adminStudentClassFilter === "__EMPTY__" ? "Tanpa Kelas" : adminStudentClassFilter;
+            const targets = isClassFiltered
+                ? registeredStudents.filter(s => {
+                    const cls = normalizeRombelValue(s.className);
+                    return adminStudentClassFilter === "__EMPTY__" ? !cls : cls === adminStudentClassFilter;
+                })
+                : registeredStudents;
+            if (targets.length === 0) return;
+
             openDialog({
-                title: "Hapus Semua Data Siswa?",
-                message: "Seluruh daftar siswa terdaftar akan dihapus. Siswa tidak akan bisa login sebelum data diunggah kembali.",
+                title: isClassFiltered ? `Hapus Semua Siswa Kelas ${classLabel}?` : "Hapus Semua Data Siswa?",
+                message: isClassFiltered
+                    ? `${targets.length} siswa pada kelas ${classLabel} akan dihapus. Siswa dari kelas lain tetap aman.`
+                    : `Seluruh ${targets.length} siswa terdaftar akan dihapus. Siswa tidak akan bisa login sebelum data diunggah kembali.`,
                 showCancel: true,
-                confirmText: "Ya, Hapus Semua",
+                confirmText: isClassFiltered ? `Ya, Hapus Kelas ${classLabel}` : "Ya, Hapus Semua",
                 onConfirm: () => {
-                    registeredStudents = [];
+                    if (isClassFiltered) {
+                        registeredStudents = registeredStudents.filter(s => {
+                            const cls = normalizeRombelValue(s.className);
+                            return adminStudentClassFilter === "__EMPTY__" ? !!cls : cls !== adminStudentClassFilter;
+                        });
+                        adminStudentClassFilter = "ALL";
+                    } else {
+                        registeredStudents = [];
+                    }
                     saveRegisteredStudents();
                 }
             });
@@ -5310,39 +6413,118 @@
             const tbody = document.getElementById("registeredStudentsTableBody");
             const badge = document.getElementById("adminStudentCountBadge");
             const tabBadge = document.getElementById("tabStudentCountBadge");
-            badge.textContent = `${registeredStudents.length} Siswa`;
+            const selectEl = document.getElementById("adminStudentClassSelect");
+            const chipsEl = document.getElementById("adminStudentClassChips");
+            const resetBtn = document.getElementById("adminStudentFilterResetBtn");
+            const clearBtn = document.getElementById("adminClearStudentsBtn");
             if (tabBadge) tabBadge.textContent = registeredStudents.length;
+
+            const classCounts = {};
+            let emptyCount = 0;
+            registeredStudents.forEach(s => {
+                const cls = normalizeRombelValue(s.className);
+                if (cls) classCounts[cls] = (classCounts[cls] || 0) + 1;
+                else emptyCount++;
+            });
+            const classList = Object.keys(classCounts).sort((a, b) => a.localeCompare(b, "id"));
+
+            if (adminStudentClassFilter !== "ALL") {
+                if (adminStudentClassFilter === "__EMPTY__" && emptyCount === 0) adminStudentClassFilter = "ALL";
+                else if (adminStudentClassFilter !== "__EMPTY__" && !classList.includes(adminStudentClassFilter)) adminStudentClassFilter = "ALL";
+            }
+
+            if (selectEl) {
+                selectEl.innerHTML =
+                    `<option value="ALL"${adminStudentClassFilter === "ALL" ? " selected" : ""}>Semua Kelas (${registeredStudents.length})</option>` +
+                    classList.map(r => `<option value="${encodeURIComponent(r)}"${adminStudentClassFilter === r ? " selected" : ""}>${escapeHtml(r)} (${classCounts[r]})</option>`).join("") +
+                    (emptyCount > 0 ? `<option value="__EMPTY__"${adminStudentClassFilter === "__EMPTY__" ? " selected" : ""}>Tanpa Kelas (${emptyCount})</option>` : "");
+            }
+
+            if (chipsEl) {
+                if (classList.length === 0 && emptyCount === 0) {
+                    chipsEl.innerHTML = "";
+                } else {
+                    const chipHtml = (val, label, count) => {
+                        const on = adminStudentClassFilter === val;
+                        const escVal = encodeURIComponent(val).replace(/'/g, "%27");
+                        return `<button type="button" onclick="setAdminStudentClassFilter('${escVal}')"
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                                    on
+                                        ? "bg-blue-700 border-blue-700 text-white"
+                                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-800"
+                                }">${escapeHtml(label)} <span class="${on ? "text-blue-100" : "text-slate-400"}">(${count})</span></button>`;
+                    };
+                    chipsEl.innerHTML =
+                        chipHtml("ALL", "Semua", registeredStudents.length) +
+                        classList.map(r => chipHtml(r, r, classCounts[r])).join("") +
+                        (emptyCount > 0 ? chipHtml("__EMPTY__", "Tanpa Kelas", emptyCount) : "");
+                }
+            }
+
+            const shown = getFilteredRegisteredStudents();
+            const isFiltered = adminStudentClassFilter !== "ALL" || adminStudentSearch.trim() !== "";
+            if (resetBtn) resetBtn.classList.toggle("hidden", !isFiltered);
+
+            if (badge) {
+                badge.textContent = isFiltered
+                    ? `${shown.length} / ${registeredStudents.length} Siswa`
+                    : `${registeredStudents.length} Siswa`;
+            }
+
+            if (clearBtn) {
+                if (adminStudentClassFilter !== "ALL") {
+                    const lbl = adminStudentClassFilter === "__EMPTY__" ? "Tanpa Kelas" : adminStudentClassFilter;
+                    clearBtn.textContent = `Hapus ${lbl}`;
+                } else {
+                    clearBtn.textContent = "Hapus Semua";
+                }
+            }
 
             if (registeredStudents.length === 0) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="6" class="py-10 px-4 text-center text-xs text-slate-400">
-                            Belum ada siswa yang didaftarkan. Silakan unggah file CSV/JSON biodata siswa atau tambahkan secara manual.
+                            Belum ada siswa yang didaftarkan. Silakan unggah file Excel Dapodik / CSV / JSON biodata siswa atau tambahkan secara manual.
                         </td>
                     </tr>
                 `;
                 return;
             }
 
-            tbody.innerHTML = registeredStudents.map((s, idx) => `
+            if (shown.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 px-4 text-center text-xs text-slate-400">
+                            Tidak ada siswa yang sesuai dengan filter kelas atau kata kunci pencarian.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = shown.map((s, idx) => {
+                const escNisn = encodeURIComponent(String(s.nisn || "")).replace(/'/g, "%27");
+                const cls = normalizeRombelValue(s.className);
+                const gb = getGradeBadgeStyle(getRombelGradeLevel(cls));
+                return `
                 <tr class="hover:bg-slate-50/80 transition">
                     <td class="py-3 px-3.5 text-xs font-semibold text-slate-400">${idx + 1}</td>
                     <td class="py-3 px-3.5 font-mono text-xs font-bold text-blue-800">${escapeHtml(s.nisn)}</td>
                     <td class="py-3 px-3.5 font-semibold text-slate-800">${escapeHtml(s.name)}</td>
                     <td class="py-3 px-3.5">
-                        <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">${escapeHtml(s.className || "-")}</span>
+                        <span class="px-2 py-0.5 rounded-md border text-xs font-bold ${cls ? gb.cls : "bg-slate-100 border-slate-200 text-slate-500"}">${escapeHtml(cls || "-")}</span>
                     </td>
                     <td class="py-3 px-3.5 text-xs text-slate-600">${escapeHtml(s.birthPlace || "-")}, ${escapeHtml(s.birthDate || "-")}</td>
                     <td class="py-3 px-3.5 text-right">
-                        <button type="button" onclick="removeRegisteredStudent(${idx})" title="Hapus Siswa"
+                        <button type="button" onclick="removeRegisteredStudent('${escNisn}')" title="Hapus Siswa"
                                 class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                             </svg>
                         </button>
                     </td>
-                </tr>
-            `).join("");
+                </tr>`;
+            }).join("");
         }
 
         // --- KOMPRESI & UPLOAD GAMBAR SOAL + OPSI A-D ---
@@ -5951,15 +7133,11 @@
     </script>
     <div id="printCardsArea"></div>
 <script>
+        /* Logo Pemda Kabupaten Jeneponto: jangan menimpa SVG fallback jika logo-jeneponto.png gagal dimuat */
         (function applyJenepontoLogo() {
             const logoImg = document.getElementById("jenepontoLogoImg");
-            const fallbackSvg = document.getElementById("jenepontoLogoFallback");
             if (logoImg) {
-                logoImg.src = "logo-jeneponto.png";
                 logoImg.classList.remove("hidden");
-            }
-            if (fallbackSvg) {
-                fallbackSvg.classList.add("hidden");
             }
         })();
     </script>
