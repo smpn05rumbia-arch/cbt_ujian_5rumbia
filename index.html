@@ -88,7 +88,10 @@
             #printCardsArea .kp-grid { grid-template-columns: 1fr 1fr; gap: 4mm; }
             #printCardsArea .kp-card { height: 62mm; min-height: 0; break-inside: avoid; page-break-inside: avoid; }
         }
-            /* ===== Copyright footer ===== */
+            /* ===== Pengamanan ujian ===== */
+        body.exam-active { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        body.exam-active textarea, body.exam-active input { -webkit-user-select: text; user-select: text; }
+        /* ===== Copyright footer ===== */
         .app-copyright { margin-top: auto; padding: 14px 16px 18px; text-align: center; font-size: 11px; line-height: 1.4;
                          color: #94a3b8; letter-spacing: .02em; user-select: none; }
         .app-copyright strong { color: #64748b; font-weight: 700; letter-spacing: .05em; }
@@ -674,6 +677,16 @@
                             </div>
                         </div>
 
+                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 leading-relaxed">
+                            <p class="font-bold mb-1">Aturan Ujian</p>
+                            <ul class="list-disc pl-4 space-y-0.5">
+                                <li>Ujian berjalan dalam mode layar penuh dan hanya boleh dibuka di satu tab / satu perangkat.</li>
+                                <li>Dilarang berpindah tab, membuka aplikasi lain, atau keluar dari layar penuh.</li>
+                                <li>Salin, tempel, dan klik kanan dinonaktifkan selama ujian.</li>
+                                <li>Jika keluar dari layar penuh, ujian terkunci dan hanya bisa dilanjutkan setelah pengawas memasukkan password.</li>
+                                <li>Setiap pelanggaran dicatat. Lebih dari 3 kali, jawaban dikumpulkan otomatis.</li>
+                            </ul>
+                        </div>
                         <div class="pt-1 flex items-center gap-2.5">
                             <button type="button" onclick="backToStepVerify()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm transition shrink-0">
                                 Ganti NISN
@@ -1585,7 +1598,7 @@
                         if (local) sbSchedulePush(key, local);
                     }
                 }
-                const st = (await sbReq("app_settings?select=key,value")) || [];
+                const st = (await sbReq("app_settings?select=key,value&key=in.(" + SB_SETTINGS.join(",") + ")")) || [];
                 const remote = {};
                 st.forEach(r => { if (r.value && typeof r.value.v === "string") remote[r.key] = r.value.v; });
                 SB_SETTINGS.forEach(key => {
@@ -1926,7 +1939,7 @@
         }
 
         function saveExamSession() {
-            if (examFinished || !activeExamTeacher || studentExamQuestions.length === 0 || !student.nisn) return;
+            if (examFinished || !activeExamTeacher || studentExamQuestions.length === 0 || !student.nisn || ExamGuard.isLocked()) return;
             const answers = {};
             const doubts = {};
             studentExamQuestions.forEach((entry, idx) => {
@@ -1942,7 +1955,9 @@
                 qIds: studentExamQuestions.map(e => e.q.id),
                 answers,
                 doubts,
-                currentQId: cur ? cur.q.id : ""
+                currentQId: cur ? cur.q.id : "",
+                violations: ExamGuard.count(),
+                violationLog: ExamGuard.log()
             }));
         }
 
@@ -1960,7 +1975,7 @@
             document.getElementById("examHeaderSubject").textContent = normalizeSubjectName(activeExamTeacher.subject);
         }
 
-        function tryResumeExamSession() {
+        function tryResumeExamSession(guardPassed) {
             let session = null;
             try {
                 const raw = safeStorageGet(STORAGE_KEYS.SESSION);
@@ -1981,6 +1996,17 @@
                 .filter(Boolean);
             if (restored.length === 0) { clearExamSession(); return; }
 
+            if (!guardPassed) {
+                ExamGuard.claim(stu.nisn, teacher.id).then(function (claim) {
+                    if (!claim.ok) {
+                        openDialog({ title: "Sesi Ujian Sedang Aktif", message: claim.message });
+                        return;
+                    }
+                    tryResumeExamSession(true);
+                });
+                return;
+            }
+
             activeExamTeacher = teacher;
             student = {
                 nisn: stu.nisn, name: stu.name, className: stu.className,
@@ -1993,6 +2019,7 @@
                 if (session.answers && session.answers[entry.q.id]) userAnswers[idx] = session.answers[entry.q.id];
                 if (session.doubts && session.doubts[entry.q.id]) doubtfulSet[idx] = true;
             });
+            ExamGuard.load(Number(session.violations) || 0, Array.isArray(session.violationLog) ? session.violationLog : []);
             examStartedAt = Number(session.startedAt) || Date.now();
             examEndAt = Number(session.endAt) || Date.now();
             examFinished = false;
@@ -2013,7 +2040,7 @@
             showView("viewExam");
             renderQuestion(startIdx);
             startTimer();
-            openDialog({
+            ExamGuard.begin({ reload: true }) ? null : openDialog({
                 title: "Ujian Dilanjutkan",
                 message: "Sesi ujian sebelumnya dipulihkan. Jawaban Anda tersimpan dan waktu tetap berjalan sesuai jadwal."
             });
@@ -2030,6 +2057,7 @@
                 teacherId: activeExamTeacher ? activeExamTeacher.id : "",
                 teacherName: activeExamTeacher ? activeExamTeacher.name : "",
                 score, correct, wrong, empty, total, essay,
+                violations: ExamGuard.count(), violationLog: ExamGuard.log(), autoSubmitted: ExamGuard.wasAuto(),
                 startedAt: examStartedAt,
                 finishedAt: now,
                 durationSec: Math.max(0, Math.round((now - examStartedAt) / 1000)),
@@ -2513,9 +2541,28 @@
             document.getElementById("stepVerifyForm").classList.remove("hidden");
         }
 
+        let examLaunching = false;
+
         function launchVerifiedExam() {
+            if (!pendingVerifiedStudent || !pendingExamTeacher || examLaunching) return;
+            examLaunching = true;
+            ExamGuard.enterFullscreen();
+            ExamGuard.claim(pendingVerifiedStudent.nisn, pendingExamTeacher.id).then(function (claim) {
+                if (!claim.ok) {
+                    examLaunching = false;
+                    ExamGuard.exitFullscreen();
+                    openDialog({ title: "Sesi Ujian Sedang Aktif", message: claim.message });
+                    return;
+                }
+                launchVerifiedExamNow();
+            });
+        }
+
+        function launchVerifiedExamNow() {
+            examLaunching = false;
             if (!pendingVerifiedStudent || !pendingExamTeacher) return;
             activeExamTeacher = pendingExamTeacher;
+            ExamGuard.load(0, []);
 
             student = {
                 nisn: pendingVerifiedStudent.nisn,
@@ -2548,6 +2595,7 @@
             showView("viewExam");
             renderQuestion(0);
             startTimer();
+            ExamGuard.begin({});
         }
 
         /* =========================================================================
@@ -2860,7 +2908,7 @@
             const selCls = "px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600";
 
             const bodyRows = rows.length === 0
-                ? `<tr><td colspan="${p === "a" ? 10 : 9}" class="py-10 px-4 text-center text-xs text-slate-400">Belum ada hasil ujian untuk filter ini.</td></tr>`
+                ? `<tr><td colspan="${p === "a" ? 11 : 10}" class="py-10 px-4 text-center text-xs text-slate-400">Belum ada hasil ujian untuk filter ini.</td></tr>`
                 : rows.map((r, i) => {
                     const sc = r.score >= 75 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : r.score >= 50 ? "bg-amber-50 text-amber-800 border-amber-200"
@@ -2882,6 +2930,7 @@
                         </td>
                         <td class="py-3 px-3.5 text-xs text-slate-600">${r.correct} / ${r.wrong} / ${r.empty}</td>
                         <td class="py-3 px-3.5 text-xs text-slate-600">${escapeHtml(formatDurationSec(r.durationSec))}</td>
+                        <td class="py-3 px-3.5">${ExamGuard.badge(r)}</td>
                         <td class="py-3 px-3.5 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(formatDateTimeId(r.finishedAt))}</td>
                         <td class="py-3 px-3.5 text-right whitespace-nowrap">
                             <button type="button" onclick="openGradeModal('${p}', '${escapeHtml(r.id)}')" title="Lihat jawaban & beri nilai"
@@ -2926,6 +2975,7 @@
                                         <th class="py-3 px-3.5">Nilai</th>
                                         <th class="py-3 px-3.5">B / S / K</th>
                                         <th class="py-3 px-3.5">Durasi</th>
+                                        <th class="py-3 px-3.5">Pelanggaran</th>
                                         <th class="py-3 px-3.5">Selesai</th>
                                         <th class="py-3 px-3.5 text-right">Aksi</th>
                                     </tr>
@@ -3078,7 +3128,7 @@
                 return;
             }
 
-            body.innerHTML = r.answers.map((a, i) => {
+            body.innerHTML = ExamGuard.logHtml(r) + r.answers.map((a, i) => {
                 const meta = resolveAnswerMeta(a);
                 const tm = QUESTION_TYPES[meta.type] || QUESTION_TYPES.PG;
                 const auto = autoPoints(a, meta);
@@ -3221,13 +3271,14 @@
                 return;
             }
             const esc = v => '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"';
-            const header = ["No", "NISN", "Nama", "Rombel", "Mapel", "Guru", "Nilai", "Benar", "Salah", "Kosong", "Jumlah Soal", "Essay Belum Dinilai", "Durasi (menit)", "Selesai"];
+            const header = ["No", "NISN", "Nama", "Rombel", "Mapel", "Guru", "Nilai", "Benar", "Salah", "Kosong", "Jumlah Soal", "Essay Belum Dinilai", "Durasi (menit)", "Selesai", "Pelanggaran", "Dikumpulkan Otomatis"];
             const lines = [header.map(esc).join(";")];
             rows.forEach((r, i) => {
                 lines.push([
                     i + 1, '="' + r.nisn + '"', r.name, r.className, r.subject, r.teacherName,
                     r.score, r.correct, r.wrong, r.empty, r.total, calcResultScore(r).pending,
-                    ((r.durationSec || 0) / 60).toFixed(1), formatDateTimeId(r.finishedAt)
+                    ((r.durationSec || 0) / 60).toFixed(1), formatDateTimeId(r.finishedAt),
+                    r.violations === undefined ? "" : r.violations, r.autoSubmitted ? "Ya" : ""
                 ].map(esc).join(";"));
             });
             const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
@@ -5574,6 +5625,7 @@
             const rombelDisp = normalizeRombelValue(student.className) || "-";
 
             const savedRec = saveExamResult({ correct: correctCount, wrong: wrongCount, empty: emptyCount, total, score, essay: essayTotal });
+            ExamGuard.stop();
             clearExamSession();
 
             document.getElementById("resultName").textContent = student.name;
@@ -6959,6 +7011,368 @@
         apply(next);
     };
     apply(isCollapsed());
+})();
+</script>
+<script>
+/* =========================================================================
+   MODUL PENJAGA UJIAN
+   - Deteksi pindah tab / jendela / keluar layar penuh (batas 3 pelanggaran, lebih dari itu auto-kumpul)
+   - Blok salin, tempel, klik kanan, dan pintasan DevTools / cetak selama ujian
+   - Satu sesi aktif per siswa (antar tab di browser yang sama + antar perangkat via Supabase)
+   ========================================================================= */
+window.ExamGuard = (function () {
+    "use strict";
+    var LIMIT = 3;          // pelanggaran yang ditoleransi; yang ke-4 mengumpulkan ujian otomatis
+    var HB_MS = 20000;      // interval detak sesi
+    var TTL_MS = 70000;     // sesi dianggap mati bila tidak ada detak selama ini
+    var el = function (id) { return document.getElementById(id); };
+    var docEl = document.documentElement;
+    var fsOK = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+
+    var count = 0, log = [], auto = false;
+    var started = false, pending = false, locked = false, ignoreUntil = 0;
+    var ctx = null, hbTimer = null, pwNeeded = false;
+
+    var tabId = (function () {
+        try {
+            var v = sessionStorage.getItem("cbt_tab_id");
+            if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem("cbt_tab_id", v); }
+            return v;
+        } catch (e) { return Math.random().toString(36).slice(2); }
+    })();
+
+    function active() {
+        var v = el("viewExam");
+        return started && !locked && !examFinished && !!activeExamTeacher && !!v && !v.classList.contains("hidden");
+    }
+
+    /* ---------- Layar penuh ---------- */
+    function inFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function enterFs() {
+        try {
+            var f = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+            if (f) { var r = f.call(docEl); if (r && r.catch) r.catch(function () {}); }
+        } catch (e) {}
+    }
+    function exitFs() {
+        try {
+            if (inFs()) {
+                var f = document.exitFullscreen || document.webkitExitFullscreen;
+                var r = f.call(document);
+                if (r && r.catch) r.catch(function () {});
+            }
+        } catch (e) {}
+    }
+
+    /* ---------- Lapisan peringatan ---------- */
+    function buildOverlay() {
+        if (el("guardOverlay")) return;
+        var o = document.createElement("div");
+        o.id = "guardOverlay";
+        o.className = "fixed inset-0 hidden items-center justify-center bg-slate-950/95 p-4";
+        o.style.zIndex = "70";
+        o.innerHTML =
+            '<div class="max-w-md w-full bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 text-center">' +
+            '<div class="mx-auto w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3">' +
+            '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path></svg></div>' +
+            '<h3 id="guardTitle" class="font-heading text-lg font-bold text-slate-900"></h3>' +
+            '<p id="guardMsg" class="mt-2 text-sm text-slate-600 leading-relaxed"></p>' +
+            '<p id="guardMeta" class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900"></p>' +
+            '<div id="guardPwWrap" class="hidden mt-4 text-left">' +
+            '<label for="guardPw" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Pengawas / Guru</label>' +
+            '<input type="password" id="guardPw" autocomplete="off" placeholder="Minta pengawas memasukkan password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 outline-none">' +
+            '<p id="guardPwErr" class="hidden mt-1.5 text-xs font-semibold text-rose-600"></p></div>' +
+            '<button type="button" id="guardBtn" class="mt-5 w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition"></button>' +
+            '</div>';
+        document.body.appendChild(o);
+        el("guardBtn").addEventListener("click", resume);
+        el("guardPw").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); resume(); } });
+    }
+
+    function showOverlay(kind, reason, needPw) {
+        buildOverlay();
+        var t = el("guardTitle"), m = el("guardMsg"), x = el("guardMeta"), b = el("guardBtn");
+        var meta = "", btn = "Kembali ke Ujian";
+        if (kind === "violation") {
+            t.textContent = "Peringatan: Pelanggaran ke-" + count + " dari " + LIMIT;
+            m.textContent = reason + ". Dilarang meninggalkan halaman ujian. Waktu ujian tetap berjalan.";
+            meta = count >= LIMIT
+                ? "Ini batas terakhir. Pelanggaran berikutnya akan mengumpulkan ujian Anda secara otomatis."
+                : "Sisa toleransi: " + (LIMIT - count) + " kali. Lebih dari " + LIMIT + " pelanggaran, ujian dikumpulkan otomatis.";
+        } else if (kind === "fullscreen") {
+            t.textContent = "Lanjutkan Ujian";
+            m.textContent = "Ujian harus dikerjakan dalam mode layar penuh. Klik tombol di bawah untuk melanjutkan.";
+            btn = "Masuk Layar Penuh & Lanjutkan";
+        } else {
+            t.textContent = "Sesi Ujian Dipindahkan";
+            m.textContent = "Ujian dengan NISN ini dibuka di tab atau perangkat lain, sehingga sesi di halaman ini dihentikan. Tutup halaman ini dan lanjutkan di sesi yang aktif.";
+            btn = "";
+        }
+        x.textContent = meta;
+        x.classList.toggle("hidden", !meta);
+        b.textContent = btn;
+        b.classList.toggle("hidden", !btn);
+        pwNeeded = kind === "violation" && !!needPw;
+        var pw = el("guardPwWrap"), pwIn = el("guardPw"), pwErr = el("guardPwErr");
+        pw.classList.toggle("hidden", !pwNeeded);
+        pwErr.classList.add("hidden");
+        pwIn.value = "";
+        if (pwNeeded) {
+            m.textContent = reason + ". Layar ujian DIKUNCI. Panggil pengawas atau guru untuk memasukkan password sebelum Anda bisa melanjutkan. Waktu ujian tetap berjalan.";
+            b.textContent = "Buka Kunci & Lanjutkan";
+        }
+        var o = el("guardOverlay");
+        o.classList.remove("hidden");
+        o.classList.add("flex");
+        if (pwNeeded) setTimeout(function () { pwIn.focus(); }, 50);
+    }
+
+    function hideOverlay() {
+        var o = el("guardOverlay");
+        if (!o) return;
+        o.classList.add("hidden");
+        o.classList.remove("flex");
+    }
+
+    function resume() {
+        if (locked) return;
+        if (pwNeeded) {
+            var input = el("guardPw"), err = el("guardPwErr");
+            var val = input ? input.value.trim() : "";
+            var valid = val !== "" && ((activeExamTeacher && val === String(activeExamTeacher.pin)) || val === String(adminPin));
+            if (!valid) {
+                err.textContent = val === "" ? "Password belum diisi." : "Password salah. Minta pengawas memasukkan password yang benar.";
+                err.classList.remove("hidden");
+                input.value = "";
+                input.focus();
+                return;
+            }
+        }
+        pwNeeded = false;
+        if (fsOK && !inFs()) enterFs();
+        pending = false;
+        ignoreUntil = Date.now() + 1500;
+        hideOverlay();
+    }
+
+    function updateBadge(hide) {
+        var b = el("guardBadge");
+        if (!b) {
+            var tb = el("timerBox");
+            if (!tb || !tb.parentNode) return;
+            b = document.createElement("div");
+            b.id = "guardBadge";
+            tb.parentNode.insertBefore(b, tb);
+        }
+        b.style.display = hide ? "none" : "";
+        b.className = "px-3 py-1.5 rounded-xl text-[11px] font-bold border " +
+            (count === 0 ? "bg-white/10 border-white/20 text-blue-100"
+                : count >= LIMIT ? "bg-rose-600 border-rose-400 text-white"
+                : "bg-amber-400 border-amber-300 text-slate-900");
+        b.textContent = "Pelanggaran " + count + "/" + LIMIT;
+    }
+
+    /* ---------- Pelanggaran ---------- */
+    function violation(reason, force, needPw) {
+        if (!active() || pending) return false;
+        if (!force && Date.now() < ignoreUntil) return false;
+        count++;
+        log.push({ t: Date.now(), r: reason });
+        updateBadge();
+        saveExamSession();
+        if (count > LIMIT) {
+            auto = true;
+            finishExam();
+            openDialog({
+                title: "Ujian Dikumpulkan Otomatis",
+                message: "Anda melakukan pelanggaran sebanyak " + count + " kali (batas " + LIMIT + " kali), sehingga jawaban Anda dikumpulkan otomatis. Hubungi guru atau pengawas jika ada kendala."
+            });
+            return true;
+        }
+        pending = true;
+        showOverlay("violation", reason, needPw);
+        return false;
+    }
+
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) violation("Anda berpindah tab atau membuka aplikasi lain");
+    });
+    window.addEventListener("blur", function () {
+        violation("Jendela ujian kehilangan fokus (membuka jendela atau aplikasi lain)");
+    });
+    function onFsChange() {
+        if (!inFs()) violation("Anda keluar dari mode layar penuh", false, true);
+    }
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+
+    /* ---------- Blok aksi pendukung menyontek ---------- */
+    ["contextmenu", "copy", "cut", "paste", "dragstart"].forEach(function (ev) {
+        document.addEventListener(ev, function (e) { if (active()) e.preventDefault(); }, true);
+    });
+    document.addEventListener("keydown", function (e) {
+        if (!active()) return;
+        var c = e.ctrlKey || e.metaKey, code = e.code;
+        var block = code === "F12" ||
+            (c && e.shiftKey && (code === "KeyI" || code === "KeyJ" || code === "KeyC")) ||
+            (c && (code === "KeyU" || code === "KeyS" || code === "KeyP")) ||
+            (e.metaKey && e.altKey && (code === "KeyI" || code === "KeyJ" || code === "KeyC" || code === "KeyU"));
+        if (block) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
+    /* ---------- Satu sesi aktif ---------- */
+    var bc = null;
+    try { bc = ("BroadcastChannel" in window) ? new BroadcastChannel("cbt-exam-guard") : null; } catch (e) { bc = null; }
+    if (bc) {
+        bc.addEventListener("message", function (e) {
+            if (e.data === "ping" && started && !locked && !examFinished) bc.postMessage("pong");
+        });
+    }
+
+    function otherTabAlive() {
+        return new Promise(function (resolve) {
+            if (!bc) { resolve(false); return; }
+            var alive = false;
+            var h = function (e) { if (e.data === "pong") alive = true; };
+            bc.addEventListener("message", h);
+            bc.postMessage("ping");
+            setTimeout(function () { bc.removeEventListener("message", h); resolve(alive); }, 400);
+        });
+    }
+
+    function lockKey(c) { return "live-" + c.nisn + "-" + c.teacherId; }
+
+    async function readLock() {
+        var url = SB_URL + "/rest/v1/app_settings?select=value&key=eq." + encodeURIComponent(lockKey(ctx));
+        var r = await fetch(url, { headers: { apikey: SB_KEY } });
+        if (!r.ok) throw new Error("kunci sesi " + r.status);
+        var rows = await r.json();
+        var t = Date.parse(r.headers.get("Date") || "");
+        return { row: rows && rows[0] ? rows[0].value : null, now: isFinite(t) ? t : Date.now() };
+    }
+
+    function writeLock(now) {
+        return sbReq("app_settings?on_conflict=key", {
+            method: "POST",
+            headers: { Prefer: "resolution=merge-duplicates" },
+            body: JSON.stringify({ key: lockKey(ctx), value: { tab: tabId, hb: now } })
+        });
+    }
+
+    async function claim(nisn, teacherId) {
+        ctx = null;
+        if (await otherTabAlive()) {
+            return { ok: false, message: "Ujian ini sedang terbuka di tab atau jendela lain pada browser ini. Gunakan satu tab saja: tutup tab lain tersebut, lalu coba lagi." };
+        }
+        var cx = { nisn: String(nisn), teacherId: teacherId };
+        ctx = cx;
+        try {
+            var l = await readLock();
+            if (l.row && l.row.tab && l.row.tab !== tabId && (l.now - Number(l.row.hb)) < TTL_MS) {
+                ctx = null;
+                return { ok: false, message: "NISN " + nisn + " masih tercatat sedang mengerjakan ujian ini di tab atau perangkat lain. Selesaikan atau tutup sesi tersebut. Jika perangkat sebelumnya mati atau macet, tunggu sekitar 1 menit lalu coba lagi, atau minta bantuan pengawas." };
+            }
+            await writeLock(l.now);
+        } catch (e) {
+            // Database tidak terjangkau: ujian tetap boleh berjalan (pemeriksaan antar-tab di browser yang sama tetap aktif)
+            console.warn("Kunci sesi tidak dapat diperiksa:", e);
+            ctx = cx;
+        }
+        return { ok: true };
+    }
+
+    async function beat() {
+        if (!ctx || locked) return;
+        try {
+            var l = await readLock();
+            if (l.row && l.row.tab && l.row.tab !== tabId) { lockOut(); return; }
+            await writeLock(l.now);
+        } catch (e) { /* koneksi putus sesaat: abaikan */ }
+    }
+
+    function lockOut() {
+        locked = true;
+        clearInterval(hbTimer);
+        hbTimer = null;
+        if (typeof timerInterval !== "undefined" && timerInterval) clearInterval(timerInterval);
+        showOverlay("locked");
+    }
+
+    /* ---------- Siklus hidup ---------- */
+    function load(c, l) {
+        count = Number(c) || 0;
+        log = Array.isArray(l) ? l.slice() : [];
+        auto = false;
+        pending = false;
+    }
+
+    function begin(opts) {
+        started = true;
+        pending = false;
+        locked = false;
+        ignoreUntil = Date.now() + 1500;
+        document.body.classList.add("exam-active");
+        var pa = el("printCardsArea");
+        if (pa) pa.innerHTML = "";
+        updateBadge();
+        clearInterval(hbTimer);
+        hbTimer = setInterval(beat, HB_MS);
+        if (opts && opts.reload) return violation("Halaman ujian dimuat ulang atau ditutup sementara", true);
+        if (fsOK && !inFs()) { pending = true; showOverlay("fullscreen"); }
+        return false;
+    }
+
+    function stop() {
+        var wasLocked = locked;
+        started = false;
+        pending = false;
+        pwNeeded = false;
+        clearInterval(hbTimer);
+        hbTimer = null;
+        document.body.classList.remove("exam-active");
+        hideOverlay();
+        updateBadge(true);
+        exitFs();
+        if (ctx && !wasLocked) {
+            var c = ctx;
+            sbReq("app_settings?key=eq." + encodeURIComponent(lockKey(c)), { method: "DELETE" }).catch(function () {});
+        }
+        ctx = null;
+        locked = false;
+    }
+
+    /* ---------- Tampilan untuk guru ---------- */
+    function badge(r) {
+        if (r.violations === undefined) return '<span class="text-xs text-slate-400">-</span>';
+        var n = Number(r.violations) || 0;
+        var cls = n === 0 ? "bg-slate-100 border-slate-200 text-slate-600"
+            : (n > LIMIT || r.autoSubmitted) ? "bg-rose-50 border-rose-200 text-rose-700"
+            : "bg-amber-50 border-amber-200 text-amber-800";
+        var tip = (r.violationLog || []).map(function (v) { return formatDateTimeId(v.t) + " - " + v.r; }).join("\n");
+        return '<span title="' + escapeHtml(tip) + '" class="px-2 py-0.5 rounded-md border text-xs font-bold ' + cls + '">' + n + '</span>' +
+            (r.autoSubmitted ? '<span class="block text-[10px] font-bold text-rose-700 mt-1">Auto-kumpul</span>' : "");
+    }
+
+    function logHtml(r) {
+        var n = Number(r.violations) || 0;
+        if (!n && !r.autoSubmitted) return "";
+        var items = (r.violationLog || []).map(function (v) {
+            return "<li>" + escapeHtml(formatDateTimeId(v.t)) + " - " + escapeHtml(v.r) + "</li>";
+        }).join("");
+        return '<div class="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-xs text-rose-900">' +
+            '<span class="block font-bold mb-1">Pelanggaran ujian: ' + n + ' kali' + (r.autoSubmitted ? " (dikumpulkan otomatis)" : "") + '</span>' +
+            '<ul class="list-disc pl-4 space-y-0.5">' + items + '</ul></div>';
+    }
+
+    return {
+        claim: claim, load: load, begin: begin, stop: stop,
+        count: function () { return count; },
+        log: function () { return log.slice(); },
+        wasAuto: function () { return auto; },
+        isLocked: function () { return locked; },
+        enterFullscreen: enterFs, exitFullscreen: exitFs,
+        badge: badge, logHtml: logHtml
+    };
 })();
 </script>
 </body>
