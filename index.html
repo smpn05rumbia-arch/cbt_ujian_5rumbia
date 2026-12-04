@@ -9,17 +9,24 @@
     <!-- © 2026 appank159. Hak cipta dilindungi. -->
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: {
+            /* Palet utama dialihkan: seluruh kelas blue-* kini berwarna biru sekolah */
+            blue: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a',950:'#172554' },
+            slate: { 800:'#1e2f4f', 900:'#14223f', 950:'#0b1428' }
+        } } } };
+    </script>
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f1f5f9;
+            font-family: 'Figtree', system-ui, sans-serif;
+            background-color: #f2f6f5;
         }
         h1, h2, h3, .font-heading {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Bricolage Grotesque', 'Figtree', sans-serif;
         }
         @keyframes pulseSlow {
             0%, 100% { opacity: 1; }
@@ -105,6 +112,118 @@
         .app-copyright strong { color: #64748b; font-weight: 700; letter-spacing: .05em; }
         .app-copyright .dot { margin: 0 8px; opacity: .55; }
         .app-copyright.staff { background: #fff; border-top: 1px solid #e2e8f0; padding: 11px 16px; }
+
+        /* =====================================================================
+           MODERN THEME (biru) — hanya lapisan tampilan; logika aplikasi tidak diubah
+           ===================================================================== */
+        :root { --ink:#0f1f3d; --text2:#2d4470; --blue:#2563eb; --blue-d:#1d4ed8; --navy:#1e3a8a; --sky:#e8f1ff; --sky-2:#d3e4ff; --gold:#f5b324; --line:#c9d8f0;
+                --grad-btn: linear-gradient(135deg, #2f6df0 0%, #1d4ed8 55%, #3b3fc4 100%);
+                --grad-btn-h: linear-gradient(135deg, #2158d6 0%, #1a3fb0 55%, #3235a8 100%); }
+        h1, h2, h3, .font-heading { letter-spacing: -0.01em; }
+        :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        body { background-image: linear-gradient(180deg, #eef4ff 0%, #e2ebfa 100%); background-attachment: fixed; }
+
+        /* Teks pendukung lebih gelap supaya mudah dibaca */
+        body .text-slate-500 { color: #44587a; }
+        body .text-slate-400 { color: #667897; }
+        body .text-slate-600 { color: #34486b; }
+
+        /* Header ruang ujian & hasil */
+        header[class*="from-slate-900"] { background: linear-gradient(100deg, #1d4ed8 0%, #2563eb 55%, #2f6df0 100%) !important; box-shadow: none !important; border-bottom: 3px solid var(--gold); }
+
+        /* ---------- Laman login siswa ---------- */
+        .login-brand { color: #fff; background:
+            radial-gradient(70% 45% at 100% 100%, rgba(255,205,90,.30) 0%, rgba(255,205,90,0) 65%),
+            radial-gradient(80% 55% at 0% 0%, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 60%),
+            linear-gradient(155deg, #2563eb 0%, #1d4ed8 50%, #2f3fb5 100%); }
+        .login-brand::before { content:""; position:absolute; inset:0; pointer-events:none;
+            background-image: radial-gradient(rgba(255,255,255,.2) 1px, transparent 1.5px); background-size: 22px 22px;
+            -webkit-mask-image: linear-gradient(160deg, #000 0%, transparent 80%); mask-image: linear-gradient(160deg, #000 0%, transparent 80%); }
+        .login-brand::after { content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background: linear-gradient(180deg, #ffd666 0%, #f5b324 55%, #ffffff 100%); }
+        .login-brand [class*="text-teal-800"], .login-brand .login-steps, .login-brand .text-slate-700 { color: rgba(255,255,255,.95) !important; }
+        .login-title { font-size: clamp(1.7rem, 4.2vw, 3rem); line-height: 1.06; letter-spacing: -0.025em; max-width: 14ch; text-wrap: balance; color: #fff; text-shadow: 0 2px 18px rgba(10,25,80,.3); }
+        .login-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 30ch; }
+        .login-steps li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; line-height: 1.4; }
+        .login-step-no { width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--blue-d); background: #fff; }
+        .login-live { animation: livePulse 2.4s ease-out infinite; }
+        @keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.55); } 70%,100% { box-shadow: 0 0 0 8px rgba(255,255,255,0); } }
+        @media (prefers-reduced-motion: reduce) { .login-live { animation: none; } * { scroll-behavior: auto !important; } }
+        @media (min-width: 1024px) { #viewStart { background: linear-gradient(180deg, #f1f6ff 0%, #dde9fb 100%); } }
+
+        #viewStart input[type="text"], #viewStart input[type="password"] { border-radius: 12px; padding-top: 12px; padding-bottom: 12px; background: #fff; border-color: #b4c8ea; color: var(--ink); }
+        #viewStart input::placeholder, .staff-login-card input::placeholder { color: #7587a6; }
+        #viewStart label.block { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: #1e3a64; }
+        #viewStart button[type="submit"], #viewStart button[onclick="openExamRulesModal()"] { border-radius: 12px; background: var(--grad-btn); box-shadow: 0 8px 20px -10px rgba(29,78,216,.65); }
+        #viewStart button[type="submit"]:hover, #viewStart button[onclick="openExamRulesModal()"]:hover { background: var(--grad-btn-h); }
+
+        /* ---------- Modal aturan ujian ---------- */
+        #examRulesModal { background: rgba(15,31,61,.5); backdrop-filter: blur(3px); }
+        .rules-card { max-height: calc(100vh - 1.5rem); position: relative; }
+        .rules-card::before, .staff-login-card::before { content:""; position:absolute; left:0; right:0; top:0; height:4px; background: linear-gradient(90deg, #f5b324, #ffd666 30%, #2f6df0 65%, #3b3fc4); }
+        .rules-card > div:first-child { background: linear-gradient(180deg, #dce9ff 0%, #fff 100%); padding-top: 1.5rem; }
+        .rules-h { font-family: 'Bricolage Grotesque','Figtree',sans-serif; font-weight: 700; font-size: 15px; color: var(--ink); margin: 0 0 10px; }
+        .rules-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 14px; color: #34486b; line-height: 1.5; }
+        .rules-list li { position: relative; padding-left: 18px; }
+        .rules-list li::before { content:""; position:absolute; left:2px; top:.6em; width:6px; height:6px; border-radius:50%; background: var(--blue); }
+        .rules-list strong, .rules-steps strong { color: var(--ink); }
+        .rules-warn { background: linear-gradient(135deg, #fff3cc 0%, #ffe6a3 100%); border: 1px solid #f0c966; border-radius: 14px; padding: 16px 16px 14px; }
+        .rules-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 14px; color: #4d3a08; line-height: 1.5; }
+        .rules-steps li { display: grid; grid-template-columns: 24px 1fr; gap: 11px; align-items: start; }
+        .rules-no { width: 24px; height: 24px; border-radius: 999px; background: linear-gradient(135deg, #f6cb5a, #f5b324); color: #3d2a00; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+        .rules-meter { display: flex; gap: 8px; margin: 12px 0; }
+        .rules-meter .m { flex: 1; text-align: center; padding: 8px 0; border-radius: 10px; font-size: 13px; font-weight: 700; }
+        .rules-meter .ok { background: linear-gradient(135deg, #dce9ff, #d0e0ff); color: #1a3fb0; }
+        .rules-meter .stop { background: #fde2e0; color: #a82c25; }
+        #examRulesGo:not(:disabled) { background: var(--grad-btn); }
+        #examRulesGo:not(:disabled):hover { background: var(--grad-btn-h); }
+
+        /* ---------- Login staf (modal) ---------- */
+        #staffLoginModal { background: rgba(15,31,61,.5); }
+        .staff-login-card { border-radius: 20px; position: relative; overflow: hidden; }
+        .staff-login-card label.block { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: #1e3a64; }
+        .staff-login-card input, .staff-login-card select { border-radius: 12px; background: #fff; border-color: #b4c8ea; color: var(--ink); }
+        .staff-login-card button[type="submit"] { background: var(--grad-btn); border-radius: 12px; padding: 10px 20px; }
+        .staff-login-card button[type="submit"]:hover { background: var(--grad-btn-h); }
+
+        /* ---------- Portal guru & admin setelah login ---------- */
+        #viewTeacher > header, #viewAdmin > header { background: linear-gradient(100deg, #f4f8ff 0%, #e6eeff 55%, #d9e6ff 100%) !important; color: var(--ink); border-bottom: 1px solid #b9cdee; box-shadow: none !important; }
+        #viewTeacher > header .text-white, #viewAdmin > header .text-white { color: var(--ink) !important; }
+        #viewTeacher > header [class*="text-blue-200"], #viewAdmin > header [class*="text-blue-200"] { color: #3d5680 !important; }
+        #viewTeacher > header > div > div:first-child > div:first-child,
+        #viewAdmin > header > div > div:first-child > div:first-child { background: linear-gradient(135deg, #2f6df0, #3b3fc4) !important; border-color: transparent !important; color: #fff !important; border-radius: 12px; }
+        #viewTeacher > header [class*="bg-indigo-500/30"] { background: #fff1c9 !important; border-color: #f0d078 !important; color: #5c3f00 !important; }
+        #viewTeacher > header button, #viewAdmin > header button { background: #fff !important; border: 1px solid #b4c8ea !important; color: var(--blue-d) !important; }
+        #viewTeacher > header button:hover, #viewAdmin > header button:hover { background: #eef4ff !important; }
+
+        aside.side-aside { background: linear-gradient(180deg, #f3f8ff 0%, #dfeaff 100%) !important; border-color: #b9cdee !important; }
+        .nav-item { color: #1e3a64; border-radius: 10px; }
+        .nav-item:hover:not(.active) { background: rgba(255,255,255,.8); color: var(--blue-d); }
+        .nav-item.active { background: linear-gradient(90deg, #2563eb 0%, #3b3fc4 100%); color: #fff; box-shadow: 0 6px 14px -6px rgba(29,78,216,.65); }
+        .nav-item.active .nav-ico { color: #fff; opacity: 1; }
+        .nav-item .nav-badge { background: rgba(255,255,255,.85); color: #1e3a64; }
+        .nav-item.active .nav-badge { background: rgba(255,255,255,.25); color: #fff; }
+        .nav-item.nav-logout { color: #b42318; }
+        .nav-item.nav-logout:hover { background: #fde6e4; color: #912018; }
+        .nav-sep { background: #b9cdee; }
+        .side-nav-label { color: #4a608a; }
+        .side-toggle { background: rgba(255,255,255,.85) !important; color: #1e3a64 !important; }
+        .side-toggle:hover { background: #fff !important; color: var(--blue-d) !important; }
+        @media (min-width: 1024px) { .nav-item.active::before { background: linear-gradient(180deg, #ffd666, #f5b324); left: -10px; } }
+
+        /* Kartu & tabel di area konten */
+        #viewTeacher main .rounded-2xl.border, #viewAdmin main .rounded-2xl.border { border-color: var(--line); box-shadow: 0 1px 2px rgba(15,31,61,.05); }
+        #viewTeacher main thead, #viewAdmin main thead { background: linear-gradient(90deg, #e8f1ff, #dce8fb); }
+        #viewTeacher main thead th, #viewAdmin main thead th { color: var(--text2); }
+        .app-copyright.staff { border-top-color: var(--line); }
+
+        /* Tombol utama di seluruh aplikasi */
+        button.bg-blue-700, a.bg-blue-700, label.bg-blue-700 { background-image: var(--grad-btn); }
+        button.bg-blue-700:hover, a.bg-blue-700:hover, label.bg-blue-700:hover { background-image: var(--grad-btn-h); }
+
+        /* ---------- Layar siswa setelah ujian selesai ---------- */
+        .done-note { text-align: center; padding: 8px 4px 0; }
+        .done-ico { width: 64px; height: 64px; margin: 0 auto; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+            color: #fff; background: linear-gradient(135deg, #2f6df0, #3b3fc4); box-shadow: 0 12px 24px -10px rgba(29,78,216,.7); }
     </style>
 <script>try{if(sessionStorage.getItem("cbt_staff_session_v1"))document.documentElement.classList.add("staff-restoring");}catch(e){}</script>
 </head>
@@ -182,9 +301,70 @@
         </form>
     </div>
 
+    <!-- ==================== MODAL ATURAN PENGERJAAN UJIAN ==================== -->
+    <div id="examRulesModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="examRulesTitle">
+        <div class="rules-card bg-white rounded-2xl shadow-2xl w-full max-w-2xl flex flex-col overflow-hidden">
+            <div class="px-5 sm:px-7 pt-5 pb-4 border-b border-slate-200">
+                <h3 id="examRulesTitle" class="font-heading text-xl font-bold text-slate-900">Aturan pengerjaan ujian</h3>
+                <p class="text-sm text-slate-500 mt-1">Baca sampai selesai. Ujian dimulai setelah Anda menyetujui aturan ini.</p>
+            </div>
+
+            <div class="rules-body flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-6">
+                <section>
+                    <h4 class="rules-h">Selama ujian berlangsung</h4>
+                    <ul class="rules-list">
+                        <li>Ujian dikerjakan dalam <strong>layar penuh</strong>. Layar penuh aktif otomatis saat Anda menyetujui aturan ini.</li>
+                        <li>Gunakan <strong>satu tab dan satu perangkat</strong> saja. Jika ujian yang sama dibuka di tab atau perangkat lain, sesi yang lama dihentikan.</li>
+                        <li>Jangan berpindah tab dan jangan membuka aplikasi atau jendela lain.</li>
+                        <li>Salin, tempel, klik kanan, serta pintasan F12, Ctrl+P, Ctrl+S, dan Ctrl+U dinonaktifkan.</li>
+                        <li>Jangan menahan tombol Esc dan jangan menekan F11, karena keduanya mengeluarkan Anda dari layar penuh.</li>
+                        <li>Waktu ujian terus berjalan, termasuk saat layar terkunci.</li>
+                    </ul>
+                </section>
+
+                <section class="rules-warn">
+                    <h4 class="rules-h">Jika Anda keluar dari layar penuh</h4>
+                    <ol class="rules-steps">
+                        <li><span class="rules-no">1</span><span>Layar ujian langsung <strong>terkunci</strong> dan kejadian ini dihitung sebagai satu pelanggaran.</span></li>
+                        <li><span class="rules-no">2</span><span>Angkat tangan dan panggil pengawas atau guru. <strong>Hanya pengawas</strong> yang bisa memasukkan password untuk membuka kunci.</span></li>
+                        <li><span class="rules-no">3</span><span>Setelah kunci terbuka, ujian dilanjutkan kembali dalam layar penuh dan jawaban Anda tetap tersimpan.</span></li>
+                    </ol>
+                </section>
+
+                <section>
+                    <h4 class="rules-h">Batas pelanggaran</h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">Berpindah tab, membuka aplikasi lain, dan keluar dari layar penuh sama-sama dicatat. Jumlahnya tampil di bagian atas layar sebagai <strong>Pelanggaran x/3</strong>.</p>
+                    <div class="rules-meter" aria-hidden="true">
+                        <span class="m ok">1</span><span class="m ok">2</span><span class="m ok">3</span><span class="m stop">4</span>
+                    </div>
+                    <p class="text-sm text-slate-600 leading-relaxed">Pelanggaran 1 sampai 3 berupa peringatan. Pada pelanggaran ke-4, jawaban Anda <strong>dikumpulkan otomatis</strong> dan ujian berakhir.</p>
+                </section>
+
+                <section>
+                    <h4 class="rules-h">Jika ada kendala</h4>
+                    <ul class="rules-list">
+                        <li>Internet terputus atau perangkat mati: login ulang dengan NISN dan token yang sama di perangkat yang sama untuk melanjutkan.</li>
+                        <li>Layar macet atau tidak bisa dilanjutkan: beri tahu pengawas, jangan menutup tab sendiri.</li>
+                    </ul>
+                </section>
+            </div>
+
+            <div class="px-5 sm:px-7 py-4 border-t border-slate-200 bg-slate-50/70">
+                <label class="flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" id="examRulesAgree" class="mt-0.5 w-4 h-4 rounded border-slate-300 accent-blue-700">
+                    <span>Saya sudah membaca dan bersedia mematuhi seluruh aturan ujian.</span>
+                </label>
+                <div class="mt-3.5 flex items-center justify-end gap-2.5">
+                    <button type="button" id="examRulesBack" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-sm transition">Kembali</button>
+                    <button type="button" id="examRulesGo" disabled class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">Setuju dan mulai ujian</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL LOGIN STAF (GURU MAPEL & ADMIN) ==================== -->
     <div id="staffLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-7 border border-slate-200 staff-login-card">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
@@ -538,46 +718,53 @@
     </div>
 
     <!-- ==================== 1. HALAMAN LOGIN / MULAI UJIAN (SISWA) ==================== -->
-    <section id="viewStart" class="flex-1 flex flex-col">
-        <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-md">
-            <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
+    <section id="viewStart" class="flex-1 flex flex-col lg:flex-row">
+        <!-- Panel identitas (kiri di desktop, banner di HP) -->
+        <aside class="login-brand lg:w-[44%] lg:max-w-[38rem] lg:min-h-screen relative overflow-hidden flex flex-col justify-between gap-8 px-6 py-6 sm:px-10 lg:px-12 lg:py-11">
+            <div class="relative z-10 flex items-center gap-3.5">
                     <div id="cbtLogoTrigger" role="button" tabindex="0" aria-label="Logo Pemda Kabupaten Jeneponto"
                          title="Logo Pemda Kabupaten Jeneponto"
-                         class="w-12 h-12 rounded-xl bg-white/95 border border-white/40 shadow-sm flex items-center justify-center overflow-hidden cursor-pointer select-none shrink-0 p-1"
+                         class="w-14 h-14 rounded-2xl bg-white shadow-md shadow-blue-900/25 ring-1 ring-blue-900/10 flex items-center justify-center overflow-hidden cursor-pointer select-none shrink-0 p-1"
                          style="-webkit-tap-highlight-color: transparent;">
                         <img id="jenepontoLogoImg" src="logo-jeneponto.png" alt="Logo Pemda Kabupaten Jeneponto"
                              class="w-full h-full object-contain pointer-events-none"
                              onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20136%22%20width%3D%22120%22%20height%3D%22136%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230284c7%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2265%25%22%20stop-color%3D%22%230369a1%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e3a8a%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22goldGrad%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fde047%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23eab308%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ca8a04%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cpath%20d%3D%22M12%2010%20L108%2010%20L108%2068%20C108%20102%2060%20126%2060%20126%20C60%20126%2012%20102%2012%2068%20Z%22%20fill%3D%22url%28%23goldGrad%29%22%20stroke%3D%22%23713f12%22%20stroke-width%3D%222.5%22/%3E%0A%20%20%3Cpath%20d%3D%22M17%2015%20L103%2015%20L103%2067%20C103%2097%2060%20119%2060%20119%20C60%20119%2017%2097%2017%2067%20Z%22%20fill%3D%22url%28%23bgGrad%29%22/%3E%0A%20%20%3Cpath%20d%3D%22M17%2015%20L103%2015%20L103%2027%20L17%2027%20Z%22%20fill%3D%22%23dc2626%22/%3E%0A%20%20%3Cpolygon%20points%3D%2260%2C17%2062.5%2C24%2070%2C24%2064%2C28.5%2066.2%2C35.5%2060%2C31%2053.8%2C35.5%2056%2C28.5%2050%2C24%2057.5%2C24%22%20fill%3D%22%23fde047%22%20stroke%3D%22%23854d0e%22%20stroke-width%3D%220.8%22/%3E%0A%20%20%3Cg%20transform%3D%22translate%2836%2C%2038%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M10%2034%20C12%2025%2022%2023%2032%2023%20L36%2012%20C38%208%2042%207%2045%209%20L48%2013%20L44%2016%20L40%2015%20L38%2025%20C41%2028%2042%2033%2041%2042%20L37%2042%20L36%2033%20L31%2033%20L30%2042%20L26%2042%20L27%2032%20L17%2032%20L15%2042%20L11%2042%20L12%2035%20L7%2040%20L4%2038%20Z%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%23cbd5e1%22%20stroke-width%3D%220.8%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M32%2022%20C31%2016%2033%2011%2036%209%22%20fill%3D%22none%22%20stroke%3D%22%23f8fafc%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20stroke%3D%22%23fde047%22%20stroke-width%3D%222%22%20fill%3D%22%23facc15%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M27%2084%20Q20%2062%2028%2040%22%20fill%3D%22none%22%20stroke%3D%22%23eab308%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2224%22%20cy%3D%2246%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-25%2024%2046%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2222%22%20cy%3D%2254%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-20%2022%2054%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2222%22%20cy%3D%2262%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-15%2022%2062%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2223%22%20cy%3D%2270%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-10%2023%2070%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2225%22%20cy%3D%2278%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate%28-5%2025%2078%29%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20d%3D%22M93%2084%20Q100%2062%2092%2040%22%20fill%3D%22none%22%20stroke%3D%22%2316a34a%22%20stroke-width%3D%222.2%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2294%22%20cy%3D%2246%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.2%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2296%22%20cy%3D%2255%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.2%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2296%22%20cy%3D%2264%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.2%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2295%22%20cy%3D%2273%22%20r%3D%223.6%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cpath%20d%3D%22M26%2088%20Q43%2083%2060%2088%20T94%2088%20L88%2097%20Q60%20112%2032%2097%20Z%22%20fill%3D%22%230ea5e9%22%20opacity%3D%220.85%22/%3E%0A%20%20%3Cpath%20d%3D%22M30%2092%20Q45%2088%2060%2092%20T90%2092%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3Crect%20x%3D%2224%22%20y%3D%22102%22%20width%3D%2272%22%20height%3D%2215%22%20rx%3D%224%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231e3a8a%22%20stroke-width%3D%221.5%22/%3E%0A%20%20%3Ctext%20x%3D%2260%22%20y%3D%22112.5%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-weight%3D%22bold%22%20font-size%3D%228.5%22%20fill%3D%22%230f172a%22%20letter-spacing%3D%220.6%22%3EJENEPONTO%3C/text%3E%0A%3C/svg%3E';">
                     </div>
-                    <div>
-                        <span id="portalSchoolName" class="font-heading font-bold text-sm sm:text-base tracking-tight block">SMP Negeri Satap 5 Rumbia</span>
-                        <span class="text-xs text-blue-200/80 block">Aplikasi Ujian Berbasis Komputer (CBT)</span>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2.5">
-                    <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-blue-100">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Sistem Siap
-                    </span>
+                <div class="min-w-0">
+                    <span id="portalSchoolName" class="font-heading font-bold text-base sm:text-lg tracking-tight block leading-tight">SMP Negeri Satap 5 Rumbia</span>
+                    <span class="text-xs text-teal-800/70 block mt-0.5">Aplikasi Ujian Berbasis Komputer</span>
                 </div>
             </div>
-        </header>
 
-        <div class="flex-1 flex items-center justify-center p-4 sm:p-6">
-            <div class="w-full max-w-md bg-white rounded-2xl shadow-lg shadow-slate-200/70 border border-slate-200 overflow-hidden">
-                <div class="bg-gradient-to-br from-blue-800 to-blue-950 px-6 py-6 text-white relative overflow-hidden">
-                    <div class="relative z-10">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/30 border border-blue-300/20 text-[11px] font-semibold uppercase tracking-wider text-blue-100 mb-2.5">
-                            Portal Peserta Ujian
-                        </span>
-                        <h1 id="examTitleDisplay" class="font-heading text-xl sm:text-2xl font-extrabold leading-snug">
-                            CBT SMP Negeri Satap 5 Rumbia
-                        </h1>
-                        <p id="examSubjectDisplay" class="hidden text-sm text-blue-200 mt-1">
-                            Mata Pelajaran: Multi Mata Pelajaran
-                        </p>
-                        <div id="startSubjectChips" class="hidden"></div>
-                    </div>
+            <div class="relative z-10">
+                <h1 id="examTitleDisplay" class="login-title font-heading font-extrabold">
+                    CBT SMP Negeri Satap 5 Rumbia
+                </h1>
+                <p id="examSubjectDisplay" class="hidden text-sm text-teal-800 mt-3">
+                    Mata Pelajaran: Multi Mata Pelajaran
+                </p>
+                <div id="startSubjectChips" class="hidden"></div>
+            </div>
+
+            <div class="relative z-10 hidden lg:block">
+                <ol class="login-steps text-sm text-slate-700">
+                    <li><span class="login-step-no">1</span><span>Masukkan NISN dan token dari guru atau pengawas</span></li>
+                    <li><span class="login-step-no">2</span><span>Periksa kesesuaian data diri Anda</span></li>
+                    <li><span class="login-step-no">3</span><span>Mulai mengerjakan ujian</span></li>
+                </ol>
+                <span class="mt-7 inline-flex items-center gap-2 text-xs font-medium text-teal-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 login-live"></span> Sistem siap digunakan
+                </span>
+            </div>
+        </aside>
+
+        <!-- Panel formulir -->
+        <div class="flex-1 flex flex-col min-w-0 bg-white lg:bg-transparent">
+        <div class="flex-1 flex items-center justify-center p-5 sm:p-8">
+            <div class="w-full max-w-[26rem]">
+                <div class="mb-1">
+                    <h2 class="font-heading text-2xl font-bold text-slate-900 tracking-tight">Masuk ke ujian</h2>
+                    <p class="text-sm text-slate-500 mt-1.5">Isi NISN dan token mata pelajaran untuk memulai.</p>
                 </div>
 
                 <div class="hidden">
@@ -591,7 +778,7 @@
                     </div>
                 </div>
 
-                <div class="p-6 sm:p-7">
+                <div class="pt-6">
                     <!-- TAHAP 1: Input NISN & Token Ujian -->
                     <form id="stepVerifyForm" onsubmit="verifyStudentToken(event)" class="space-y-4">
                         <div>
@@ -686,23 +873,13 @@
                             </div>
                         </div>
 
-                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 leading-relaxed">
-                            <p class="font-bold mb-1">Aturan Ujian</p>
-                            <ul class="list-disc pl-4 space-y-0.5">
-                                <li>Ujian berjalan dalam mode layar penuh dan hanya boleh dibuka di satu tab / satu perangkat.</li>
-                                <li>Dilarang berpindah tab, membuka aplikasi lain, atau keluar dari layar penuh.</li>
-                                <li>Salin, tempel, dan klik kanan dinonaktifkan selama ujian.</li>
-                                <li>Untuk keluar dari layar penuh, tombol Esc harus ditahan (bukan sekali tekan).</li>
-                                <li>Jika keluar dari layar penuh, ujian terkunci dan hanya bisa dilanjutkan setelah pengawas memasukkan password.</li>
-                                <li>Setiap pelanggaran dicatat. Lebih dari 3 kali, jawaban dikumpulkan otomatis.</li>
-                            </ul>
-                        </div>
+                        <p class="text-xs text-slate-500 leading-relaxed">Setelah menekan tombol di bawah, aturan pengerjaan ujian akan ditampilkan. Ujian baru dimulai setelah Anda menyetujuinya.</p>
                         <div class="pt-1 flex items-center gap-2.5">
                             <button type="button" onclick="backToStepVerify()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm transition shrink-0">
                                 Ganti NISN
                             </button>
-                            <button type="button" onclick="launchVerifiedExam()" class="flex-1 py-3 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-700/20 transition flex items-center justify-center gap-2">
-                                <span>Mulai Kerjakan Ujian</span>
+                            <button type="button" onclick="openExamRulesModal()" class="flex-1 py-3 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-700/20 transition flex items-center justify-center gap-2">
+                                <span>Data sudah benar, lanjut</span>
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
                                 </svg>
@@ -715,6 +892,7 @@
             <footer class="app-copyright" role="contentinfo">
             © 2026 <strong>appank159</strong><span class="dot">•</span>Hak Cipta Dilindungi
         </footer>
+        </div>
     </section>
 
     <!-- ==================== 2. RUANG UJIAN STANDAR ANBK ==================== -->
@@ -929,6 +1107,14 @@
                 </div>
 
                 <div class="p-6 sm:p-8 text-center">
+                    <div class="done-note mb-7">
+                        <div class="done-ico" aria-hidden="true">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <h3 class="font-heading text-lg font-bold text-slate-900 mt-4">Jawaban Anda sudah terkirim</h3>
+                        <p class="text-sm text-slate-500 mt-1.5 leading-relaxed">Terima kasih sudah mengerjakan ujian. Hasilnya akan diinformasikan oleh guru mapel.</p>
+                    </div>
+                    <div class="hidden" aria-hidden="true">
                     <div class="py-6 px-4 rounded-2xl bg-slate-50 border border-slate-200 mb-6">
                         <span class="block text-xs font-bold uppercase tracking-wider text-slate-500">Nilai Akhir Anda</span>
                         <span id="resultScore" class="font-heading block text-6xl font-extrabold text-blue-700 mt-2">0</span>
@@ -948,6 +1134,7 @@
                             <span class="block text-xs font-semibold text-slate-600">Kosong</span>
                             <span id="resultEmpty" class="font-heading text-2xl font-extrabold text-slate-700 mt-0.5 block">0</span>
                         </div>
+                    </div>
                     </div>
 
                     <button type="button" onclick="resetExam()" class="w-full py-3 px-5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm shadow-md shadow-blue-700/20 transition flex items-center justify-center gap-2">
@@ -7837,6 +8024,33 @@ window.Monitor = (function () {
         }
         StaffSession.setTab(tab);
     };
+})();
+</script>
+<script>
+/* Aturan pengerjaan: tampil setelah siswa memastikan datanya benar, sebelum layar penuh & ujian dimulai */
+(function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var modal = $("examRulesModal"), chk = $("examRulesAgree"), go = $("examRulesGo"), back = $("examRulesBack");
+    if (!modal || !chk || !go || !back) return;
+
+    function close() { modal.classList.add("hidden"); modal.classList.remove("flex"); }
+    window.openExamRulesModal = function () {
+        chk.checked = false; go.disabled = true;
+        var b = modal.querySelector(".rules-body"); if (b) b.scrollTop = 0;
+        modal.classList.remove("hidden"); modal.classList.add("flex");
+        setTimeout(function () { try { chk.focus(); } catch (e) {} }, 60);
+    };
+    chk.addEventListener("change", function () { go.disabled = !chk.checked; });
+    back.addEventListener("click", close);
+    go.addEventListener("click", function () {
+        if (!chk.checked) return;
+        close();
+        launchVerifiedExam(); /* dipanggil langsung dari klik agar layar penuh diizinkan browser */
+    });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !modal.classList.contains("hidden")) close();
+    });
 })();
 </script>
 </body>
