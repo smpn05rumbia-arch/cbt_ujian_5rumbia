@@ -1600,6 +1600,10 @@ Minimum version required to store current data is: `+i+`.
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-5.13a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                     <span>Proktor Ruang</span>
                 </button>
+                <button type="button" id="adminTabBtn-docs" onclick="switchAdminTab('docs')" class="nav-item">
+                    <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span>Administrasi Ujian</span>
+                </button>
                 <button type="button" id="adminTabBtn-cards" onclick="switchAdminTab('cards')" class="nav-item">
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"></path></svg>
                     <span>Kartu Peserta</span>
@@ -1919,6 +1923,8 @@ Minimum version required to store current data is: `+i+`.
             <!-- TAB: HASIL UJIAN (SEMUA MAPEL) -->
             <div id="adminPanel-proctors" class="hidden"></div>
 
+            <div id="adminPanel-docs" class="hidden"></div>
+
             <div id="adminPanel-cards" class="hidden"></div>
 
             <div id="adminPanel-questions" class="hidden"></div>
@@ -2021,7 +2027,8 @@ Minimum version required to store current data is: `+i+`.
             QUESTIONS: "cbt_anbk_questions_v5",
             RESULTS: "cbt_anbk_results_v1",
             SESSION: "cbt_anbk_active_session_v1",
-            PROCTORS: "cbt_anbk_proctors_v1"
+            PROCTORS: "cbt_anbk_proctors_v1",
+            ADMDOCS: "cbt_anbk_admdocs_v1"
         };
 
         /* ===== SUPABASE START ===== */
@@ -2033,7 +2040,7 @@ Minimum version required to store current data is: `+i+`.
             [STORAGE_KEYS.QUESTIONS]: { t: "questions", pk: "id", ord: true, row: o => ({ id: o.id, teacher_id: o.teacherId, subject: o.subject, rombel: o.rombel, type: o.type, data: o }) },
             [STORAGE_KEYS.RESULTS]: { t: "results", pk: "id", ord: false, row: o => ({ id: o.id, nisn: o.nisn, subject: o.subject, score: o.score, data: o }) }
         };
-        const SB_SETTINGS = [STORAGE_KEYS.ADMIN_PIN, STORAGE_KEYS.EXAM_CONFIG, STORAGE_KEYS.ROMBELS, STORAGE_KEYS.PROCTORS];
+        const SB_SETTINGS = [STORAGE_KEYS.ADMIN_PIN, STORAGE_KEYS.EXAM_CONFIG, STORAGE_KEYS.ROMBELS, STORAGE_KEYS.PROCTORS, STORAGE_KEYS.ADMDOCS];
         const sbSeen = {};
         const sbTimers = {};
         let sbQueue = Promise.resolve();
@@ -5348,7 +5355,8 @@ Minimum version required to store current data is: `+i+`.
            7. PORTAL ADMIN (KELOLA AKUN GURU PER MAPEL, DATA SISWA & PENGATURAN)
            ========================================================================= */
         function switchAdminTab(tabName) {
-            const tabs = ["teachers", "students", "rombels", "proctors", "cards", "questions", "results", "settings"];
+            const tabs = ["teachers", "students", "rombels", "proctors", "docs", "cards", "questions", "results", "settings"];
+            if (tabName === "docs" && window.renderAdminDocs) window.renderAdminDocs();
             if (tabName === "proctors" && window.renderAdminProctors) window.renderAdminProctors();
             if (tabName === "cards") renderCardsPanel();
             if (tabName === "questions") renderAdminQuestions();
@@ -9280,7 +9288,7 @@ window.Monitor = (function () {
     window.switchAdminTab = function (tab) {
         var mb = $("adminTabBtn-monitor"), mp = $("adminPanel-monitor");
         if (tab === "monitor") {
-            ["teachers", "students", "rombels", "proctors", "cards", "questions", "results", "settings"].forEach(function (t) {
+            ["teachers", "students", "rombels", "proctors", "docs", "cards", "questions", "results", "settings"].forEach(function (t) {
                 var b = $("adminTabBtn-" + t), p = $("adminPanel-" + t);
                 if (b) b.className = "nav-item";
                 if (p) p.classList.add("hidden");
@@ -9548,6 +9556,336 @@ window.Monitor = (function () {
         current: function () { return current; },
         count: function () { return proctors.length; }
     };
+})();
+
+</script>
+<script>
+/* =========================================================================
+   ADMINISTRASI UJIAN (admin): kop surat & logo, SK/susunan panitia, ruang & jadwal,
+   SOP ujian, daftar hadir, berita acara. Semua tersimpan & tersinkron (app_settings).
+   ========================================================================= */
+(function () {
+    "use strict";
+    var KEY = STORAGE_KEYS.ADMDOCS;
+    var $ = function (id) { return document.getElementById(id); };
+    var e = function (x) { return escapeHtml(String(x === undefined || x === null ? "" : x)); };
+    var D = null, sub = "kop", timer = null;
+
+    var SOP_DEF = {
+        peserta: "Peserta hadir 15 menit sebelum ujian dimulai dan duduk sesuai ruang & nomor yang ditentukan.\nPeserta membawa kartu peserta dan perangkat yang sudah diisi daya penuh.\nPeserta login dengan NISN dan token yang diberikan proktor/pengawas; token tidak boleh dibagikan.\nSelama ujian layar harus tetap penuh; dilarang membuka tab/aplikasi lain, menekan tombol Esc, atau berpindah layar.\nPelanggaran lebih dari 3 kali menyebabkan ujian otomatis dikumpulkan.\nJika layar terkunci karena tidak sengaja, peserta mengangkat tangan dan menunggu proktor memasukkan PIN buka-kunci.\nDilarang bekerja sama, menyontek, atau memotret/menyalin soal.\nPeserta menekan tombol Kumpulkan setelah selesai dan menunggu izin pengawas sebelum meninggalkan ruang.",
+        pengawas: "Pengawas/proktor tiba 30 menit sebelum ujian, memeriksa perangkat dan kehadiran peserta.\nPengawas membagikan token ujian pada saat ujian dimulai, bukan sebelumnya.\nPengawas memantau layar Monitor Pengerjaan dan mencatat peserta yang bermasalah.\nPIN buka-kunci hanya dimasukkan oleh proktor setelah memastikan penyebab layar terkunci; PIN tidak diberitahukan kepada peserta.\nPengawas mengisi daftar hadir dan berita acara pelaksanaan ujian.\nPengawas tidak membantu menjawab soal atau meninggalkan ruang tanpa digantikan.",
+        teknis: "Cek koneksi internet dan perangkat sebelum ujian; sediakan perangkat cadangan.\nJika koneksi putus, peserta login ulang di perangkat yang sama; jawaban sebelumnya tetap tersimpan.\nJika perangkat rusak, proktor memindahkan peserta ke perangkat cadangan dan mencatat di berita acara.\nPerpanjangan waktu hanya atas persetujuan ketua panitia dan dicatat di berita acara.\nSetelah ujian, proktor memastikan seluruh peserta berstatus Selesai di Monitor Pengerjaan sebelum ruang ditutup."
+    };
+    var PANITIA_DEF = [
+        ["Penanggung Jawab", "Menjamin kelancaran dan keamanan pelaksanaan ujian"],
+        ["Ketua", "Mengoordinasikan seluruh kegiatan ujian"],
+        ["Sekretaris", "Administrasi, surat-menyurat, berita acara"],
+        ["Bendahara", "Pengelolaan anggaran ujian"],
+        ["Seksi Soal & Penilaian", "Penyusunan bank soal, kunci, dan pengolahan nilai"],
+        ["Seksi Teknis / Proktor", "Server, jaringan, akun peserta, dan perangkat"],
+        ["Seksi Pengawas Ruang", "Jadwal dan pelaksanaan pengawasan ruang"],
+        ["Seksi Keamanan & Ketertiban", "Keamanan lingkungan ujian"],
+        ["Seksi Konsumsi & Perlengkapan", "Konsumsi dan perlengkapan ujian"]
+    ];
+
+    function defaults() {
+        return {
+            kop: { l1: "PEMERINTAH KABUPATEN", l2: "DINAS PENDIDIKAN DAN KEBUDAYAAN", l3: (examConfig.schoolName || "").toUpperCase(),
+                   alamat: "", kontak: "", npsn: "", logoL: "", logoR: "", kota: "", kepsek: "", nipKepsek: "" },
+            ujian: { nama: examConfig.title || "", tahun: "", semester: "Ganjil", mulai: "", selesai: "" },
+            sk: { nomor: "", tanggal: "", tentang: "Panitia Pelaksana Ujian", menimbang: "", mengingat: "", ketua: "", nipKetua: "" },
+            panitia: PANITIA_DEF.map(function (r) { return { jabatan: r[0], nama: "", tugas: r[1] }; }),
+            ruang: [], jadwal: [], sop: SOP_DEF, hadir: { rombel: "", ruang: "", mapel: "", tanggal: "", waktu: "", pengawas: "", nipPengawas: "" }
+        };
+    }
+    function load() {
+        var base = defaults(), saved = {};
+        try { saved = JSON.parse(safeStorageGet(KEY) || "{}") || {}; } catch (x) { saved = {}; }
+        Object.keys(base).forEach(function (k) {
+            if (Array.isArray(base[k])) base[k] = Array.isArray(saved[k]) ? saved[k] : base[k];
+            else if (typeof base[k] === "object") base[k] = Object.assign({}, base[k], saved[k] || {});
+        });
+        D = base;
+    }
+    function save() { clearTimeout(timer); timer = setTimeout(function () { safeStorageSet(KEY, JSON.stringify(D)); }, 400); }
+    function setPath(p, v) {
+        var a = p.split("."), o = D;
+        for (var i = 0; i < a.length - 1; i++) o = o[a[i]];
+        o[a[a.length - 1]] = v;
+    }
+    function tgl(d) {
+        if (!d) return "...............";
+        var x = new Date(d + "T00:00:00");
+        return isNaN(x) ? d : x.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    }
+    function hari(d) { var x = new Date(d + "T00:00:00"); return isNaN(x) ? "" : x.toLocaleDateString("id-ID", { weekday: "long" }); }
+    function names() {
+        var s = {};
+        teachers.forEach(function (t) { if (t.name) s[t.name] = 1; });
+        proctors.forEach(function (t) { if (t.name) s[t.name] = 1; });
+        return Object.keys(s);
+    }
+
+    /* ---------- komponen form ---------- */
+    var IN = "w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:bg-white focus:border-blue-600 outline-none";
+    var LB = "block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1";
+    function field(p, label, type, extra) {
+        var v = p.split(".").reduce(function (o, k) { return o ? o[k] : ""; }, D);
+        return '<div><label class="' + LB + '">' + label + '</label><input type="' + (type || "text") + '" data-p="' + p + '" value="' + e(v) + '" class="' + IN + '" ' + (extra || "") + "></div>";
+    }
+    function area(p, label, rows) {
+        var v = p.split(".").reduce(function (o, k) { return o ? o[k] : ""; }, D);
+        return '<div><label class="' + LB + '">' + label + '</label><textarea data-p="' + p + '" rows="' + (rows || 4) + '" class="' + IN + '">' + e(v) + "</textarea></div>";
+    }
+    var card = function (inner) { return '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">' + inner + "</div>"; };
+    var btn = function (label, act, cls) { return '<button type="button" data-act="' + act + '" class="px-4 py-2 rounded-xl text-xs font-semibold ' + (cls || "bg-slate-100 hover:bg-slate-200 text-slate-700") + '">' + label + "</button>"; };
+    var primary = "bg-blue-700 hover:bg-blue-800 text-white";
+
+    /* ---------- kop surat ---------- */
+    function kopHtml() {
+        var k = D.kop;
+        var img = function (s) { return s ? '<img src="' + s + '" style="height:78px;max-width:90px;object-fit:contain">' : '<div style="width:78px"></div>'; };
+        return '<table style="width:100%;border-collapse:collapse;border-bottom:3px double #000;padding-bottom:6px;margin-bottom:12px"><tr>' +
+            '<td style="width:95px;text-align:left;vertical-align:middle">' + img(k.logoL) + "</td>" +
+            '<td style="text-align:center;vertical-align:middle;line-height:1.3">' +
+            (k.l1 ? '<div style="font-size:13pt">' + e(k.l1) + "</div>" : "") + (k.l2 ? '<div style="font-size:13pt">' + e(k.l2) + "</div>" : "") +
+            '<div style="font-size:16pt;font-weight:bold">' + e(k.l3) + "</div>" +
+            (k.alamat ? '<div style="font-size:9.5pt">' + e(k.alamat) + "</div>" : "") +
+            (k.kontak || k.npsn ? '<div style="font-size:9.5pt">' + e([k.npsn ? "NPSN: " + k.npsn : "", k.kontak].filter(Boolean).join(" | ")) + "</div>" : "") +
+            '</td><td style="width:95px;text-align:right;vertical-align:middle">' + img(k.logoR) + "</td></tr></table>";
+    }
+    function ttd(jabatan, nama, nip, kotaTgl) {
+        return '<div style="float:right;width:260px;text-align:left;margin-top:24px;page-break-inside:avoid">' +
+            (kotaTgl !== false ? "<div>" + e(D.kop.kota || "...............") + ", " + tgl(D.sk.tanggal) + "</div>" : "") +
+            "<div>" + e(jabatan) + ",</div><div style=\"height:70px\"></div><div style=\"font-weight:bold;text-decoration:underline\">" + e(nama || "...............................") + "</div>" +
+            (nip !== undefined ? "<div>NIP. " + e(nip || "...............") + "</div>" : "") + "</div><div style=\"clear:both\"></div>";
+    }
+    function printDoc(title, body, landscape) {
+        var f = document.createElement("iframe");
+        f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+        document.body.appendChild(f);
+        var d = f.contentWindow.document;
+        d.open();
+        d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + e(title) + "</title><style>@page{size:A4 " + (landscape ? "landscape" : "portrait") + ";margin:15mm}" +
+            "body{font-family:'Times New Roman',serif;font-size:12pt;color:#000}table.t{width:100%;border-collapse:collapse}table.t th,table.t td{border:1px solid #000;padding:4px 6px;font-size:11pt;vertical-align:top}" +
+            "table.t th{background:#eee}h2{text-align:center;margin:6px 0 2px;font-size:14pt;text-transform:uppercase}ol li{margin-bottom:4px;text-align:justify}</style></head><body>" +
+            kopHtml() + body + "</body></html>");
+        d.close();
+        setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (x) { alert("Gagal membuka dialog cetak."); } setTimeout(function () { f.remove(); }, 60000); }, 400);
+    }
+
+    /* ---------- sub-menu ---------- */
+    var SUBS = [["kop", "Kop Surat & Identitas"], ["sk", "SK & Panitia"], ["jadwal", "Ruang & Jadwal"], ["sop", "SOP Ujian"], ["hadir", "Daftar Hadir"], ["ba", "Berita Acara"]];
+
+    function vKop() {
+        return card('<h3 class="font-heading font-bold text-slate-900">Kop Surat, Logo & Identitas</h3>' +
+            '<div class="grid sm:grid-cols-2 gap-4">' + field("kop.l1", "Baris 1 (mis. Pemerintah Kabupaten …)") + field("kop.l2", "Baris 2 (mis. Dinas Pendidikan …)") +
+            field("kop.l3", "Nama Sekolah (baris 3, tebal)") + field("kop.npsn", "NPSN") +
+            '<div class="sm:col-span-2">' + field("kop.alamat", "Alamat Sekolah") + "</div>" + field("kop.kontak", "Telepon / Email / Website") + field("kop.kota", "Kota / Tempat Penandatanganan") +
+            field("kop.kepsek", "Nama Kepala Sekolah") + field("kop.nipKepsek", "NIP Kepala Sekolah") + "</div>" +
+            '<div class="grid sm:grid-cols-2 gap-4"><div><label class="' + LB + '">Logo Kiri (Pemda / Dinas)</label>' + logoBox("logoL") + '</div><div><label class="' + LB + '">Logo Kanan (Sekolah, opsional)</label>' + logoBox("logoR") + "</div></div>" +
+            '<h3 class="font-heading font-bold text-slate-900 pt-2 border-t border-slate-100">Identitas Ujian</h3>' +
+            '<div class="grid sm:grid-cols-2 gap-4">' + field("ujian.nama", "Nama Ujian (mis. Penilaian Akhir Semester)") + field("ujian.tahun", "Tahun Pelajaran (mis. 2026/2027)") +
+            '<div><label class="' + LB + '">Semester</label><select data-p="ujian.semester" class="' + IN + '"><option' + (D.ujian.semester === "Ganjil" ? " selected" : "") + '>Ganjil</option><option' + (D.ujian.semester === "Genap" ? " selected" : "") + ">Genap</option></select></div><div></div>" +
+            field("ujian.mulai", "Tanggal Mulai", "date") + field("ujian.selesai", "Tanggal Selesai", "date") + "</div>" +
+            '<div><span class="' + LB + '">Pratinjau Kop</span><div id="admKopPrev" class="border border-slate-200 rounded-xl p-3 bg-white overflow-x-auto">' + kopHtml() + "</div></div>");
+    }
+    function logoBox(k) {
+        var s = D.kop[k];
+        return '<div class="flex items-center gap-3"><div class="w-20 h-20 rounded-xl border border-dashed border-slate-300 flex items-center justify-center overflow-hidden bg-slate-50">' +
+            (s ? '<img src="' + s + '" class="max-h-full max-w-full">' : '<span class="text-[10px] text-slate-400">Belum ada</span>') + "</div><div class=\"space-y-1.5\">" +
+            '<input type="file" accept="image/*" data-logo="' + k + '" class="text-xs block">' + (s ? btn("Hapus logo", "rmlogo:" + k, "bg-rose-50 text-rose-700 hover:bg-rose-100") : "") + "</div></div>";
+    }
+    function vSk() {
+        var rows = D.panitia.map(function (r, i) {
+            return '<tr><td class="p-1"><input data-p="panitia.' + i + '.jabatan" value="' + e(r.jabatan) + '" class="' + IN + '"></td>' +
+                '<td class="p-1"><input list="admNames" data-p="panitia.' + i + '.nama" value="' + e(r.nama) + '" class="' + IN + '" placeholder="Pilih / ketik nama"></td>' +
+                '<td class="p-1"><input data-p="panitia.' + i + '.tugas" value="' + e(r.tugas) + '" class="' + IN + '"></td>' +
+                '<td class="p-1">' + btn("✕", "delpan:" + i, "bg-rose-50 text-rose-700") + "</td></tr>";
+        }).join("");
+        return card('<h3 class="font-heading font-bold text-slate-900">SK Panitia & Susunan Panitia</h3>' +
+            '<div class="grid sm:grid-cols-2 gap-4">' + field("sk.nomor", "Nomor SK") + field("sk.tanggal", "Tanggal SK", "date") + '<div class="sm:col-span-2">' + field("sk.tentang", "Tentang") + "</div>" +
+            field("sk.ketua", "Penandatangan (Kepala Sekolah)") + field("sk.nipKetua", "NIP Penandatangan") + "</div>" +
+            area("sk.menimbang", "MENIMBANG (satu poin per baris; kosongkan untuk isi bawaan)", 3) + area("sk.mengingat", "MENGINGAT (satu poin per baris; kosongkan untuk isi bawaan)", 3) +
+            '<datalist id="admNames">' + names().map(function (n) { return '<option value="' + e(n) + '">'; }).join("") + "</datalist>" +
+            '<div class="overflow-x-auto"><table class="w-full"><thead class="text-[11px] uppercase text-slate-500 text-left"><tr><th class="p-1">Jabatan</th><th class="p-1">Nama</th><th class="p-1">Tugas</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+            '<div class="flex flex-wrap gap-2">' + btn("+ Tambah Anggota", "addpan") + btn("Cetak SK Panitia", "printsk", primary) + btn("Cetak Susunan Saja", "printpan") + "</div>");
+    }
+    function vJadwal() {
+        var rooms = D.ruang.map(function (r, i) {
+            return '<tr><td class="p-1"><input data-p="ruang.' + i + '.nama" value="' + e(r.nama) + '" class="' + IN + '" placeholder="Ruang 1"></td>' +
+                '<td class="p-1"><input type="number" data-p="ruang.' + i + '.kapasitas" value="' + e(r.kapasitas) + '" class="' + IN + '"></td>' +
+                '<td class="p-1"><input data-p="ruang.' + i + '.rombel" value="' + e(r.rombel) + '" class="' + IN + '" placeholder="VII-A, VII-B"></td>' +
+                '<td class="p-1">' + btn("✕", "delrg:" + i, "bg-rose-50 text-rose-700") + "</td></tr>";
+        }).join("");
+        var subj = Array.from(new Set(teachers.map(function (t) { return normalizeSubjectName(t.subject); })));
+        var jad = D.jadwal.map(function (r, i) {
+            return '<tr><td class="p-1"><input type="date" data-p="jadwal.' + i + '.tanggal" value="' + e(r.tanggal) + '" class="' + IN + '"></td>' +
+                '<td class="p-1"><input data-p="jadwal.' + i + '.waktu" value="' + e(r.waktu) + '" class="' + IN + '" placeholder="07.30-09.00"></td>' +
+                '<td class="p-1"><input list="admSubj" data-p="jadwal.' + i + '.mapel" value="' + e(r.mapel) + '" class="' + IN + '"></td>' +
+                '<td class="p-1"><input data-p="jadwal.' + i + '.kelas" value="' + e(r.kelas) + '" class="' + IN + '" placeholder="VII"></td>' +
+                '<td class="p-1"><input list="admRooms" data-p="jadwal.' + i + '.ruang" value="' + e(r.ruang) + '" class="' + IN + '"></td>' +
+                '<td class="p-1"><input list="admNames" data-p="jadwal.' + i + '.pengawas" value="' + e(r.pengawas) + '" class="' + IN + '"></td>' +
+                '<td class="p-1">' + btn("✕", "deljd:" + i, "bg-rose-50 text-rose-700") + "</td></tr>";
+        }).join("");
+        return card('<h3 class="font-heading font-bold text-slate-900">Ruang Ujian</h3>' +
+            '<datalist id="admNames">' + names().map(function (n) { return '<option value="' + e(n) + '">'; }).join("") + "</datalist>" +
+            '<datalist id="admSubj">' + subj.map(function (n) { return '<option value="' + e(n) + '">'; }).join("") + "</datalist>" +
+            '<datalist id="admRooms">' + D.ruang.map(function (r) { return '<option value="' + e(r.nama) + '">'; }).join("") + "</datalist>" +
+            '<div class="overflow-x-auto"><table class="w-full"><thead class="text-[11px] uppercase text-slate-500 text-left"><tr><th class="p-1">Nama Ruang</th><th class="p-1">Kapasitas</th><th class="p-1">Rombel</th><th></th></tr></thead><tbody>' + rooms + "</tbody></table></div>" +
+            btn("+ Tambah Ruang", "addrg") +
+            '<h3 class="font-heading font-bold text-slate-900 pt-3 border-t border-slate-100">Jadwal Ujian & Pengawas Ruang</h3>' +
+            '<div class="overflow-x-auto"><table class="w-full min-w-[760px]"><thead class="text-[11px] uppercase text-slate-500 text-left"><tr><th class="p-1">Tanggal</th><th class="p-1">Waktu</th><th class="p-1">Mapel</th><th class="p-1">Kelas</th><th class="p-1">Ruang</th><th class="p-1">Pengawas</th><th></th></tr></thead><tbody>' + jad + "</tbody></table></div>" +
+            '<div class="flex flex-wrap gap-2">' + btn("+ Tambah Jadwal", "addjd") + btn("Cetak Jadwal Ujian", "printjd", primary) + btn("Cetak Jadwal Pengawas", "printpw") + "</div>");
+    }
+    function vSop() {
+        return card('<h3 class="font-heading font-bold text-slate-900">SOP Ujian</h3><p class="text-xs text-slate-500">Satu poin per baris. Isi bawaan bisa diubah sesuai kebijakan sekolah.</p>' +
+            area("sop.peserta", "SOP Peserta", 8) + area("sop.pengawas", "SOP Pengawas / Proktor", 6) + area("sop.teknis", "SOP Teknis & Gangguan", 5) +
+            '<div class="flex flex-wrap gap-2">' + btn("Pulihkan Isi Bawaan", "sopdef") + btn("Cetak SOP Ujian", "printsop", primary) + "</div>");
+    }
+    function vHadir() {
+        var h = D.hadir;
+        var rombels = getKnownRombels();
+        return card('<h3 class="font-heading font-bold text-slate-900">Daftar Hadir Siswa</h3><p class="text-xs text-slate-500">Daftar siswa diambil dari Data Siswa. Cetak per rombel untuk ditandatangani peserta.</p>' +
+            '<div class="grid sm:grid-cols-2 gap-4"><div><label class="' + LB + '">Rombel</label><select data-p="hadir.rombel" class="' + IN + '"><option value="">— pilih rombel —</option>' +
+            rombels.map(function (r) { return '<option' + (h.rombel === r ? " selected" : "") + ">" + e(r) + "</option>"; }).join("") + "</select></div>" +
+            field("hadir.ruang", "Ruang") + field("hadir.mapel", "Mata Pelajaran") + field("hadir.tanggal", "Tanggal", "date") + field("hadir.waktu", "Waktu (mis. 07.30-09.00)") +
+            '<div><label class="' + LB + '">Pengawas</label><input list="admNames" data-p="hadir.pengawas" value="' + e(h.pengawas) + '" class="' + IN + '"><datalist id="admNames">' + names().map(function (n) { return '<option value="' + e(n) + '">'; }).join("") + "</datalist></div>" +
+            field("hadir.nipPengawas", "NIP Pengawas") + "</div>" + btn("Cetak Daftar Hadir", "printhadir", primary));
+    }
+    function vBa() {
+        return card('<h3 class="font-heading font-bold text-slate-900">Berita Acara Pelaksanaan Ujian</h3><p class="text-xs text-slate-500">Memakai data ruang, mapel, tanggal, dan pengawas dari tab Daftar Hadir. Jumlah peserta otomatis dari rombel terpilih; kolom hadir/tidak hadir dan catatan diisi tangan saat cetak.</p>' +
+            btn("Cetak Berita Acara", "printba", primary));
+    }
+
+    /* ---------- cetak ---------- */
+    function ujianLine() {
+        var u = D.ujian;
+        return e((u.nama || "Ujian").toUpperCase()) + (u.semester ? " SEMESTER " + e(u.semester.toUpperCase()) : "") + (u.tahun ? "<br>TAHUN PELAJARAN " + e(u.tahun) : "");
+    }
+    function lines(t) { return String(t || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
+    function olist(t) { return "<ol>" + lines(t).map(function (x) { return "<li>" + e(x) + "</li>"; }).join("") + "</ol>"; }
+    function panTable() {
+        return '<table class="t"><tr><th style="width:30px">No</th><th>Jabatan</th><th>Nama</th><th>Tugas</th></tr>' +
+            D.panitia.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + e(r.jabatan) + "</td><td>" + e(r.nama) + "</td><td>" + e(r.tugas) + "</td></tr>"; }).join("") + "</table>";
+    }
+    function studentsOf(r) {
+        return registeredStudents.filter(function (s) { return normalizeRombelValue(s.className) === normalizeRombelValue(r); })
+            .sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+    }
+    var act = {
+        printsk: function () {
+            var s = D.sk, mt = lines(s.menimbang), mg = lines(s.mengingat);
+            if (!mt.length) mt = ["bahwa untuk kelancaran pelaksanaan " + (D.ujian.nama || "ujian") + " perlu dibentuk panitia pelaksana;", "bahwa nama-nama yang tercantum dalam keputusan ini dipandang mampu dan memenuhi syarat untuk melaksanakan tugas tersebut."];
+            if (!mg.length) mg = ["Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional;", "Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan."];
+            var lst = function (a, p) { return '<table style="width:100%"><tr><td style="width:110px;vertical-align:top;font-weight:bold">' + p + '</td><td style="width:14px;vertical-align:top">:</td><td><ol style="margin:0;padding-left:20px">' + a.map(function (x) { return "<li>" + e(x) + "</li>"; }).join("") + "</ol></td></tr></table>"; };
+            printDoc("SK Panitia", '<div style="text-align:center"><div style="font-weight:bold">KEPUTUSAN KEPALA ' + e((D.kop.l3 || "SEKOLAH")) + '</div><div>Nomor: ' + e(s.nomor || "..............") + '</div><div style="font-weight:bold;margin-top:6px">TENTANG<br>' + e((s.tentang || "").toUpperCase()) + "<br>" + ujianLine() + '</div><div style="margin-top:6px;font-weight:bold">KEPALA ' + e(D.kop.l3) + "</div></div><br>" +
+                lst(mt, "Menimbang") + "<br>" + lst(mg, "Mengingat") +
+                '<p style="text-align:center;font-weight:bold;margin:10px 0 4px">MEMUTUSKAN</p><p><b>Menetapkan:</b></p>' +
+                "<p><b>KESATU</b> : Menunjuk dan mengangkat nama-nama pada lampiran keputusan ini sebagai " + e(s.tentang) + " " + e(D.ujian.nama) + (D.ujian.tahun ? " Tahun Pelajaran " + e(D.ujian.tahun) : "") + ".</p>" +
+                "<p><b>KEDUA</b> : Panitia bertugas melaksanakan kegiatan ujian sesuai tugas masing-masing dan melaporkan hasilnya kepada Kepala Sekolah.</p>" +
+                "<p><b>KETIGA</b> : Segala biaya yang timbul akibat keputusan ini dibebankan pada anggaran yang sah.</p>" +
+                "<p><b>KEEMPAT</b> : Keputusan ini berlaku sejak tanggal ditetapkan.</p>" +
+                ttd("Kepala Sekolah", s.ketua || D.kop.kepsek, s.nipKetua || D.kop.nipKepsek) +
+                '<div style="page-break-before:always"></div><div style="font-size:11pt">Lampiran Keputusan Kepala ' + e(D.kop.l3) + "<br>Nomor : " + e(s.nomor || "..............") + "<br>Tanggal : " + tgl(s.tanggal) + "</div><h2>SUSUNAN PANITIA</h2>" + panTable() +
+                ttd("Kepala Sekolah", s.ketua || D.kop.kepsek, s.nipKetua || D.kop.nipKepsek));
+        },
+        printpan: function () { printDoc("Susunan Panitia", "<h2>SUSUNAN PANITIA<br>" + ujianLine() + "</h2><br>" + panTable() + ttd("Kepala Sekolah", D.sk.ketua || D.kop.kepsek, D.sk.nipKetua || D.kop.nipKepsek)); },
+        printjd: function () {
+            var rows = D.jadwal.slice().sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.waktu).localeCompare(String(b.waktu)); });
+            printDoc("Jadwal Ujian", "<h2>JADWAL " + ujianLine() + '</h2><br><table class="t"><tr><th>No</th><th>Hari / Tanggal</th><th>Waktu</th><th>Mata Pelajaran</th><th>Kelas</th><th>Ruang</th></tr>' +
+                rows.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + e(r.tanggal ? hari(r.tanggal) + ", " + tgl(r.tanggal) : "") + "</td><td>" + e(r.waktu) + "</td><td>" + e(r.mapel) + "</td><td>" + e(r.kelas) + "</td><td>" + e(r.ruang) + "</td></tr>"; }).join("") + "</table>" +
+                ttd("Ketua Panitia", (D.panitia[1] || {}).nama, ""), true);
+        },
+        printpw: function () {
+            var rows = D.jadwal.slice().sort(function (a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.ruang).localeCompare(String(b.ruang)); });
+            printDoc("Jadwal Pengawas", "<h2>JADWAL PENGAWAS RUANG<br>" + ujianLine() + '</h2><br><table class="t"><tr><th>No</th><th>Hari / Tanggal</th><th>Waktu</th><th>Ruang</th><th>Mata Pelajaran</th><th>Pengawas</th><th>Paraf</th></tr>' +
+                rows.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + e(r.tanggal ? hari(r.tanggal) + ", " + tgl(r.tanggal) : "") + "</td><td>" + e(r.waktu) + "</td><td>" + e(r.ruang) + "</td><td>" + e(r.mapel) + "</td><td>" + e(r.pengawas) + '</td><td style="width:70px"></td></tr>'; }).join("") + "</table>" +
+                ttd("Ketua Panitia", (D.panitia[1] || {}).nama, ""), true);
+        },
+        printsop: function () {
+            printDoc("SOP Ujian", "<h2>STANDAR OPERASIONAL PROSEDUR (SOP)<br>" + ujianLine() + "</h2><h3>A. Peserta</h3>" + olist(D.sop.peserta) + "<h3>B. Pengawas / Proktor</h3>" + olist(D.sop.pengawas) + "<h3>C. Teknis & Gangguan</h3>" + olist(D.sop.teknis) +
+                ttd("Kepala Sekolah", D.kop.kepsek, D.kop.nipKepsek));
+        },
+        printhadir: function () {
+            var h = D.hadir;
+            if (!h.rombel) { alert("Pilih rombel terlebih dahulu."); return; }
+            var st = studentsOf(h.rombel), half = Math.ceil(st.length / 2) || 1, rows = "";
+            for (var i = 0; i < half; i++) {
+                var a = st[i], b = st[i + half];
+                var cell = function (s, n) { return s ? "<td>" + n + "</td><td>" + e(s.nisn) + "</td><td>" + e(s.name) + '</td><td style="width:70px"></td>' : "<td></td><td></td><td></td><td></td>"; };
+                rows += "<tr>" + cell(a, i + 1) + cell(b, i + 1 + half) + "</tr>";
+            }
+            printDoc("Daftar Hadir", "<h2>DAFTAR HADIR PESERTA<br>" + ujianLine() + '</h2><table style="font-size:11pt;margin:8px 0"><tr><td>Rombel</td><td>: ' + e(h.rombel) + "</td><td style=\"padding-left:30px\">Mata Pelajaran</td><td>: " + e(h.mapel) + "</td></tr><tr><td>Ruang</td><td>: " + e(h.ruang) +
+                "</td><td style=\"padding-left:30px\">Hari/Tanggal</td><td>: " + e(h.tanggal ? hari(h.tanggal) + ", " + tgl(h.tanggal) : "") + " " + e(h.waktu) + '</td></tr></table><table class="t"><tr><th>No</th><th>NISN</th><th>Nama</th><th>TTD</th><th>No</th><th>NISN</th><th>Nama</th><th>TTD</th></tr>' + rows + "</table>" +
+                '<p style="font-size:11pt">Jumlah peserta: ' + st.length + " &nbsp; Hadir: ........ &nbsp; Tidak hadir: ........</p>" + ttd("Pengawas Ruang", h.pengawas, h.nipPengawas, false), true);
+        },
+        printba: function () {
+            var h = D.hadir, n = h.rombel ? studentsOf(h.rombel).length : "........";
+            printDoc("Berita Acara", "<h2>BERITA ACARA PELAKSANAAN<br>" + ujianLine() + "</h2><br><p>Pada hari ini <b>" + e(h.tanggal ? hari(h.tanggal) : "...............") + "</b> tanggal <b>" + e(tgl(h.tanggal)) + "</b>, pukul " + e(h.waktu || "...............") +
+                ", bertempat di " + e(D.kop.l3) + " ruang <b>" + e(h.ruang || "...............") + "</b>, telah dilaksanakan ujian mata pelajaran <b>" + e(h.mapel || "...............") + "</b> untuk rombel <b>" + e(h.rombel || "...............") + "</b>.</p>" +
+                "<table style=\"width:100%\"><tr><td style=\"width:260px\">Jumlah peserta terdaftar</td><td>: " + n + " orang</td></tr><tr><td>Jumlah peserta hadir</td><td>: ........ orang</td></tr><tr><td>Peserta tidak hadir</td><td>: ........ orang (nama/alasan: ....................................................)</td></tr>" +
+                "<tr><td>Peserta terkena pelanggaran / auto-kumpul</td><td>: ........ orang</td></tr></table><p>Catatan selama pelaksanaan ujian (gangguan teknis, pelanggaran, dll):</p>" +
+                "<div style=\"border-bottom:1px dotted #000;height:26px\"></div>".repeat(5) + "<p>Demikian berita acara ini dibuat dengan sebenarnya.</p>" +
+                '<table style="width:100%;margin-top:20px"><tr><td style="width:50%;vertical-align:top">Proktor,<div style="height:70px"></div>(...............................)</td><td style="vertical-align:top">' + e(D.kop.kota || "...............") + ", " + e(tgl(h.tanggal)) + "<br>Pengawas Ruang,<div style=\"height:70px\"></div><b><u>" + e(h.pengawas || "...............................") + "</u></b><br>NIP. " + e(h.nipPengawas || "...............") + "</td></tr></table>");
+        },
+        addpan: function () { D.panitia.push({ jabatan: "", nama: "", tugas: "" }); },
+        addrg: function () { D.ruang.push({ nama: "Ruang " + (D.ruang.length + 1), kapasitas: "", rombel: "" }); },
+        addjd: function () { D.jadwal.push({ tanggal: "", waktu: "", mapel: "", kelas: "", ruang: "", pengawas: "" }); },
+        sopdef: function () { if (confirm("Pulihkan isi SOP ke bawaan?")) D.sop = Object.assign({}, SOP_DEF); }
+    };
+
+    function render() {
+        var box = $("adminPanel-docs");
+        if (!box) return;
+        if (!D) load();
+        var body = { kop: vKop, sk: vSk, jadwal: vJadwal, sop: vSop, hadir: vHadir, ba: vBa }[sub]();
+        box.innerHTML = '<div class="max-w-5xl mx-auto space-y-4"><div class="flex flex-wrap gap-2">' + SUBS.map(function (s) {
+            return '<button type="button" data-sub="' + s[0] + '" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ' + (sub === s[0] ? "bg-blue-700 border-blue-700 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50") + '">' + s[1] + "</button>";
+        }).join("") + "</div>" + body + "</div>";
+    }
+    window.renderAdminDocs = function () { load(); render(); };
+
+    function resizeLogo(file, cb) {
+        var fr = new FileReader();
+        fr.onload = function () {
+            var im = new Image();
+            im.onload = function () {
+                var sc = Math.min(1, 300 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+                c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+                c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+                cb(c.toDataURL("image/png"));
+            };
+            im.onerror = function () { alert("File gambar tidak dapat dibaca."); };
+            im.src = fr.result;
+        };
+        fr.readAsDataURL(file);
+    }
+
+    document.addEventListener("input", function (ev) {
+        var t = ev.target;
+        if (!t.closest || !t.closest("#adminPanel-docs") || !t.dataset.p) return;
+        setPath(t.dataset.p, t.value); save();
+        var pv = $("admKopPrev"); if (pv && t.dataset.p.indexOf("kop.") === 0) pv.innerHTML = kopHtml();
+    });
+    document.addEventListener("change", function (ev) {
+        var t = ev.target;
+        if (!t.closest || !t.closest("#adminPanel-docs")) return;
+        if (t.dataset.logo && t.files && t.files[0]) { resizeLogo(t.files[0], function (u) { D.kop[t.dataset.logo] = u; save(); render(); }); }
+        else if (t.dataset.p && t.tagName === "SELECT") { setPath(t.dataset.p, t.value); save(); }
+    });
+    document.addEventListener("click", function (ev) {
+        var b = ev.target.closest && ev.target.closest("#adminPanel-docs [data-act], #adminPanel-docs [data-sub]");
+        if (!b) return;
+        if (b.dataset.sub) { sub = b.dataset.sub; render(); return; }
+        var a = b.dataset.act.split(":"), i = Number(a[1]);
+        if (a[0] === "delpan") D.panitia.splice(i, 1);
+        else if (a[0] === "delrg") D.ruang.splice(i, 1);
+        else if (a[0] === "deljd") D.jadwal.splice(i, 1);
+        else if (a[0] === "rmlogo") D.kop[a[1]] = "";
+        else if (act[a[0]]) { act[a[0]](); if (a[0].indexOf("print") === 0) return; }
+        save(); render();
+    });
 })();
 
 </script>
