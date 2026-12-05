@@ -317,7 +317,7 @@ Minimum version required to store current data is: `+i+`.
         </div>
     </div>
 
-    <!-- ==================== MODAL UBAH PIN GURU (Admin & Guru mandiri) ==================== -->
+    <!-- ==================== MODAL UBAH Password GURU (Admin & Guru mandiri) ==================== -->
     <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
         <form id="pinModalForm" onsubmit="submitPinModal(event)" autocomplete="off"
               class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
@@ -326,40 +326,40 @@ Minimum version required to store current data is: `+i+`.
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <h3 id="pinModalTitle" class="font-heading text-lg font-bold text-slate-900">Ubah PIN</h3>
+                    <h3 id="pinModalTitle" class="font-heading text-lg font-bold text-slate-900">Ubah Password</h3>
                     <p id="pinModalSub" class="mt-0.5 text-xs text-slate-500 truncate"></p>
                 </div>
             </div>
 
             <div class="mt-5 space-y-3">
                 <div id="pinOldWrap" class="hidden">
-                    <label for="pinOldInput" class="block text-xs font-semibold text-slate-600 mb-1">PIN Saat Ini</label>
+                    <label for="pinOldInput" class="block text-xs font-semibold text-slate-600 mb-1">Password Saat Ini</label>
                     <input type="password" id="pinOldInput" maxlength="30" inputmode="text"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label for="pinNewInput" class="block text-xs font-semibold text-slate-600">PIN Baru <span class="font-normal text-slate-400">(min. 4 karakter)</span></label>
+                        <label for="pinNewInput" class="block text-xs font-semibold text-slate-600">Password Baru <span class="font-normal text-slate-400">(min. 4 karakter)</span></label>
                         <button type="button" id="pinRandomBtn" onclick="fillRandomPin()" class="text-[11px] font-bold text-blue-700 hover:text-blue-900">Acak</button>
                     </div>
                     <input type="password" id="pinNewInput" minlength="4" maxlength="30" inputmode="text"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div id="pinConfirmWrap" class="hidden">
-                    <label for="pinConfirmInput" class="block text-xs font-semibold text-slate-600 mb-1">Ulangi PIN Baru</label>
+                    <label for="pinConfirmInput" class="block text-xs font-semibold text-slate-600 mb-1">Ulangi Password Baru</label>
                     <input type="password" id="pinConfirmInput" maxlength="30" inputmode="text"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <label class="flex items-center gap-2 text-xs text-slate-600 select-none cursor-pointer">
                     <input type="checkbox" id="pinShowToggle" onchange="togglePinVisibility(this.checked)" class="rounded border-slate-300">
-                    Tampilkan PIN
+                    Tampilkan Password
                 </label>
                 <p id="pinModalError" class="hidden text-xs font-semibold text-rose-600"></p>
             </div>
 
             <div class="mt-6 flex justify-end gap-2.5">
                 <button type="button" onclick="closePinModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
-                <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Simpan PIN</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Simpan Password</button>
             </div>
         </form>
     </div>
@@ -377,7 +377,7 @@ Minimum version required to store current data is: `+i+`.
                     </div>
                     <div class="min-w-0">
                         <h3 id="editTeacherModalTitle" class="font-heading text-base sm:text-lg font-bold text-slate-900">Edit Akun Guru</h3>
-                        <p id="editTeacherModalSub" class="mt-0.5 text-xs text-slate-500 truncate">Perbarui identitas, mapel, PIN, token, durasi, status &amp; kelas ujian</p>
+                        <p id="editTeacherModalSub" class="mt-0.5 text-xs text-slate-500 truncate">Perbarui identitas, mapel, Password, token, durasi, status &amp; kelas ujian</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeEditTeacherModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0" title="Tutup">
@@ -403,7 +403,7 @@ Minimum version required to store current data is: `+i+`.
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label for="editTeacherPinInput" class="block text-xs font-semibold text-slate-600">PIN Login <span class="font-normal text-slate-400">(min. 4)</span></label>
+                            <label for="editTeacherPinInput" class="block text-xs font-semibold text-slate-600">Password Login <span class="font-normal text-slate-400">(min. 4)</span></label>
                             <button type="button" onclick="fillRandomEditPin()" class="text-[11px] font-bold text-blue-700 hover:text-blue-900">Acak</button>
                         </div>
                         <input type="text" id="editTeacherPinInput" minlength="4" maxlength="30" required
@@ -547,7 +547,7 @@ Minimum version required to store current data is: `+i+`.
                         </svg>
                     </div>
                     <div>
-                        <h3 class="font-heading text-base font-bold text-slate-900">Login Guru & Admin</h3>
+                        <h3 class="font-heading text-base font-bold text-slate-900">Login Guru, Proktor & Admin</h3>
                         <p class="text-[11px] text-slate-500">Pilih peran akses sesuai tugas Anda</p>
                     </div>
                 </div>
@@ -558,10 +558,14 @@ Minimum version required to store current data is: `+i+`.
                 </button>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 mb-4">
+            <div class="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100 mb-4">
                 <button type="button" id="roleTab-teacher" onclick="switchLoginRoleTab('teacher')"
                         class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition">
                     Guru Mapel
+                </button>
+                <button type="button" id="roleTab-proktor" onclick="switchLoginRoleTab('proktor')"
+                        class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                    Proktor
                 </button>
                 <button type="button" id="roleTab-admin" onclick="switchLoginRoleTab('admin')"
                         class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
@@ -578,8 +582,8 @@ Minimum version required to store current data is: `+i+`.
                     </select>
                 </div>
                 <div>
-                    <label for="teacherPinInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">PIN Guru</label>
-                    <input type="password" id="teacherPinInput" placeholder="Masukkan PIN guru" required
+                    <label for="teacherPinInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Guru</label>
+                    <input type="password" id="teacherPinInput" placeholder="Masukkan Password guru" required
                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                 </div>
                 <div class="flex justify-end gap-2 pt-1">
@@ -588,10 +592,28 @@ Minimum version required to store current data is: `+i+`.
                 </div>
             </form>
 
+            <!-- Form Login Proktor Ruang -->
+            <form id="proktorLoginForm" onsubmit="verifyProktorLogin(event)" class="hidden space-y-3.5">
+                <div>
+                    <label for="proktorSelectInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Akun Proktor Ruang</label>
+                    <select id="proktorSelectInput" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 focus:bg-white focus:border-blue-600 outline-none transition"></select>
+                </div>
+                <div>
+                    <label for="proktorPinInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Login Proktor</label>
+                    <input type="password" id="proktorPinInput" placeholder="Masukkan Password proktor" required
+                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeStaffLoginModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Masuk Proktor</button>
+                </div>
+            </form>
+
             <!-- Form Login Admin -->
             <form id="adminLoginForm" onsubmit="verifyAdminPin(event)" class="hidden space-y-3.5">
                 <div>
-                    <label for="adminPinInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">PIN Admin</label>
+                    <label for="adminPinInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Admin</label>
                     <input type="password" id="adminPinInput" placeholder="Default: 1234" required
                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                 </div>
@@ -675,11 +697,12 @@ Minimum version required to store current data is: `+i+`.
                         <label for="inputQuestionRombel" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                             Target Rombel / Kelas
                         </label>
-                        <input type="text" id="inputQuestionRombel" list="rombelSuggestionsList" placeholder="Kosongkan / Semua Rombel atau contoh: VIII-A"
+                        <select id="inputQuestionRombel"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 focus:bg-white focus:border-blue-600 outline-none transition">
-                        <datalist id="rombelSuggestionsList"></datalist>
+                            <option value="">Semua Rombel</option>
+                        </select>
                         <span class="block text-[11px] text-slate-500 mt-1">
-                            Isi nama rombel (mis. <strong>VIII-A</strong>) untuk soal khusus kelas tersebut, atau biarkan <strong>Semua Rombel</strong>.
+                            Pilih rombel yang sudah terdaftar (dibuat admin / data siswa) untuk soal khusus kelas tersebut, atau pilih <strong>Semua Rombel</strong>.
                         </span>
                     </div>
                 </div>
@@ -1341,10 +1364,10 @@ Minimum version required to store current data is: `+i+`.
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openPinModal('self', activeTeacher && activeTeacher.id)" title="Ganti PIN login saya"
+                <button type="button" onclick="openPinModal('self', activeTeacher && activeTeacher.id)" title="Ganti Password login saya"
                         class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white transition flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
-                    <span>Ganti PIN</span>
+                    <span>Ganti Password</span>
                 </button>
                 </div>
             </div>
@@ -1470,12 +1493,7 @@ Minimum version required to store current data is: `+i+`.
                     <div>
                         <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Kelas / Rombel yang Boleh Mengikuti</span>
                         <div id="teacherAllowedRombelChips" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
-                        <div class="flex gap-2 mt-2">
-                            <input type="text" id="teacherAddRombelInput" list="rombelSuggestionsList" placeholder="Tambah rombel, mis. VIII-A"
-                                   class="min-w-0 flex-1 sm:flex-none sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:bg-white focus:border-blue-600 outline-none">
-                            <button type="button" onclick="addTeacherAllowedRombel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">+ Tambah</button>
-                        </div>
-                        <p class="text-[11px] text-slate-500 mt-1.5">Kosongkan semua pilihan jika token berlaku untuk <strong>semua kelas</strong>. Soal tetap mengikuti target rombel masing-masing butir.</p>
+                        <p class="text-[11px] text-slate-500 mt-1.5">Rombel diambil dari data yang dibuat admin / terdaftar pada siswa; klik untuk memilih. Kosongkan semua pilihan jika token berlaku untuk <strong>semua kelas</strong>. Soal tetap mengikuti target rombel masing-masing butir.</p>
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex justify-end">
@@ -1516,6 +1534,32 @@ Minimum version required to store current data is: `+i+`.
     </section>
 
     <!-- ==================== 5. PORTAL ADMIN (KELOLA GURU PER MAPEL, DATA SISWA & PENGATURAN UJIAN) ==================== -->
+    <section id="viewProktor" class="hidden flex-1 flex-col">
+        <header class="bg-white border-b border-slate-200 shadow-sm">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <span class="font-heading font-bold text-sm sm:text-base tracking-tight block text-slate-900">Portal Proktor Ruang</span>
+                    <span id="proktorHeaderInfo" class="text-xs text-slate-500 block"></span>
+                </div>
+                <button type="button" onclick="logoutStaffPortal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-rose-700 transition">Keluar</button>
+            </div>
+        </header>
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">PIN Buka Kunci Siswa (berganti tiap 5 menit)</span>
+                    <span id="proktorLivePin" class="font-mono text-4xl font-extrabold tracking-[0.3em] text-blue-800 block mt-1">------</span>
+                    <span class="text-[11px] text-slate-500 block mt-1">Gunakan hanya jika siswa terkunci karena pelanggaran / tidak sengaja keluar layar penuh. Jangan diberitahukan ke siswa.</span>
+                </div>
+                <div class="text-right">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Berganti dalam</span>
+                    <span id="proktorPinCountdown" class="font-mono text-2xl font-bold text-slate-800">--:--</span>
+                </div>
+            </div>
+            <div id="proktorPanel-monitor"></div>
+        </main>
+    </section>
+
     <section id="viewAdmin" class="hidden flex-1 flex-col">
         <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-md">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -1551,6 +1595,10 @@ Minimum version required to store current data is: `+i+`.
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
                     <span>Rombel / Kelas</span>
                     <span id="tabRombelCountBadge" class="nav-badge">0</span>
+                </button>
+                <button type="button" id="adminTabBtn-proctors" onclick="switchAdminTab('proctors')" class="nav-item">
+                    <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-5.13a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span>Proktor Ruang</span>
                 </button>
                 <button type="button" id="adminTabBtn-cards" onclick="switchAdminTab('cards')" class="nav-item">
                     <svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"></path></svg>
@@ -1612,7 +1660,7 @@ Minimum version required to store current data is: `+i+`.
                             </datalist>
                         </div>
                         <div>
-                            <label for="newTeacherPin" class="block text-xs font-semibold text-slate-600 mb-1">PIN Login Guru (Min. 4 karakter)</label>
+                            <label for="newTeacherPin" class="block text-xs font-semibold text-slate-600 mb-1">Password Login Guru (Min. 4 karakter)</label>
                             <input type="text" id="newTeacherPin" minlength="4" placeholder="Contoh: 4455" required
                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono focus:bg-white focus:border-blue-600 outline-none">
                         </div>
@@ -1623,7 +1671,7 @@ Minimum version required to store current data is: `+i+`.
 
                     <div class="mt-5 pt-5 border-t border-slate-100">
                         <h3 class="font-heading text-sm font-bold text-slate-900">Upload Data Guru Kolektif</h3>
-                        <p class="text-[11px] text-slate-500 mt-1">Tambah banyak akun guru sekaligus dari file CSV atau JSON. Guru yang sama (nama + mapel) akan diperbarui PIN-nya.</p>
+                        <p class="text-[11px] text-slate-500 mt-1">Tambah banyak akun guru sekaligus dari file CSV atau JSON. Guru yang sama (nama + mapel) akan diperbarui Password-nya.</p>
                         <div class="mt-3 p-4 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/50 text-center">
                             <p class="text-[11px] text-slate-500 leading-relaxed">
                                 Kolom CSV: <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">nama,mapel,pin</code>
@@ -1644,13 +1692,13 @@ Minimum version required to store current data is: `+i+`.
                     <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="font-heading text-sm font-bold text-slate-800">Daftar Akun Guru &amp; Mapel</h3>
-                            <p class="text-[11px] text-slate-500">Klik tombol Edit pada baris guru untuk mengubah nama, mapel, PIN, token, durasi, status, atau kelas</p>
+                            <p class="text-[11px] text-slate-500">Klik tombol Edit pada baris guru untuk mengubah nama, mapel, Password, token, durasi, status, atau kelas</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="downloadAllTeacherPins()" title="Unduh semua PIN guru (CSV)"
+                            <button type="button" onclick="downloadAllTeacherPins()" title="Unduh semua Password guru (CSV)"
                                     class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                <span>Unduh PIN</span>
+                                <span>Unduh Password</span>
                             </button>
                             <span id="adminTeacherCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                                 3 Guru
@@ -1676,7 +1724,7 @@ Minimum version required to store current data is: `+i+`.
                                 <tr>
                                     <th class="py-3 px-4">Nama Guru</th>
                                     <th class="py-3 px-4">Mapel</th>
-                                    <th class="py-3 px-4">PIN</th>
+                                    <th class="py-3 px-4">Password</th>
                                     <th class="py-3 px-4">Token Mapel</th>
                                     <th class="py-3 px-4">Status</th>
                                     <th class="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
@@ -1869,6 +1917,8 @@ Minimum version required to store current data is: `+i+`.
             </div>
 
             <!-- TAB: HASIL UJIAN (SEMUA MAPEL) -->
+            <div id="adminPanel-proctors" class="hidden"></div>
+
             <div id="adminPanel-cards" class="hidden"></div>
 
             <div id="adminPanel-questions" class="hidden"></div>
@@ -1876,11 +1926,11 @@ Minimum version required to store current data is: `+i+`.
             <div id="adminPanel-results" class="hidden"></div>
             <div id="adminPanel-monitor" class="hidden"></div>
 
-            <!-- TAB 3: PENGATURAN UJIAN, TOKEN & PIN ADMIN -->
+            <!-- TAB 3: PENGATURAN UJIAN, TOKEN & Password ADMIN -->
             <div id="adminPanel-settings" class="hidden max-w-2xl mx-auto">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-7">
                     <div class="pb-4 mb-5 border-b border-slate-100">
-                        <h2 class="font-heading text-base font-bold text-slate-900">Pengaturan Identitas Ujian & PIN Admin</h2>
+                        <h2 class="font-heading text-base font-bold text-slate-900">Pengaturan Identitas Ujian & Password Admin</h2>
                         <p class="text-xs text-slate-500 mt-1">Token ujian kini diatur per mapel oleh masing-masing guru (lihat tab Akun Guru Mapel). Durasi bawaan dipakai untuk akun guru baru.</p>
                     </div>
 
@@ -1911,7 +1961,7 @@ Minimum version required to store current data is: `+i+`.
                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:bg-white focus:border-blue-600 outline-none">
                             </div>
                             <div>
-                                <label for="settingAdminPin" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">PIN Admin</label>
+                                <label for="settingAdminPin" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Admin</label>
                                 <input type="text" id="settingAdminPin" minlength="4" required
                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono focus:bg-white focus:border-blue-600 outline-none">
                             </div>
@@ -1970,7 +2020,8 @@ Minimum version required to store current data is: `+i+`.
             STUDENTS: "cbt_anbk_registered_students_v2",
             QUESTIONS: "cbt_anbk_questions_v5",
             RESULTS: "cbt_anbk_results_v1",
-            SESSION: "cbt_anbk_active_session_v1"
+            SESSION: "cbt_anbk_active_session_v1",
+            PROCTORS: "cbt_anbk_proctors_v1"
         };
 
         /* ===== SUPABASE START ===== */
@@ -1982,7 +2033,7 @@ Minimum version required to store current data is: `+i+`.
             [STORAGE_KEYS.QUESTIONS]: { t: "questions", pk: "id", ord: true, row: o => ({ id: o.id, teacher_id: o.teacherId, subject: o.subject, rombel: o.rombel, type: o.type, data: o }) },
             [STORAGE_KEYS.RESULTS]: { t: "results", pk: "id", ord: false, row: o => ({ id: o.id, nisn: o.nisn, subject: o.subject, score: o.score, data: o }) }
         };
-        const SB_SETTINGS = [STORAGE_KEYS.ADMIN_PIN, STORAGE_KEYS.EXAM_CONFIG, STORAGE_KEYS.ROMBELS];
+        const SB_SETTINGS = [STORAGE_KEYS.ADMIN_PIN, STORAGE_KEYS.EXAM_CONFIG, STORAGE_KEYS.ROMBELS, STORAGE_KEYS.PROCTORS];
         const sbSeen = {};
         const sbTimers = {};
         let sbQueue = Promise.resolve();
@@ -1992,6 +2043,7 @@ Minimum version required to store current data is: `+i+`.
                 ...opts,
                 headers: { apikey: SB_KEY, "Content-Type": "application/json", ...(opts.headers || {}) }
             });
+            try { const d = Date.parse(r.headers.get("Date") || ""); if (isFinite(d)) window.__srvOffset = d - Date.now(); } catch (e) {}
             if (!r.ok) throw new Error(r.status + " " + (await r.text()));
             const txt = await r.text();
             return txt ? JSON.parse(txt) : null;
@@ -2216,6 +2268,7 @@ Minimum version required to store current data is: `+i+`.
            ========================================================================= */
         let adminPin = "1234";
         let teachers = [];
+        let proctors = [];
         let activeTeacher = null;
         let teacherRombelFilter = "ALL";
         let teacherLevelFilter = "ALL";
@@ -2535,10 +2588,13 @@ Minimum version required to store current data is: `+i+`.
         }
 
         function syncRombelSuggestions() {
-            const dl = document.getElementById("rombelSuggestionsList");
-            if (!dl) return;
             const list = getKnownRombels();
-            dl.innerHTML = list.map(r => `<option value="${escapeHtml(r)}"></option>`).join("");
+            const sel = document.getElementById("inputQuestionRombel");
+            if (sel) {
+                const cur = sel.value;
+                sel.innerHTML = '<option value="">Semua Rombel</option>' + list.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+                sel.value = cur;
+            }
             const tabBadge = document.getElementById("tabRombelCountBadge");
             if (tabBadge) tabBadge.textContent = list.length;
         }
@@ -2702,6 +2758,8 @@ Minimum version required to store current data is: `+i+`.
                     ? { ...DEFAULT_EXAM_CONFIG, ...JSON.parse(savedConfig) }
                     : { ...DEFAULT_EXAM_CONFIG };
 
+                try { const sp = safeStorageGet(STORAGE_KEYS.PROCTORS); proctors = sp ? JSON.parse(sp) : []; } catch (e) { proctors = []; }
+
                 const savedRombels = safeStorageGet(STORAGE_KEYS.ROMBELS);
                 managedRombels = savedRombels
                     ? JSON.parse(savedRombels).map(normalizeRombelValue).filter(Boolean)
@@ -2860,7 +2918,7 @@ Minimum version required to store current data is: `+i+`.
         };
 
         function showView(viewId) {
-            ["viewStart", "viewExam", "viewResult", "viewTeacher", "viewAdmin"].forEach(id => {
+            ["viewStart", "viewExam", "viewResult", "viewTeacher", "viewAdmin", "viewProktor"].forEach(id => {
                 const el = document.getElementById(id);
                 if (id === viewId) {
                     el.classList.remove("hidden");
@@ -3122,8 +3180,8 @@ Minimum version required to store current data is: `+i+`.
             if (enteredPin !== String(found.pin)) {
                 closeStaffLoginModal();
                 openDialog({
-                    title: "PIN Guru Salah",
-                    message: `PIN untuk ${found.name} (${found.subject}) tidak sesuai.`
+                    title: "Password Guru Salah",
+                    message: `Password untuk ${found.name} (${found.subject}) tidak sesuai.`
                 });
                 return;
             }
@@ -3156,8 +3214,8 @@ Minimum version required to store current data is: `+i+`.
             if (enteredPin !== adminPin) {
                 closeStaffLoginModal();
                 openDialog({
-                    title: "PIN Admin Salah",
-                    message: "PIN Portal Admin yang Anda masukkan tidak sesuai."
+                    title: "Password Admin Salah",
+                    message: "Password Portal Admin yang Anda masukkan tidak sesuai."
                 });
                 return;
             }
@@ -3198,7 +3256,6 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("teacherTokenInput").value = activeTeacher.token || "";
             document.getElementById("teacherDurationInput").value = activeTeacher.durationMinutes || examConfig.durationMinutes;
             document.getElementById("teacherActiveSelect").value = activeTeacher.active ? "1" : "0";
-            document.getElementById("teacherAddRombelInput").value = "";
             teacherDraftRombels = (activeTeacher.allowedRombels || []).map(normalizeRombelValue).filter(Boolean);
             renderTeacherAllowedRombels();
             renderTeacherStatusBadge();
@@ -3245,18 +3302,6 @@ Minimum version required to store current data is: `+i+`.
             renderTeacherAllowedRombels();
         }
 
-        function addTeacherAllowedRombel() {
-            const input = document.getElementById("teacherAddRombelInput");
-            const r = normalizeRombelValue(input.value);
-            if (!r) return;
-            if (!teacherDraftRombels.includes(r)) {
-                teacherDraftRombels.push(r);
-                teacherDraftRombels.sort();
-            }
-            input.value = "";
-            renderTeacherAllowedRombels();
-        }
-
         function regenerateTeacherToken() {
             if (!activeTeacher) return;
             document.getElementById("teacherTokenInput").value = generateExamToken(activeTeacher.subject, activeTeacher.id);
@@ -3265,9 +3310,6 @@ Minimum version required to store current data is: `+i+`.
         function saveTeacherExamSettings(event) {
             event.preventDefault();
             if (!activeTeacher) return;
-
-            const pending = normalizeRombelValue(document.getElementById("teacherAddRombelInput").value);
-            if (pending && !teacherDraftRombels.includes(pending)) teacherDraftRombels.push(pending);
 
             const token = normalizeToken(document.getElementById("teacherTokenInput").value);
             const duration = parseInt(document.getElementById("teacherDurationInput").value, 10);
@@ -5306,7 +5348,8 @@ Minimum version required to store current data is: `+i+`.
            7. PORTAL ADMIN (KELOLA AKUN GURU PER MAPEL, DATA SISWA & PENGATURAN)
            ========================================================================= */
         function switchAdminTab(tabName) {
-            const tabs = ["teachers", "students", "rombels", "cards", "questions", "results", "settings"];
+            const tabs = ["teachers", "students", "rombels", "proctors", "cards", "questions", "results", "settings"];
+            if (tabName === "proctors" && window.renderAdminProctors) window.renderAdminProctors();
             if (tabName === "cards") renderCardsPanel();
             if (tabName === "questions") renderAdminQuestions();
             if (tabName === "results") renderResultsPanel("a");
@@ -5408,19 +5451,19 @@ Minimum version required to store current data is: `+i+`.
                         rows = jsonData.map(it => ({
                             name: String(it.nama || it.name || "").trim(),
                             subject: String(it.mapel || it.subject || "").trim(),
-                            pin: String(it.pin || it.PIN || "").trim()
+                            pin: String(it.pin || it.Password || "").trim()
                         }));
                     } else {
                         const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
                         if (lines.length === 0) throw new Error("File kosong.");
                         const delimiter = detectCsvDelimiter(lines);
                         const first = parseDelimitedLine(lines[0], delimiter).map(c => c.toLowerCase());
-                        const hasHeader = first.some(c => c.includes("nama") || c.includes("guru") || c.includes("mapel") || c.includes("pin"));
+                        const hasHeader = first.some(c => c.includes("nama") || c.includes("guru") || c.includes("mapel") || c.includes("pin") || c.includes("password"));
                         let nameIdx = 0, subjIdx = 1, pinIdx = 2;
                         if (hasHeader) {
                             const fName = first.findIndex(c => c.includes("nama") || c.includes("guru") || c.includes("name"));
                             const fSubj = first.findIndex(c => c.includes("mapel") || c.includes("pelajaran") || c.includes("subject"));
-                            const fPin = first.findIndex(c => c.includes("pin"));
+                            const fPin = first.findIndex(c => c.includes("pin") || c.includes("password"));
                             if (fName !== -1) nameIdx = fName;
                             if (fSubj !== -1) subjIdx = fSubj;
                             if (fPin !== -1) pinIdx = fPin;
@@ -5460,14 +5503,14 @@ Minimum version required to store current data is: `+i+`.
                     });
 
                     if (added === 0 && updated === 0) {
-                        throw new Error("Tidak ada data guru valid. Pastikan kolom nama, mapel, dan pin terisi (PIN minimal 4 karakter).");
+                        throw new Error("Tidak ada data guru valid. Pastikan kolom nama, mapel, dan password terisi (Password minimal 4 karakter).");
                     }
 
                     migrateQuestions();
                     saveTeachersToStorage();
                     openDialog({
                         title: "Upload Data Guru Berhasil",
-                        message: `${added} akun guru baru ditambahkan, ${updated} akun diperbarui PIN-nya` +
+                        message: `${added} akun guru baru ditambahkan, ${updated} akun diperbarui Password-nya` +
                                  (skipped > 0 ? `, dan ${skipped} baris dilewati karena data tidak lengkap.` : ".") +
                                  ` Total akun guru: ${teachers.length}.`
                     });
@@ -5660,7 +5703,7 @@ Minimum version required to store current data is: `+i+`.
 
             if (!name) { showEditTeacherError("Nama guru wajib diisi."); return; }
             if (!document.getElementById("editTeacherSubjectInput").value.trim()) { showEditTeacherError("Mata pelajaran wajib diisi."); return; }
-            if (pin.length < 4) { showEditTeacherError("PIN guru minimal 4 karakter."); return; }
+            if (pin.length < 4) { showEditTeacherError("Password guru minimal 4 karakter."); return; }
             if (token.length < 4) { showEditTeacherError("Token mapel minimal 4 karakter."); return; }
             if (isTokenTaken(token, t.id)) {
                 showEditTeacherError(`Token "${token}" sudah digunakan guru lain. Pilih token lain atau klik Acak.`);
@@ -5709,7 +5752,7 @@ Minimum version required to store current data is: `+i+`.
             });
         }
 
-        /* ---------- UBAH PIN GURU (oleh Admin / mandiri oleh Guru) ---------- */
+        /* ---------- UBAH Password GURU (oleh Admin / mandiri oleh Guru) ---------- */
         let pinModalCtx = null;
 
         function openPinModal(mode, teacherId) {
@@ -5721,7 +5764,7 @@ Minimum version required to store current data is: `+i+`.
             const isSelf = mode === "self";
             pinModalCtx = { mode: isSelf ? "self" : "admin", id: t.id };
 
-            document.getElementById("pinModalTitle").textContent = isSelf ? "Ganti PIN Login Saya" : "Ubah PIN Guru";
+            document.getElementById("pinModalTitle").textContent = isSelf ? "Ganti Password Login Saya" : "Ubah Password Guru";
             document.getElementById("pinModalSub").textContent = `${t.name} • ${t.subject}`;
             document.getElementById("pinOldWrap").classList.toggle("hidden", !isSelf);
             document.getElementById("pinConfirmWrap").classList.toggle("hidden", !isSelf);
@@ -5729,7 +5772,7 @@ Minimum version required to store current data is: `+i+`.
 
             ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => { document.getElementById(id).value = ""; });
             const show = document.getElementById("pinShowToggle");
-            // Admin melihat PIN secara langsung (sama seperti di tabel); guru default tersembunyi
+            // Admin melihat Password secara langsung (sama seperti di tabel); guru default tersembunyi
             show.checked = !isSelf;
             togglePinVisibility(show.checked);
             const err = document.getElementById("pinModalError");
@@ -5790,12 +5833,12 @@ Minimum version required to store current data is: `+i+`.
             const confirmPin = document.getElementById("pinConfirmInput").value.trim();
 
             if (isSelf) {
-                if (oldPin !== String(t.pin)) { showPinModalError("PIN saat ini tidak sesuai."); return; }
+                if (oldPin !== String(t.pin)) { showPinModalError("Password saat ini tidak sesuai."); return; }
             }
-            if (newPin.length < 4) { showPinModalError("PIN baru minimal 4 karakter."); return; }
+            if (newPin.length < 4) { showPinModalError("Password baru minimal 4 karakter."); return; }
             if (isSelf) {
-                if (newPin === String(t.pin)) { showPinModalError("PIN baru harus berbeda dari PIN saat ini."); return; }
-                if (newPin !== confirmPin) { showPinModalError("Ulangi PIN baru tidak sama dengan PIN baru."); return; }
+                if (newPin === String(t.pin)) { showPinModalError("Password baru harus berbeda dari Password saat ini."); return; }
+                if (newPin !== confirmPin) { showPinModalError("Ulangi Password baru tidak sama dengan Password baru."); return; }
             }
 
             t.pin = newPin;
@@ -5804,10 +5847,10 @@ Minimum version required to store current data is: `+i+`.
             closePinModal();
 
             openDialog({
-                title: "PIN Berhasil Diubah",
+                title: "Password Berhasil Diubah",
                 message: isSelf
-                    ? "PIN login Anda sudah diganti. Gunakan PIN baru saat login berikutnya."
-                    : `PIN untuk ${t.name} (${t.subject}) sudah diperbarui.`
+                    ? "Password login Anda sudah diganti. Gunakan Password baru saat login berikutnya."
+                    : `Password untuk ${t.name} (${t.subject}) sudah diperbarui.`
             });
         }
 
@@ -5887,7 +5930,7 @@ Minimum version required to store current data is: `+i+`.
                             </svg>
                             <span>Edit</span>
                         </button>
-                        <button type="button" onclick="openPinModal('admin', '${safeId}')" title="Ubah PIN Cepat"
+                        <button type="button" onclick="openPinModal('admin', '${safeId}')" title="Ubah Password Cepat"
                                 class="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 transition align-middle">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
@@ -8087,7 +8130,7 @@ Minimum version required to store current data is: `+i+`.
 /* =========================================================================
    MODUL IMPOR LANGSUNG FILE EXCEL DAPODIK (Peserta Didik & Guru)
    - Siswa : ambil NISN, Nama, Tempat/Tanggal Lahir, Rombel (data lain diabaikan)
-   - Guru  : ambil Nama saja; mapel & PIN diisi admin pada layar pratinjau
+   - Guru  : ambil Nama saja; mapel & Password diisi admin pada layar pratinjau
    Dipasang setelah script utama index.html. Mengganti handleStudentFileUpload
    dan handleTeacherFileUpload; file CSV/JSON tetap ditangani cara lama.
    ========================================================================= */
@@ -8282,12 +8325,12 @@ Minimum version required to store current data is: `+i+`.
         <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full my-2 sm:my-6 border border-slate-200 flex flex-col">
             <div class="px-5 sm:px-6 py-4 border-b border-slate-200">
                 <h3 class="font-heading text-base font-bold text-slate-900">Impor Akun Guru dari Dapodik</h3>
-                <p class="text-[11px] text-slate-500 mt-1">Dapodik tidak memuat mapel yang diampu. Isi <strong>mapel</strong> tiap guru di bawah ini. PIN sudah dibuatkan acak dan bisa Anda ganti. Guru yang mengampu dua mapel: klik <strong>+ Mapel</strong> untuk menambah baris. Hapus centang untuk melewati seorang guru.</p>
+                <p class="text-[11px] text-slate-500 mt-1">Dapodik tidak memuat mapel yang diampu. Isi <strong>mapel</strong> tiap guru di bawah ini. Password sudah dibuatkan acak dan bisa Anda ganti. Guru yang mengampu dua mapel: klik <strong>+ Mapel</strong> untuk menambah baris. Hapus centang untuk melewati seorang guru.</p>
             </div>
             <div class="px-3 sm:px-5 py-3 overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        <tr><th class="py-2 px-2 w-8"></th><th class="py-2 px-2">Nama Guru</th><th class="py-2 px-2">Mapel</th><th class="py-2 px-2 w-24">PIN</th><th class="py-2 px-2 w-28"></th></tr>
+                        <tr><th class="py-2 px-2 w-8"></th><th class="py-2 px-2">Nama Guru</th><th class="py-2 px-2">Mapel</th><th class="py-2 px-2 w-24">Password</th><th class="py-2 px-2 w-28"></th></tr>
                     </thead>
                     <tbody id="dpTeacherBody" class="divide-y divide-slate-100 text-sm"></tbody>
                 </table>
@@ -8374,7 +8417,7 @@ Minimum version required to store current data is: `+i+`.
         for (const r of inc) {
             const subject = normalizeSubjectName(r.subject);
             if (!txt(r.subject)) { openDialog({ title: "Mapel Belum Diisi", message: `Isi mapel untuk ${r.name}, atau hapus centangnya jika dilewati.` }); return; }
-            if (String(r.pin).trim().length < 4) { openDialog({ title: "PIN Terlalu Pendek", message: `PIN ${r.name} minimal 4 karakter.` }); return; }
+            if (String(r.pin).trim().length < 4) { openDialog({ title: "Password Terlalu Pendek", message: `Password ${r.name} minimal 4 karakter.` }); return; }
             const key = normalizeText(r.name) + "|" + normalizeText(subject);
             if (seen.has(key) || teachers.some(t => normalizeText(t.name) + "|" + normalizeText(t.subject) === key)) {
                 openDialog({ title: "Akun Ganda", message: `${r.name} dengan mapel ${subject} sudah ada. Ubah mapelnya atau hapus baris ini.` });
@@ -8396,7 +8439,7 @@ Minimum version required to store current data is: `+i+`.
         migrateQuestions();
         saveTeachersToStorage();
         closeTeacherPreview();
-        openDialog({ title: "Akun Guru Dibuat", message: `${inc.length} akun guru ditambahkan. PIN dan token masing-masing bisa dilihat di tabel Daftar Akun Guru & Mapel.` });
+        openDialog({ title: "Akun Guru Dibuat", message: `${inc.length} akun guru ditambahkan. Password dan token masing-masing bisa dilihat di tabel Daftar Akun Guru & Mapel.` });
     }
 
     /* ------------------------ PEMASANGAN ------------------------ */
@@ -8425,7 +8468,7 @@ Minimum version required to store current data is: `+i+`.
         });
         document.querySelectorAll("#adminPanel-teachers p").forEach(p => {
             if (p.textContent.includes("Tambah banyak akun guru sekaligus")) {
-                p.innerHTML = "Tambah banyak akun sekaligus dari file <strong>Excel Dapodik (Daftar Guru)</strong>, CSV, atau JSON. Untuk file Dapodik, mapel dan PIN diisi pada layar pratinjau.";
+                p.innerHTML = "Tambah banyak akun sekaligus dari file <strong>Excel Dapodik (Daftar Guru)</strong>, CSV, atau JSON. Untuk file Dapodik, mapel dan Password diisi pada layar pratinjau.";
             }
         });
     }
@@ -8534,8 +8577,8 @@ window.ExamGuard = (function () {
             '<p id="guardMsg" class="mt-2 text-sm text-slate-600 leading-relaxed"></p>' +
             '<p id="guardMeta" class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900"></p>' +
             '<div id="guardPwWrap" class="hidden mt-4 text-left">' +
-            '<label for="guardPw" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Pengawas / Guru</label>' +
-            '<input type="password" id="guardPw" autocomplete="off" placeholder="Minta pengawas memasukkan password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 outline-none">' +
+            '<label for="guardPw" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">PIN Proktor Ruang (berganti tiap 5 menit)</label>' +
+            '<input type="password" id="guardPw" autocomplete="off" placeholder="Minta proktor memasukkan PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 outline-none">' +
             '<p id="guardPwErr" class="hidden mt-1.5 text-xs font-semibold text-rose-600"></p></div>' +
             '<button type="button" id="guardBtn" class="mt-5 w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition"></button>' +
             '</div>';
@@ -8594,9 +8637,9 @@ window.ExamGuard = (function () {
         if (pwNeeded) {
             var input = el("guardPw"), err = el("guardPwErr");
             var val = input ? input.value.trim() : "";
-            var valid = val !== "" && ((activeExamTeacher && val === String(activeExamTeacher.pin)) || val === String(adminPin));
+            var valid = val !== "" && !!window.Proktor && Proktor.verifyUnlockPin(val, student && student.className);
             if (!valid) {
-                err.textContent = val === "" ? "Password belum diisi." : "Password salah. Minta pengawas memasukkan password yang benar.";
+                err.textContent = val === "" ? "PIN belum diisi." : ((window.Proktor && Proktor.count() === 0) ? "Belum ada akun proktor. Hubungi admin." : "PIN proktor salah atau sudah kedaluwarsa. Minta proktor melihat Password terbaru.");
                 err.classList.remove("hidden");
                 input.value = "";
                 input.focus();
@@ -8881,6 +8924,10 @@ window.StaffSession = (function () {
                 var t = teachers.find(function (x) { return x.id === s.id; });
                 if (!t) { clear(); return false; }
                 enterTeacherPortal(t, s.tab || "bank");
+            } else if (s.role === "proktor") {
+                var pr = proctors.find(function (x) { return x.id === s.id; });
+                if (!pr) { clear(); return false; }
+                enterProktorPortal(pr);
             } else if (s.role === "admin") {
                 enterAdminPortal(s.tab || "teachers");
             } else {
@@ -8910,13 +8957,13 @@ window.Monitor = (function () {
     var esc = function (x) { return escapeHtml(String(x === undefined || x === null ? "" : x)); };
 
     var scope = null, timer = null, busy = false, snap = null, err = "", sig = "", updated = 0;
-    var F = { a: { subject: "ALL", rombel: "ALL", status: "ALL" }, t: { rombel: "ALL", status: "ALL" } };
+    var F = { p: { subject: "ALL", rombel: "ALL", status: "ALL" }, a: { subject: "ALL", rombel: "ALL", status: "ALL" }, t: { rombel: "ALL", status: "ALL" } };
 
-    function boxEl() { return scope ? $(scope === "t" ? "teacherPanel-monitor" : "adminPanel-monitor") : null; }
+    function boxEl() { return scope ? $(scope === "t" ? "teacherPanel-monitor" : scope === "p" ? "proktorPanel-monitor" : "adminPanel-monitor") : null; }
 
     function teachersInScope() {
         if (scope === "t") return activeTeacher ? [activeTeacher] : [];
-        var f = F.a.subject;
+        var f = F[scope].subject;
         return f === "ALL" ? teachers.slice() : teachers.filter(function (t) { return t.id === f; });
     }
 
@@ -8958,8 +9005,14 @@ window.Monitor = (function () {
             return { nisn: r.nisn, score: r.score, subject: r.subject, teacherId: r.teacherId, name: r.name,
                      className: r.className, finishedAt: r.finishedAt, violations: r.violations, auto: r.autoSubmitted };
         });
+        var pOk = function (cls) {
+            if (scope !== "p") return true;
+            var pr = window.Proktor && Proktor.current();
+            var rs = pr ? (pr.rombels || []).map(normalizeRombelValue) : [];
+            return rs.indexOf(normalizeRombelValue(cls)) >= 0;
+        };
         res.forEach(function (r) {
-            if (!byT[r.teacherId]) return;
+            if (!byT[r.teacherId] || !pOk(r.className)) return;
             map[r.nisn + "|" + r.teacherId] = {
                 st: "done", nisn: String(r.nisn), name: r.name || "", cls: r.className || "", tid: r.teacherId,
                 score: r.score, fin: Number(r.finishedAt) || 0,
@@ -8971,6 +9024,7 @@ window.Monitor = (function () {
         (rem.live || []).forEach(function (row) {
             var v = row && row.value;
             if (!v || !v.nisn || !v.startedAt || !byT[v.teacherId]) return;
+            if (!pOk(v.cls || (registeredStudents.find(function (x) { return String(x.nisn) === String(v.nisn); }) || {}).className)) return;
             var k = v.nisn + "|" + v.teacherId;
             if (map[k]) return;
             if (rem.now - Number(v.startedAt) > MAX_AGE) return;
@@ -8989,6 +9043,7 @@ window.Monitor = (function () {
             registeredStudents.forEach(function (s) {
                 var cls = normalizeRombelValue(s.className);
                 if (allowed.length && allowed.indexOf(cls) < 0) return;
+                if (!pOk(cls)) return;
                 var k = String(s.nisn) + "|" + t.id;
                 if (!map[k]) map[k] = { st: "todo", nisn: String(s.nisn), name: s.name, cls: cls, tid: t.id };
             });
@@ -9064,7 +9119,7 @@ window.Monitor = (function () {
     function draw(force) {
         var b = boxEl();
         if (!b) return;
-        var admin = scope === "a", f = F[scope];
+        var admin = scope !== "t", f = F[scope];
 
         if (scope === "t" && !activeTeacher) { b.innerHTML = '<p class="text-xs text-slate-400 p-4">Akun guru tidak aktif.</p>'; return; }
         if (!snap) { b.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">Memuat data pengerjaan…</div>'; return; }
@@ -9225,7 +9280,7 @@ window.Monitor = (function () {
     window.switchAdminTab = function (tab) {
         var mb = $("adminTabBtn-monitor"), mp = $("adminPanel-monitor");
         if (tab === "monitor") {
-            ["teachers", "students", "rombels", "cards", "questions", "results", "settings"].forEach(function (t) {
+            ["teachers", "students", "rombels", "proctors", "cards", "questions", "results", "settings"].forEach(function (t) {
                 var b = $("adminTabBtn-" + t), p = $("adminPanel-" + t);
                 if (b) b.className = "nav-item";
                 if (p) p.classList.add("hidden");
@@ -9302,6 +9357,199 @@ window.Monitor = (function () {
             .observe(view, { attributes: true, attributeFilter: ["class"] });
     }
 })();
+</script>
+<script>
+/* =========================================================================
+   PROKTOR RUANG: login, PIN buka-kunci siswa berganti tiap 5 menit, manajemen akun (admin)
+   ========================================================================= */
+(function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var WIN_MS = 300000;
+    var current = null, ticker = null;
+
+    function h53(str) {
+        var a = 0xdeadbeef, b = 0x41c6ce57;
+        for (var i = 0; i < str.length; i++) {
+            var c = str.charCodeAt(i);
+            a = Math.imul(a ^ c, 2654435761);
+            b = Math.imul(b ^ c, 1597334677);
+        }
+        a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+        b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+        return 4294967296 * (2097151 & b) + (a >>> 0);
+    }
+    function now() { return Date.now() + (window.__srvOffset || 0); }
+    function win(t) { return Math.floor((t === undefined ? now() : t) / WIN_MS); }
+
+    /* PIN statis yang tidak boleh sama dengan PIN bergilir */
+    function staticPins() {
+        var set = {};
+        set[String(adminPin)] = 1;
+        teachers.forEach(function (t) { set[String(t.pin)] = 1; });
+        proctors.forEach(function (p) { set[String(p.pin)] = 1; });
+        return set;
+    }
+    function code(p, w) {
+        var st = staticPins();
+        for (var salt = 0; salt < 50; salt++) {
+            var c = String(h53(p.secret + ":" + w + ":" + salt) % 1000000);
+            while (c.length < 6) c = "0" + c;
+            if (!st[c]) return c;
+        }
+        return "000000";
+    }
+    function candidates(cls) {
+        var c = normalizeRombelValue(cls);
+        var m = proctors.filter(function (p) { return (p.rombels || []).map(normalizeRombelValue).indexOf(c) >= 0; });
+        return m.length ? m : proctors;
+    }
+    function verifyUnlockPin(val, cls) {
+        val = String(val || "").trim();
+        if (!val) return false;
+        var w = win();
+        return candidates(cls).some(function (p) { return val === code(p, w) || val === code(p, w - 1); });
+    }
+
+    /* ---------- Portal proktor ---------- */
+    function tick() {
+        if (!current) return;
+        var pe = $("proktorLivePin"), ce = $("proktorPinCountdown");
+        if (!pe) return;
+        pe.textContent = code(current, win());
+        var left = Math.ceil((WIN_MS - (now() % WIN_MS)) / 1000);
+        var m = Math.floor(left / 60), s = left % 60;
+        ce.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    }
+    window.enterProktorPortal = function (p) {
+        current = p;
+        activeTeacher = null;
+        var info = $("proktorHeaderInfo");
+        if (info) info.textContent = p.name + (p.room ? " • " + p.room : "") + " • Rombel: " + ((p.rombels || []).join(", ") || "-");
+        showView("viewProktor");
+        if (window.StaffSession) StaffSession.save({ role: "proktor", id: p.id });
+        clearInterval(ticker);
+        tick();
+        ticker = setInterval(tick, 1000);
+        Monitor.show("p");
+    };
+    window.verifyProktorLogin = function (event) {
+        event.preventDefault();
+        var id = $("proktorSelectInput").value, pin = $("proktorPinInput").value.trim();
+        var p = proctors.find(function (x) { return x.id === id; });
+        closeStaffLoginModal();
+        if (!p || String(p.pin) !== pin) {
+            openDialog({ title: "Password Proktor Salah", message: "Password login proktor yang Anda masukkan tidak sesuai." });
+            return;
+        }
+        enterProktorPortal(p);
+    };
+    var baseLogout = window.logoutStaffPortal;
+    window.logoutStaffPortal = function () {
+        clearInterval(ticker); ticker = null; current = null;
+        baseLogout();
+    };
+
+    /* ---------- Modal login: tab Proktor ---------- */
+    var baseSwitch = window.switchLoginRoleTab;
+    window.switchLoginRoleTab = function (role) {
+        baseSwitch(role === "proktor" ? "teacher" : role);
+        var on = "py-2 px-3 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition";
+        var off = "py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+        var pt = $("roleTab-proktor"), pf = $("proktorLoginForm");
+        if (!pt || !pf) return;
+        if (role === "proktor") {
+            $("roleTab-teacher").className = off; $("roleTab-admin").className = off; pt.className = on;
+            $("teacherLoginForm").classList.add("hidden"); $("adminLoginForm").classList.add("hidden");
+            pf.classList.remove("hidden");
+        } else {
+            pt.className = off; pf.classList.add("hidden");
+        }
+    };
+    var baseOpen = window.openStaffLoginModal;
+    window.openStaffLoginModal = function (role) {
+        var sel = $("proktorSelectInput");
+        if (sel) sel.innerHTML = proctors.length
+            ? proctors.map(function (p) { return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name + (p.room ? " (" + p.room + ")" : "")) + "</option>"; }).join("")
+            : '<option value="">Belum ada akun proktor (dibuat admin)</option>';
+        if ($("proktorPinInput")) $("proktorPinInput").value = "";
+        baseOpen(role || "teacher");
+        if (role === "proktor") setTimeout(function () { var i = $("proktorPinInput"); if (i) i.focus(); }, 60);
+    };
+
+    /* ---------- Admin: kelola proktor ---------- */
+    var editId = null;
+    function persist() { safeStorageSet(STORAGE_KEYS.PROCTORS, JSON.stringify(proctors)); }
+    function uid() {
+        var a = new Uint8Array(8); crypto.getRandomValues(a);
+        return Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    }
+    function render() {
+        var box = $("adminPanel-proctors");
+        if (!box) return;
+        var e = proctors.find(function (p) { return p.id === editId; }) || { name: "", room: "", pin: "", rombels: [] };
+        var chosen = (e.rombels || []).map(normalizeRombelValue);
+        var chips = getKnownRombels().map(function (r) {
+            return '<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer">' +
+                '<input type="checkbox" class="pxRombel" value="' + escapeHtml(r) + '"' + (chosen.indexOf(r) >= 0 ? " checked" : "") + "> " + escapeHtml(r) + "</label>";
+        }).join("") || '<span class="text-xs text-slate-400">Belum ada rombel. Buat di tab Rombel.</span>';
+        var inp = "w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:bg-white focus:border-blue-600 outline-none";
+        var lbl = "block text-xs font-semibold text-slate-600 mb-1";
+        var rows = proctors.map(function (p) {
+            return '<tr class="hover:bg-slate-50/80"><td class="py-3 px-3.5 font-semibold text-slate-800">' + escapeHtml(p.name) + '</td>' +
+                '<td class="py-3 px-3.5 text-xs text-slate-600">' + escapeHtml(p.room || "-") + '</td>' +
+                '<td class="py-3 px-3.5 text-xs text-slate-700">' + escapeHtml((p.rombels || []).join(", ") || "-") + '</td>' +
+                '<td class="py-3 px-3.5 font-mono text-xs font-bold text-blue-800">' + escapeHtml(p.pin) + '</td>' +
+                '<td class="py-3 px-3.5 whitespace-nowrap"><button type="button" onclick="PxAdmin.edit(\'' + p.id + '\')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Ubah</button> ' +
+                '<button type="button" onclick="PxAdmin.del(\'' + p.id + '\')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Hapus</button></td></tr>';
+        }).join("") || '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Belum ada akun proktor.</td></tr>';
+        box.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">' +
+            '<div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5"><h2 class="font-heading text-base font-bold text-slate-900 mb-1">' + (editId ? "Ubah Akun Proktor" : "Tambah Akun Proktor") + '</h2>' +
+            '<p class="text-xs text-slate-500 mb-4">Proktor memantau ujian di rombel yang ditugaskan, dan memegang PIN buka-kunci siswa yang berganti tiap 5 menit.</p>' +
+            '<form onsubmit="PxAdmin.save(event)" class="space-y-3">' +
+            '<div><label class="' + lbl + '">Nama Proktor</label><input id="pxName" required class="' + inp + '" value="' + escapeHtml(e.name) + '"></div>' +
+            '<div><label class="' + lbl + '">Ruang (opsional)</label><input id="pxRoom" class="' + inp + '" placeholder="mis. Ruang 1" value="' + escapeHtml(e.room || "") + '"></div>' +
+            '<div><label class="' + lbl + '">Password Login Proktor (min. 4 karakter)</label><input id="pxPin" required minlength="4" class="' + inp + ' font-mono" value="' + escapeHtml(e.pin) + '"></div>' +
+            '<div><label class="' + lbl + '">Rombel yang diawasi</label><div class="flex flex-wrap gap-1.5">' + chips + '</div></div>' +
+            '<div class="flex gap-2 pt-1"><button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800">' + (editId ? "Simpan" : "Tambah") + '</button>' +
+            (editId ? '<button type="button" onclick="PxAdmin.cancel()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Batal</button>' : "") + '</div></form></div>' +
+            '<div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left border-collapse">' +
+            '<thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500"><tr><th class="py-3 px-3.5">Nama</th><th class="py-3 px-3.5">Ruang</th><th class="py-3 px-3.5">Rombel</th><th class="py-3 px-3.5">Password Login</th><th class="py-3 px-3.5">Aksi</th></tr></thead>' +
+            '<tbody class="divide-y divide-slate-100">' + rows + '</tbody></table></div>' +
+            '<p class="text-[11px] text-slate-500 p-4 border-t border-slate-100">PIN buka-kunci siswa tidak ditampilkan di sini; hanya terlihat di Portal Proktor dan otomatis berganti tiap 5 menit. Password login proktor harus berbeda dari Password admin, guru, dan proktor lain.</p></div></div>';
+    }
+    window.renderAdminProctors = render;
+    window.PxAdmin = {
+        edit: function (id) { editId = id; render(); },
+        cancel: function () { editId = null; render(); },
+        del: function (id) {
+            var p = proctors.find(function (x) { return x.id === id; });
+            if (!p || !confirm("Hapus akun proktor " + p.name + "?")) return;
+            proctors = proctors.filter(function (x) { return x.id !== id; });
+            persist(); if (editId === id) editId = null; render();
+        },
+        save: function (ev) {
+            ev.preventDefault();
+            var name = $("pxName").value.trim(), pin = $("pxPin").value.trim(), room = $("pxRoom").value.trim();
+            var rombels = Array.prototype.map.call(document.querySelectorAll(".pxRombel:checked"), function (c) { return c.value; });
+            if (!name || pin.length < 4) { openDialog({ title: "Data Belum Lengkap", message: "Nama wajib diisi dan Password minimal 4 karakter." }); return; }
+            var clash = String(adminPin) === pin || teachers.some(function (t) { return String(t.pin) === pin; }) ||
+                proctors.some(function (p) { return p.id !== editId && String(p.pin) === pin; });
+            if (clash) { openDialog({ title: "Password Sudah Dipakai", message: "Password login proktor harus berbeda dari Password admin, guru, dan proktor lain." }); return; }
+            var ex = proctors.find(function (p) { return p.id === editId; });
+            if (ex) { ex.name = name; ex.room = room; ex.pin = pin; ex.rombels = rombels; }
+            else proctors.push({ id: "px" + uid(), name: name, room: room, pin: pin, rombels: rombels, secret: uid() + uid() });
+            editId = null; persist(); render();
+        }
+    };
+
+    window.Proktor = {
+        verifyUnlockPin: verifyUnlockPin,
+        current: function () { return current; },
+        count: function () { return proctors.length; }
+    };
+})();
+
 </script>
 </body>
 </html>
