@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manajemen Asesmen dan Kepanitiaan Terintergrasi SMP Negeri Satap 5 Rumbia</title>
+    <title>MAEKI' - Manajemen Asesmen dan Kepanitiaan Terintegrasi SMP Negeri Satap 5 Rumbia</title>
     <meta name="description" content="Aplikasi Ujian Berbasis Komputer (CBT) SMP Negeri Satap 5 Rumbia dengan portal siswa, guru mapel, dan admin/proktor." />
-    <meta property="og:title" content="Manajemen Asesmen dan Kepanitiaan Terintegrasi SMP Negeri Satap 5 Rumbia" />
+    <meta property="og:title" content="MAEKI' - Manajemen Asesmen dan Kepanitiaan Terintegrasi SMP Negeri Satap 5 Rumbia" />
     <meta property="og:description" content="Aplikasi Ujian Berbasis Komputer (CBT) SMP Negeri Satap 5 Rumbia dengan portal siswa, guru mapel, dan admin/proktor." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -172,7 +172,10 @@ Minimum version required to store current data is: `+i+`.
             -webkit-mask-image: linear-gradient(160deg, #000 0%, transparent 80%); mask-image: linear-gradient(160deg, #000 0%, transparent 80%); }
         .login-brand::after { content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background: linear-gradient(180deg, #ffd666 0%, #f5b324 55%, #ffffff 100%); }
         .login-brand [class*="text-teal-800"], .login-brand .login-steps, .login-brand .text-slate-700 { color: rgba(255,255,255,.95) !important; }
-        .login-title { font-size: clamp(1.7rem, 4.2vw, 3rem); line-height: 1.06; letter-spacing: -0.025em; max-width: 14ch; text-wrap: balance; color: #fff; text-shadow: 0 2px 18px rgba(10,25,80,.3); }
+        .login-title { line-height: 1.1; color: #fff; text-shadow: 0 2px 18px rgba(10,25,80,.3); }
+        .login-title-main { display: block; font-size: clamp(2.6rem, 6.2vw, 4.25rem); letter-spacing: 0.04em; line-height: 1; }
+        .login-title-school { display: block; margin-top: 10px; font-size: clamp(1.05rem, 2.1vw, 1.45rem); font-weight: 600; letter-spacing: -0.005em; line-height: 1.25; max-width: 22ch; text-wrap: balance; color: rgba(255,255,255,.95); }
+        .login-title-sub { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.35); max-width: 34ch; font-size: 12.5px; font-weight: 500; line-height: 1.5; letter-spacing: 0.01em; color: rgba(255,255,255,.82); }
         .login-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 30ch; }
         .login-steps li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; line-height: 1.4; }
         .login-step-no { width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--blue-d); background: #fff; }
@@ -935,8 +938,10 @@ Minimum version required to store current data is: `+i+`.
 
             <div class="relative z-10">
                 <h1 id="examTitleDisplay" class="login-title font-heading font-extrabold">
-                    CBT SMP Negeri Satap 5 Rumbia
+                    <span class="login-title-main">MAEKI'</span>
+                    <span id="examTitleSchool" class="login-title-school">di SMP Negeri Satap 5 Rumbia</span>
                 </h1>
+                <p class="login-title-sub">Manajemen Asesmen dan Kepanitiaan Terintegrasi</p>
                 <p id="examSubjectDisplay" class="hidden text-sm text-teal-800 mt-3">
                     Mata Pelajaran: Multi Mata Pelajaran
                 </p>
@@ -2818,8 +2823,8 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("examHeaderSchool").textContent = examConfig.schoolName;
             document.getElementById("resultSchoolName").textContent = examConfig.schoolName;
 
-            document.getElementById("examTitleDisplay").textContent = "Manajemen Asesmen dan Kepanitiaan Terintegrasi " + examConfig.schoolName;
-            document.title = "Manajemen Asesmen dan Kepanitiaan Terintegrasi " + examConfig.schoolName;
+            document.getElementById("examTitleSchool").textContent = "di " + examConfig.schoolName;
+            document.title = "MAEKI' - Manajemen Asesmen dan Kepanitiaan Terintegrasi " + examConfig.schoolName;
             document.getElementById("examHeaderTitle").textContent = examConfig.title;
 
             document.getElementById("examSubjectDisplay").textContent = "Mata Pelajaran: " + examConfig.subject;
