@@ -702,10 +702,10 @@ Minimum version required to store current data is: `+i+`.
                         </label>
                         <select id="inputQuestionRombel"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 focus:bg-white focus:border-blue-600 outline-none transition">
-                            <option value="">Semua Rombel</option>
+                            <option value="">— Pilih rombel / kelas —</option>
                         </select>
                         <span class="block text-[11px] text-slate-500 mt-1">
-                            Pilih rombel yang sudah terdaftar (dibuat admin / data siswa) untuk soal khusus kelas tersebut, atau pilih <strong>Semua Rombel</strong>.
+                            Pilih rombel yang sudah terdaftar (dibuat admin / data siswa) sebagai sasaran soal. <strong>Wajib dipilih</strong> agar soal hanya muncul untuk siswa kelas tersebut.
                         </span>
                     </div>
                 </div>
@@ -1523,7 +1523,7 @@ Minimum version required to store current data is: `+i+`.
             </div>
 
             <div class="bg-blue-50/70 border border-blue-200/80 rounded-xl px-4 py-3 text-xs text-blue-900">
-                Mapel aktif: <strong id="teacherInfoSubjectLabel">-</strong>. Unduh template CSV terpisah sesuai jenis soal (<strong>PG</strong>, <strong>Benar/Salah</strong>, <strong>Menjodohkan</strong>, atau <strong>Essay</strong>). Isi kolom <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200">rombel</code> (mis. <code class="bg-white px-1 rounded border border-blue-200">VII-A</code>, <code class="bg-white px-1 rounded border border-blue-200">VIII-A</code>, <code class="bg-white px-1 rounded border border-blue-200">IX-A</code>) atau kosongkan untuk semua rombel.
+                Mapel aktif: <strong id="teacherInfoSubjectLabel">-</strong>. Unduh template CSV terpisah sesuai jenis soal (<strong>PG</strong>, <strong>Benar/Salah</strong>, <strong>Menjodohkan</strong>, atau <strong>Essay</strong>). Isi kolom <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200">rombel</code> (mis. <code class="bg-white px-1 rounded border border-blue-200">VII-A</code>, <code class="bg-white px-1 rounded border border-blue-200">VIII-A</code>, <code class="bg-white px-1 rounded border border-blue-200">IX-A</code>) dan <strong>wajib diisi</strong> untuk setiap soal.
             </div>
 
             <div id="teacherQuestionsContainer" class="space-y-4"></div>
@@ -2202,77 +2202,12 @@ Minimum version required to store current data is: `+i+`.
         let draftPairs = [{ left: "", right: "" }, { left: "", right: "" }];
         let draftDistractors = [];
 
-        const DEFAULT_QUESTIONS = [
-            {
-                subject: "IPA",
-                rombel: "",
-                question: "Bagian sel tumbuhan yang berfungsi sebagai tempat berlangsungnya proses fotosintesis karena mengandung zat hijau daun adalah ...",
-                image: "",
-                options: {
-                    A: "Mitokondria",
-                    B: "Kloroplas",
-                    C: "Ribosom",
-                    D: "Vakuola"
-                },
-                optionImages: { A: "", B: "", C: "", D: "" },
-                answer: "B"
-            },
-            {
-                subject: "IPA",
-                rombel: "VIII-A",
-                question: "Perubahan wujud zat padat langsung menjadi gas tanpa melalui fase cair terlebih dahulu disebut ...",
-                image: "",
-                options: {
-                    A: "Mencair",
-                    B: "Mengembun",
-                    C: "Menyublim",
-                    D: "Mengkristal"
-                },
-                optionImages: { A: "", B: "", C: "", D: "" },
-                answer: "C"
-            },
-            {
-                subject: "IPA",
-                rombel: "",
-                question: "Sebuah benda bermassa 4 kg didorong dengan gaya sebesar 20 Newton. Jika percepatan a = F / m, berapakah nilai a?",
-                image: "",
-                options: {
-                    A: "5 m/s²",
-                    B: "16 m/s²",
-                    C: "24 m/s²",
-                    D: "80 m/s²"
-                },
-                optionImages: { A: "", B: "", C: "", D: "" },
-                answer: "A"
-            },
-            {
-                subject: "Matematika",
-                rombel: "VIII-B",
-                question: "Hasil dari 3/4 + 1/2 adalah ...",
-                image: "",
-                options: {
-                    A: "1",
-                    B: "1 1/4",
-                    C: "4/6",
-                    D: "7/8"
-                },
-                optionImages: { A: "", B: "", C: "", D: "" },
-                answer: "B"
-            },
-            {
-                subject: "Bahasa Indonesia",
-                rombel: "",
-                question: "Kalimat yang mengandung majas personifikasi di bawah ini adalah ...",
-                image: "",
-                options: {
-                    A: "Ayah membaca koran pagi di teras rumah.",
-                    B: "Angin berbisik lembut menyampaikan salam senja.",
-                    C: "Adik belajar matematika dengan tekun.",
-                    D: "Ibu membeli sayuran segar di pasar."
-                },
-                optionImages: { A: "", B: "", C: "", D: "" },
-                answer: "B"
-            }
+        // Soal contoh bawaan dikosongkan: bank soal hanya berisi soal yang diinput guru/admin.
+        const DEFAULT_QUESTIONS = [];
+        // Teks soal contoh lama, hanya dipakai untuk membersihkan target rombel VIII-A/VIII-B pada data lama.
+        const LEGACY_DEMO_QUESTION_TEXTS = [
+            "Perubahan wujud zat padat langsung menjadi gas tanpa melalui fase cair terlebih dahulu disebut ...",
+            "Hasil dari 3/4 + 1/2 adalah ..."
         ];
 
         /* =========================================================================
@@ -2405,6 +2340,22 @@ Minimum version required to store current data is: `+i+`.
         /* ---------- ID UNIK, PEMILIK SOAL, SESI UJIAN ---------- */
         function newEntityId(prefix) {
             return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        }
+
+        // Perbaikan bug: soal contoh bawaan dulu bertarget "VIII-A"/"VIII-B" sehingga rombel itu
+        // selalu muncul lagi di daftar rombel. Data lama yang sudah tersimpan dikembalikan ke "Semua Rombel".
+        function cleanupDemoQuestionRombels() {
+            const demoTexts = new Set(LEGACY_DEMO_QUESTION_TEXTS.map(t => String(t).trim()));
+            let changed = false;
+            questions.forEach(q => {
+                const r = normalizeRombelValue(q.rombel);
+                if ((r === "VIII-A" || r === "VIII-B") && demoTexts.has(String(q.question || "").trim())) {
+                    q.rombel = "";
+                    changed = true;
+                }
+            });
+            if (changed) safeStorageSet(STORAGE_KEYS.QUESTIONS, JSON.stringify(questions));
+            return changed;
         }
 
         function migrateQuestions() {
@@ -2604,7 +2555,7 @@ Minimum version required to store current data is: `+i+`.
             const sel = document.getElementById("inputQuestionRombel");
             if (sel) {
                 const cur = sel.value;
-                sel.innerHTML = '<option value="">Semua Rombel</option>' + list.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+                sel.innerHTML = '<option value="">— Pilih rombel / kelas —</option>' + list.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
                 sel.value = cur;
             }
             const tabBadge = document.getElementById("tabRombelCountBadge");
@@ -2798,6 +2749,7 @@ Minimum version required to store current data is: `+i+`.
             if (examConfig.schoolName === "SMP NEGERI NUSANTARA") examConfig.schoolName = DEFAULT_EXAM_CONFIG.schoolName;
             ensureTeacherDefaults();
             migrateQuestions();
+            cleanupDemoQuestionRombels();
             applyExamConfigToUI();
             updateRegisteredBanner();
             syncQuestionCountUI();
@@ -3841,7 +3793,7 @@ Minimum version required to store current data is: `+i+`.
                 { key: "VII", label: "Kelas VII", activeCls: "bg-sky-700 text-white", idleCls: "bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100" },
                 { key: "VIII", label: "Kelas VIII", activeCls: "bg-violet-700 text-white", idleCls: "bg-violet-50 border border-violet-200 text-violet-800 hover:bg-violet-100" },
                 { key: "IX", label: "Kelas IX", activeCls: "bg-rose-700 text-white", idleCls: "bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-100" },
-                { key: "__ALL_LEVEL__", label: "Lintas Kelas", activeCls: "bg-emerald-700 text-white", idleCls: "bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100" }
+                { key: "__ALL_LEVEL__", label: "Belum Ditentukan", activeCls: "bg-emerald-700 text-white", idleCls: "bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100" }
             ];
 
             container.innerHTML = levels.map(lv => {
@@ -3851,6 +3803,7 @@ Minimum version required to store current data is: `+i+`.
                     if (lv.key === "__ALL_LEVEL__") return !gl;
                     return gl === lv.key;
                 }).length;
+                if (lv.key === "__ALL_LEVEL__" && count === 0 && teacherLevelFilter !== lv.key) return "";
                 const isActive = teacherLevelFilter === lv.key;
                 return `<button type="button" onclick="selectTeacherLevelFilter('${lv.key}')"
                         class="px-3 py-1 rounded-lg text-[11px] font-bold transition ${isActive ? lv.activeCls : lv.idleCls}">
@@ -3888,7 +3841,7 @@ Minimum version required to store current data is: `+i+`.
                                 teacherRombelFilter === "__ALL_ROMBEL__"
                                     ? "bg-emerald-700 text-white"
                                     : "bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100"
-                            }">Lintas Rombel (${c})</button>
+                            }">Belum Ditentukan (${c})</button>
                 `);
             }
 
@@ -4220,10 +4173,23 @@ Minimum version required to store current data is: `+i+`.
             renderDistractorsEditor();
         }
 
+        // true saat admin membuka form edit soal milik guru mana pun
+        let questionModalAdminMode = false;
+
+        function openAdminQuestionEdit(id) {
+            const idx = questions.findIndex(q => q.id === id);
+            if (idx < 0) return;
+            questionModalAdminMode = true;
+            openQuestionModal(idx);
+            if (document.getElementById("questionFormModal").classList.contains("hidden")) questionModalAdminMode = false;
+        }
+
         function openQuestionModal(editIndex = -1) {
-            if (!activeTeacher) return;
+            if (!activeTeacher && !questionModalAdminMode) return;
             syncRombelSuggestions();
-            const subj = getActiveTeacherSubject();
+            const subj = questionModalAdminMode && questions[editIndex]
+                ? normalizeSubjectName(questions[editIndex].subject)
+                : getActiveTeacherSubject();
             const modal = document.getElementById("questionFormModal");
             const titleEl = document.getElementById("questionModalTitle");
             document.getElementById("questionModalSubjectSubtitle").textContent = `Mata pelajaran: ${subj}`;
@@ -4237,7 +4203,7 @@ Minimum version required to store current data is: `+i+`.
 
             if (editIndex >= 0 && questions[editIndex]) {
                 const q = normalizeQuestionRecord(questions[editIndex]);
-                if (q.teacherId !== activeTeacher.id) {
+                if (!questionModalAdminMode && q.teacherId !== activeTeacher.id) {
                     openDialog({
                         title: "Akses Ditolak",
                         message: "Soal ini dibuat oleh guru lain sehingga tidak bisa Anda ubah."
@@ -4245,7 +4211,14 @@ Minimum version required to store current data is: `+i+`.
                     return;
                 }
                 titleEl.textContent = `Edit Soal ${QUESTION_TYPES[q.type].label} (${subj})`;
-                document.getElementById("inputQuestionRombel").value = q.rombel || "";
+                {
+                    const selR = document.getElementById("inputQuestionRombel");
+                    const curR = normalizeRombelValue(q.rombel);
+                    if (curR && ![...selR.options].some(o => o.value === curR)) {
+                        selR.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(curR)}">${escapeHtml(curR)}</option>`);
+                    }
+                    selR.value = curR;
+                }
                 document.getElementById("inputQuestionWeight").value = q.weight;
                 document.getElementById("inputQuestionText").value = q.question;
                 document.getElementById("inputOptionA").value = q.options.A;
@@ -4295,6 +4268,7 @@ Minimum version required to store current data is: `+i+`.
         }
 
         function closeQuestionModal() {
+            questionModalAdminMode = false;
             const modal = document.getElementById("questionFormModal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
@@ -4302,14 +4276,25 @@ Minimum version required to store current data is: `+i+`.
 
         function saveQuestionForm(event) {
             event.preventDefault();
-            if (!activeTeacher) return;
-            const subj = getActiveTeacherSubject();
+            if (!activeTeacher && !questionModalAdminMode) return;
             const editIndex = parseInt(document.getElementById("editQuestionIndex").value, 10);
+            const editing = editIndex >= 0 && questions[editIndex];
+            if (questionModalAdminMode && !editing) return;
+            const subj = questionModalAdminMode ? normalizeSubjectName(questions[editIndex].subject) : getActiveTeacherSubject();
+            const ownerId = questionModalAdminMode ? questions[editIndex].teacherId : activeTeacher.id;
             const type = document.getElementById("inputQuestionType").value || "PG";
 
+            if (!normalizeRombelValue(document.getElementById("inputQuestionRombel").value)) {
+                openDialog({
+                    title: "Sasaran Kelas Belum Ditentukan",
+                    message: "Pilih Target Rombel / Kelas terlebih dahulu agar soal ini tidak muncul di kelas yang salah."
+                });
+                return;
+            }
+
             const raw = {
-                id: (editIndex >= 0 && questions[editIndex]) ? questions[editIndex].id : "",
-                teacherId: activeTeacher.id,
+                id: editing ? questions[editIndex].id : "",
+                teacherId: ownerId,
                 subject: subj,
                 rombel: document.getElementById("inputQuestionRombel").value,
                 question: document.getElementById("inputQuestionText").value.trim(),
@@ -4353,7 +4338,7 @@ Minimum version required to store current data is: `+i+`.
             if (!isValidQuestion(questionObj)) return;
 
             if (editIndex >= 0 && questions[editIndex]) {
-                if (questions[editIndex].teacherId !== activeTeacher.id) return;
+                if (!questionModalAdminMode && questions[editIndex].teacherId !== activeTeacher.id) return;
                 questions[editIndex] = questionObj;
             } else {
                 questions.push(questionObj);
@@ -4635,7 +4620,7 @@ Minimum version required to store current data is: `+i+`.
             if (key === "VII") return { label: "Kelas VII", order: 1, cls: "bg-sky-50 border-sky-200 text-sky-900", pill: "bg-sky-600 text-white" };
             if (key === "VIII") return { label: "Kelas VIII", order: 2, cls: "bg-violet-50 border-violet-200 text-violet-900", pill: "bg-violet-600 text-white" };
             if (key === "IX") return { label: "Kelas IX", order: 3, cls: "bg-rose-50 border-rose-200 text-rose-900", pill: "bg-rose-600 text-white" };
-            return { label: "Lintas Kelas / Semua Tingkat", order: 4, cls: "bg-emerald-50 border-emerald-200 text-emerald-900", pill: "bg-emerald-600 text-white" };
+            return { label: "Sasaran Kelas Belum Ditentukan", order: 4, cls: "bg-emerald-50 border-emerald-200 text-emerald-900", pill: "bg-emerald-600 text-white" };
         }
 
         function getFilteredAdminQuestions() {
@@ -4744,7 +4729,7 @@ Minimum version required to store current data is: `+i+`.
             const gb = getGradeBadgeStyle(getRombelGradeLevel(q.rombel));
             const rombelBadge = q.rombel
                 ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${escapeHtml(q.rombel)}</span>`
-                : `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-semibold">Semua Rombel</span>`;
+                : `<span class="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-300 text-rose-700 text-[11px] font-bold">⚠ Sasaran belum ditentukan</span>`;
             const safeId = escapeHtml(q.id);
             return `
                 <div class="flex items-start gap-3 p-3.5 border-t border-slate-100 first:border-t-0 hover:bg-slate-50/60 transition">
@@ -4765,6 +4750,8 @@ Minimum version required to store current data is: `+i+`.
                     <div class="flex items-center gap-1 shrink-0">
                         <button type="button" onclick="toggleAdminQDetail('${safeId}')"
                                 class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition">${isOpen ? "Tutup" : "Detail"}</button>
+                        <button type="button" onclick="openAdminQuestionEdit('${safeId}')"
+                                class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">Edit</button>
                         <button type="button" onclick="confirmAdminDeleteQuestion('${safeId}')"
                                 class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Hapus</button>
                     </div>
@@ -4802,10 +4789,11 @@ Minimum version required to store current data is: `+i+`.
                 { key: "VII", label: "Kelas VII", on: "bg-sky-700 text-white border-sky-700", off: "bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100" },
                 { key: "VIII", label: "Kelas VIII", on: "bg-violet-700 text-white border-violet-700", off: "bg-violet-50 text-violet-800 border-violet-200 hover:bg-violet-100" },
                 { key: "IX", label: "Kelas IX", on: "bg-rose-700 text-white border-rose-700", off: "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100" },
-                { key: "__ALL_LEVEL__", label: "Lintas Kelas", on: "bg-emerald-700 text-white border-emerald-700", off: "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100" }
+                { key: "__ALL_LEVEL__", label: "Belum Ditentukan", on: "bg-emerald-700 text-white border-emerald-700", off: "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100" }
             ];
             const levelChipsHtml = levelDefs.map(lv => {
                 const n = allEntries.filter(q => lv.key === "ALL" || getAdminQGradeKey(q.rombel) === lv.key).length;
+                if (lv.key === "__ALL_LEVEL__" && n === 0 && adminQState.level !== lv.key) return "";
                 const active = adminQState.level === lv.key;
                 return `<button type="button" onclick="setAdminQState('level','${lv.key}')"
                         class="px-3 py-1 rounded-lg border text-[11px] font-bold transition ${active ? lv.on : lv.off}">${lv.label} (${n})</button>`;
@@ -4817,7 +4805,7 @@ Minimum version required to store current data is: `+i+`.
             }).join("");
 
             const rombelOpts = `<option value="ALL">Semua Rombel</option>` +
-                (hasLintasRombel ? `<option value="__ALL_ROMBEL__"${adminQState.rombel === "__ALL_ROMBEL__" ? " selected" : ""}>Lintas Rombel (${rombelPool.filter(q => !normalizeRombelValue(q.rombel)).length})</option>` : "") +
+                (hasLintasRombel ? `<option value="__ALL_ROMBEL__"${adminQState.rombel === "__ALL_ROMBEL__" ? " selected" : ""}>Belum Ditentukan (${rombelPool.filter(q => !normalizeRombelValue(q.rombel)).length})</option>` : "") +
                 allRombels.map(r => {
                     const n = rombelPool.filter(q => normalizeRombelValue(q.rombel) === r).length;
                     return `<option value="${escapeHtml(r)}"${adminQState.rombel === r ? " selected" : ""}>${escapeHtml(r)} (${n})</option>`;
@@ -5115,8 +5103,7 @@ Minimum version required to store current data is: `+i+`.
                     "tipe,pertanyaan,kunci,rombel\n" +
                     `"BS","Contoh pernyataan Benar/Salah ${subj} untuk Kelas VII (VII-A) ...","Benar","VII-A"\n` +
                     `"BS","Contoh pernyataan Benar/Salah ${subj} untuk Kelas VIII (VIII-A) ...","Salah","VIII-A"\n` +
-                    `"BS","Contoh pernyataan Benar/Salah ${subj} untuk Kelas IX (IX-A) ...","Benar","IX-A"\n` +
-                    `"BS","Contoh pernyataan Benar/Salah ${subj} untuk semua kelas ...","Salah",""\n`;
+                    `"BS","Contoh pernyataan Benar/Salah ${subj} untuk Kelas IX (IX-A) ...","Benar","IX-A"\n`;
                 fileName = `template_benar_salah_${safeSubj}.csv`;
             } else if (templateType === "JODOH") {
                 csvContent =
@@ -5137,8 +5124,7 @@ Minimum version required to store current data is: `+i+`.
                     "tipe,pertanyaan,a,b,c,d,kunci,rombel\n" +
                     `"PG","Contoh soal Pilihan Ganda ${subj} khusus Kelas VII (VII-A) ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","A","VII-A"\n` +
                     `"PG","Contoh soal Pilihan Ganda ${subj} khusus Kelas VIII (VIII-A) ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","B","VIII-A"\n` +
-                    `"PG","Contoh soal Pilihan Ganda ${subj} khusus Kelas IX (IX-A) ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","C","IX-A"\n` +
-                    `"PG","Contoh soal Pilihan Ganda ${subj} untuk semua rombel ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","D",""\n`;
+                    `"PG","Contoh soal Pilihan Ganda ${subj} khusus Kelas IX (IX-A) ...","Pilihan A","Pilihan B","Pilihan C","Pilihan D","C","IX-A"\n`;
                 fileName = `template_pilihan_ganda_${safeSubj}.csv`;
             }
 
@@ -5329,6 +5315,11 @@ Minimum version required to store current data is: `+i+`.
                     }
 
                     importedQuestions = importedQuestions.map(q => ({ ...q, teacherId: activeTeacher.id }));
+
+                    const noTargetCount = importedQuestions.filter(q => !normalizeRombelValue(q.rombel)).length;
+                    if (noTargetCount > 0) {
+                        throw new Error(`${noTargetCount} dari ${importedQuestions.length} soal belum memiliki sasaran rombel/kelas. Isi kolom rombel pada setiap soal (mis. VII, VIII, IXA sesuai daftar rombel), lalu impor ulang.`);
+                    }
 
                     if (importedQuestions.length === 0) {
                         throw new Error("Tidak ditemukan butir soal yang valid. Pilihan ganda: pertanyaan, A, B, C, D dan kunci wajib terisi. Benar/Salah: pertanyaan dan kunci. Menjodohkan: pertanyaan dan minimal 2 pasangan (format kiri=kanan dipisah |).");
@@ -6081,6 +6072,22 @@ Minimum version required to store current data is: `+i+`.
             if (!name) return;
             const studentCount = registeredStudents.filter(s => normalizeRombelValue(s.className) === name).length;
             const questionCount = questions.filter(q => normalizeRombelValue(q.rombel) === name).length;
+
+            if (studentCount === 0 && questionCount > 0) {
+                openDialog({
+                    title: "Hapus Rombel?",
+                    message: `Rombel "${name}" hanya dipakai oleh ${questionCount} soal (tidak ada siswa). Jika dihapus, target soal tersebut diubah menjadi "Semua Rombel".`,
+                    showCancel: true,
+                    confirmText: "Ya, Hapus",
+                    onConfirm: () => {
+                        questions.forEach(q => { if (normalizeRombelValue(q.rombel) === name) q.rombel = ""; });
+                        safeStorageSet(STORAGE_KEYS.QUESTIONS, JSON.stringify(questions));
+                        managedRombels = managedRombels.filter(r => r !== name);
+                        saveManagedRombels();
+                    }
+                });
+                return;
+            }
 
             if (studentCount > 0 || questionCount > 0) {
                 openDialog({
