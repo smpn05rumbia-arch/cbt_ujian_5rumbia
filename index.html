@@ -2141,6 +2141,8 @@ Minimum version required to store current data is: `+i+`.
             const h = { apikey: SB_KEY, ...extra };
             if (sbAuthState && sbAuthState.access_token) {
                 h.Authorization = "Bearer " + sbAuthState.access_token;
+            } else if (String(SB_KEY).startsWith("eyJ")) {
+                h.Authorization = "Bearer " + SB_KEY;
             }
             return h;
         }
@@ -2198,9 +2200,18 @@ Minimum version required to store current data is: `+i+`.
                 headers: sbAuthHeaders({ "Content-Type": "application/json", ...(opts.headers || {}) })
             });
             let r = await doFetch();
-            if (r.status === 401 && sbAuthState && sbAuthState.refresh_token) {
-                const refreshed = await sbRefreshAuthToken();
-                if (refreshed) r = await doFetch();
+            if (r.status === 401 && sbAuthState) {
+                let refreshed = false;
+                if (sbAuthState.refresh_token) {
+                    refreshed = await sbRefreshAuthToken();
+                    if (refreshed) r = await doFetch();
+                }
+                if (r.status === 401) {
+                    sbAuthState = null;
+                    try { sessionStorage.removeItem(SB_AUTH_STORAGE_KEY); } catch (e) {}
+                    const method = String((opts && opts.method) || "GET").toUpperCase();
+                    if (method === "GET") r = await doFetch();
+                }
             }
             try { const d = Date.parse(r.headers.get("Date") || ""); if (isFinite(d)) window.__srvOffset = d - Date.now(); } catch (e) {}
             if (!r.ok) throw new Error(r.status + " " + (await r.text()));
@@ -2235,10 +2246,12 @@ Minimum version required to store current data is: `+i+`.
                     if (key in remote) localStorage.setItem(key, remote[key]);
                     else if (sbHasAuthSession() && localStorage.getItem(key)) sbSchedulePush(key, localStorage.getItem(key));
                 });
+                window.__sbLastError = "";
                 window.__sbPullOk = true;
                 return true;
             } catch (e) {
                 console.error("Supabase pull gagal:", e);
+                window.__sbLastError = (e && e.message) ? e.message : String(e);
                 window.__sbPullOk = false;
                 return false;
             }
@@ -3105,9 +3118,10 @@ Minimum version required to store current data is: `+i+`.
             } catch (e) { /* diabaikan */ }
             if (!(window.StaffSession && StaffSession.restore())) setTimeout(tryResumeExamSession, 0);
             if (!sbOk) {
+                const detail = window.__sbLastError ? (" Penyebab: " + window.__sbLastError) : "";
                 openDialog({
                     title: "Database Tidak Terhubung",
-                    message: "Aplikasi tidak dapat terhubung ke database (Supabase). Data yang tampil hanya dari browser ini dan perubahan tidak dibagikan ke perangkat lain. Periksa koneksi internet lalu muat ulang halaman."
+                    message: "Aplikasi tidak dapat terhubung ke database (Supabase). Data yang tampil hanya dari browser ini dan perubahan tidak dibagikan ke perangkat lain. Periksa koneksi internet, status proyek Supabase, serta konfigurasi tabel/RLS lalu muat ulang halaman." + detail
                 });
             }
         };
@@ -7688,6 +7702,10 @@ Minimum version required to store current data is: `+i+`.
 
     // Gabungkan hanya data milik guru ini ke data guru lain di server agar tidak saling menimpa
     async function syncMine(tid, snapshot) {
+        if (typeof sbHasAuthSession === "function" && !sbHasAuthSession()) {
+            setStatus("Tersimpan di browser saja (login ulang server guru agar sinkron ke Supabase)", true);
+            return;
+        }
         try {
             let remote = {};
             const rows = await sbReq("app_settings?select=value&key=eq." + GK);
@@ -7705,7 +7723,8 @@ Minimum version required to store current data is: `+i+`.
             setStatus("Tersimpan ke database");
         } catch (e) {
             console.error("Sinkron nilai gagal:", e);
-            setStatus("Tersimpan di browser (database tidak terjangkau)", true);
+            const reason = (e && e.message) ? String(e.message).slice(0, 140) : "database tidak terjangkau";
+            setStatus("Gagal simpan ke Supabase: " + reason, true);
         }
     }
 
@@ -7715,7 +7734,7 @@ Minimum version required to store current data is: `+i+`.
         el.textContent = msg;
         el.className = "text-[11px] font-semibold " + (warn ? "text-rose-600" : "text-emerald-700");
         clearTimeout(statusTimer);
-        statusTimer = setTimeout(() => { if (el) el.textContent = ""; }, 4000);
+        statusTimer = setTimeout(() => { if (el) el.textContent = ""; }, warn ? 12000 : 4000);
     }
 
     /* ---------- HELPER KELAS / SISWA ---------- */
@@ -8281,8 +8300,10 @@ Minimum version required to store current data is: `+i+`.
 
         const comps = visibleComps();
         const cols = [];
+        const recapStartIdx = head.findIndex(h => ["rata harian", "rata h"].includes(h.toLowerCase()));
         head.forEach((h, idx) => {
             if (idx === nisnIdx || !h) return;
+            if (recapStartIdx >= 0 && idx >= recapStartIdx) return;
             if (SYSTEM_HEADERS.includes(h.toLowerCase())) return;
             const m = h.match(/^(.*?)\s*\((harian|pts|pas)[^)]*\)\s*$/i); // dukung template lama
             const name = (m ? m[1] : h).trim();
