@@ -589,9 +589,14 @@ Minimum version required to store current data is: `+i+`.
                     <input type="password" id="teacherPinInput" placeholder="Masukkan Password guru" required
                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                 </div>
+                <div>
+                    <label for="teacherSbPassInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Server Guru (Supabase)</label>
+                    <input type="password" id="teacherSbPassInput" placeholder="Password akun guru@smpn5rumbia.local" required
+                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                </div>
                 <div class="flex justify-end gap-2 pt-1">
                     <button type="button" onclick="closeStaffLoginModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Masuk Guru</button>
+                    <button type="submit" id="teacherLoginSubmitBtn" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Masuk Guru</button>
                 </div>
             </form>
 
@@ -607,9 +612,14 @@ Minimum version required to store current data is: `+i+`.
                     <input type="password" id="proktorPinInput" placeholder="Masukkan Password proktor" required
                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                 </div>
+                <div>
+                    <label for="proktorSbPassInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Server Operator (Supabase)</label>
+                    <input type="password" id="proktorSbPassInput" placeholder="Password akun operator@smpn5rumbia.local" required
+                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                </div>
                 <div class="flex justify-end gap-2 pt-1">
                     <button type="button" onclick="closeStaffLoginModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Masuk Proktor</button>
+                    <button type="submit" id="proktorLoginSubmitBtn" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Masuk Proktor</button>
                 </div>
             </form>
 
@@ -620,9 +630,14 @@ Minimum version required to store current data is: `+i+`.
                     <input type="password" id="adminPinInput" placeholder="Default: 1234" required
                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                 </div>
+                <div>
+                    <label for="adminSbPassInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password Server Operator (Supabase)</label>
+                    <input type="password" id="adminSbPassInput" placeholder="Password akun operator@smpn5rumbia.local" required
+                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                </div>
                 <div class="flex justify-end gap-2 pt-1">
                     <button type="button" onclick="closeStaffLoginModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Masuk Admin</button>
+                    <button type="submit" id="adminLoginSubmitBtn" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition">Masuk Admin</button>
                 </div>
             </form>
         </div>
@@ -2071,6 +2086,11 @@ Minimum version required to store current data is: `+i+`.
         /* ===== SUPABASE START ===== */
         const SB_URL = "https://odjlystznfuincznkgrq.supabase.co";
         const SB_KEY = "sb_publishable_-3ymhFW3N6XfDDQzU7XNfw_y2n9QE9D";
+        const SB_AUTH_STORAGE_KEY = "cbt_sb_auth_v1";
+        const SB_AUTH_EMAILS = {
+            teacher: "guru@smpn5rumbia.local",
+            operator: "operator@smpn5rumbia.local"
+        };
         const SB_ARRAYS = {
             [STORAGE_KEYS.TEACHERS]: { t: "teachers", pk: "id", ord: true, row: o => ({ id: o.id, name: o.name, subject: o.subject, pin: o.pin, data: o }) },
             [STORAGE_KEYS.STUDENTS]: { t: "students", pk: "nisn", ord: false, row: o => ({ nisn: o.nisn, name: o.name, rombel: o.className || "", data: o }) },
@@ -2081,12 +2101,107 @@ Minimum version required to store current data is: `+i+`.
         const sbSeen = {};
         const sbTimers = {};
         let sbQueue = Promise.resolve();
+        let sbAuthState = (function () {
+            try {
+                const raw = sessionStorage.getItem(SB_AUTH_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) { return null; }
+        })();
+        let sbRefreshPromise = null;
+
+        function sbHasAuthSession() {
+            return !!(sbAuthState && sbAuthState.access_token);
+        }
+
+        function sbSaveAuthState(data, roleKey) {
+            if (!data || !data.access_token) return;
+            const expiresIn = Number(data.expires_in) || 3600;
+            sbAuthState = {
+                access_token: data.access_token,
+                refresh_token: data.refresh_token || (sbAuthState ? sbAuthState.refresh_token : ""),
+                expires_at: Date.now() + (expiresIn * 1000),
+                role: roleKey || (sbAuthState ? sbAuthState.role : "")
+            };
+            try { sessionStorage.setItem(SB_AUTH_STORAGE_KEY, JSON.stringify(sbAuthState)); } catch (e) {}
+        }
+
+        function sbAuthLogout() {
+            const token = sbAuthState && sbAuthState.access_token;
+            sbAuthState = null;
+            try { sessionStorage.removeItem(SB_AUTH_STORAGE_KEY); } catch (e) {}
+            if (token) {
+                fetch(SB_URL + "/auth/v1/logout", {
+                    method: "POST",
+                    headers: { apikey: SB_KEY, Authorization: "Bearer " + token }
+                }).catch(() => {});
+            }
+        }
+
+        function sbAuthHeaders(extra = {}) {
+            const h = { apikey: SB_KEY, ...extra };
+            if (sbAuthState && sbAuthState.access_token) {
+                h.Authorization = "Bearer " + sbAuthState.access_token;
+            }
+            return h;
+        }
+
+        async function sbAuthLogin(roleKey, password) {
+            const email = SB_AUTH_EMAILS[roleKey] || SB_AUTH_EMAILS.teacher;
+            const r = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+                method: "POST",
+                headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password: String(password || "") })
+            });
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok || !data.access_token) {
+                const msg = data.error_description || data.msg || data.message || "Email atau password server Supabase tidak sesuai.";
+                throw new Error(msg);
+            }
+            sbSaveAuthState(data, roleKey);
+            return data;
+        }
+
+        async function sbRefreshAuthToken() {
+            if (!sbAuthState || !sbAuthState.refresh_token) return false;
+            if (sbRefreshPromise) return sbRefreshPromise;
+            sbRefreshPromise = (async () => {
+                try {
+                    const r = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
+                        method: "POST",
+                        headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+                        body: JSON.stringify({ refresh_token: sbAuthState.refresh_token })
+                    });
+                    const data = await r.json().catch(() => ({}));
+                    if (!r.ok || !data.access_token) return false;
+                    sbSaveAuthState(data, sbAuthState.role);
+                    return true;
+                } catch (e) {
+                    return false;
+                } finally {
+                    sbRefreshPromise = null;
+                }
+            })();
+            return sbRefreshPromise;
+        }
+
+        async function sbEnsureFreshToken() {
+            if (!sbAuthState || !sbAuthState.access_token) return;
+            if (sbAuthState.expires_at && Date.now() > sbAuthState.expires_at - 60000) {
+                await sbRefreshAuthToken();
+            }
+        }
 
         async function sbReq(path, opts = {}) {
-            const r = await fetch(SB_URL + "/rest/v1/" + path, {
+            await sbEnsureFreshToken();
+            const doFetch = () => fetch(SB_URL + "/rest/v1/" + path, {
                 ...opts,
-                headers: { apikey: SB_KEY, "Content-Type": "application/json", ...(opts.headers || {}) }
+                headers: sbAuthHeaders({ "Content-Type": "application/json", ...(opts.headers || {}) })
             });
+            let r = await doFetch();
+            if (r.status === 401 && sbAuthState && sbAuthState.refresh_token) {
+                const refreshed = await sbRefreshAuthToken();
+                if (refreshed) r = await doFetch();
+            }
             try { const d = Date.parse(r.headers.get("Date") || ""); if (isFinite(d)) window.__srvOffset = d - Date.now(); } catch (e) {}
             if (!r.ok) throw new Error(r.status + " " + (await r.text()));
             const txt = await r.text();
@@ -2108,7 +2223,7 @@ Minimum version required to store current data is: `+i+`.
                     if (objs.length) {
                         objs.forEach(o => { sbSeen[key][o[cfg.pk]] = JSON.stringify(o); });
                         localStorage.setItem(key, JSON.stringify(objs));
-                    } else {
+                    } else if (sbHasAuthSession()) {
                         const local = localStorage.getItem(key);
                         if (local) sbSchedulePush(key, local);
                     }
@@ -2118,11 +2233,13 @@ Minimum version required to store current data is: `+i+`.
                 st.forEach(r => { if (r.value && typeof r.value.v === "string") remote[r.key] = r.value.v; });
                 SB_SETTINGS.forEach(key => {
                     if (key in remote) localStorage.setItem(key, remote[key]);
-                    else if (localStorage.getItem(key)) sbSchedulePush(key, localStorage.getItem(key));
+                    else if (sbHasAuthSession() && localStorage.getItem(key)) sbSchedulePush(key, localStorage.getItem(key));
                 });
+                window.__sbPullOk = true;
                 return true;
             } catch (e) {
                 console.error("Supabase pull gagal:", e);
+                window.__sbPullOk = false;
                 return false;
             }
         }
@@ -2136,7 +2253,9 @@ Minimum version required to store current data is: `+i+`.
         }
 
         async function sbPush(key, value) {
+            const isAuthed = sbHasAuthSession();
             if (SB_SETTINGS.includes(key)) {
+                if (!isAuthed) return;
                 await sbReq("app_settings?on_conflict=key", {
                     method: "POST",
                     headers: { Prefer: "resolution=merge-duplicates" },
@@ -2146,6 +2265,7 @@ Minimum version required to store current data is: `+i+`.
             }
             const cfg = SB_ARRAYS[key];
             if (!cfg) return;
+            if (!isAuthed && key !== STORAGE_KEYS.RESULTS) return;
             let arr;
             try { arr = JSON.parse(value); } catch (e) { return; }
             if (!Array.isArray(arr)) return;
@@ -2159,17 +2279,20 @@ Minimum version required to store current data is: `+i+`.
                 now[o[cfg.pk]] = js;
                 if (seen[o[cfg.pk]] !== js) rows.push(cfg.row(stored));
             });
+            const preferHeader = isAuthed ? "resolution=merge-duplicates" : "resolution=ignore-duplicates";
             for (let i = 0; i < rows.length; i += 50) {
                 await sbReq(`${cfg.t}?on_conflict=${cfg.pk}`, {
                     method: "POST",
-                    headers: { Prefer: "resolution=merge-duplicates" },
+                    headers: { Prefer: preferHeader },
                     body: JSON.stringify(rows.slice(i, i + 50))
                 });
             }
-            const gone = Object.keys(seen).filter(id => !(id in now));
-            for (let i = 0; i < gone.length; i += 50) {
-                const list = gone.slice(i, i + 50).map(x => '"' + String(x).replace(/"/g, "") + '"').join(",");
-                await sbReq(`${cfg.t}?${cfg.pk}=in.(${list})`, { method: "DELETE" });
+            if (isAuthed) {
+                const gone = Object.keys(seen).filter(id => !(id in now));
+                for (let i = 0; i < gone.length; i += 50) {
+                    const list = gone.slice(i, i + 50).map(x => '"' + String(x).replace(/"/g, "") + '"').join(",");
+                    await sbReq(`${cfg.t}?${cfg.pk}=in.(${list})`, { method: "DELETE" });
+                }
             }
             sbSeen[key] = now;
         }
@@ -3196,6 +3319,9 @@ Minimum version required to store current data is: `+i+`.
             populateTeacherSelectOptions();
             document.getElementById("teacherPinInput").value = "";
             document.getElementById("adminPinInput").value = "";
+            if (document.getElementById("teacherSbPassInput")) document.getElementById("teacherSbPassInput").value = "";
+            if (document.getElementById("adminSbPassInput")) document.getElementById("adminSbPassInput").value = "";
+            if (document.getElementById("proktorSbPassInput")) document.getElementById("proktorSbPassInput").value = "";
             switchLoginRoleTab(defaultRole);
             modal.classList.remove("hidden");
             modal.classList.add("flex");
@@ -3234,10 +3360,12 @@ Minimum version required to store current data is: `+i+`.
             }
         }
 
-        function verifyTeacherLogin(event) {
+        async function verifyTeacherLogin(event) {
             event.preventDefault();
             const teacherId = document.getElementById("teacherSelectInput").value;
             const enteredPin = document.getElementById("teacherPinInput").value.trim();
+            const sbPassEl = document.getElementById("teacherSbPassInput");
+            const sbPass = sbPassEl ? sbPassEl.value : "";
 
             const found = teachers.find(t => t.id === teacherId);
             if (!found) {
@@ -3258,8 +3386,26 @@ Minimum version required to store current data is: `+i+`.
                 return;
             }
 
-            closeStaffLoginModal();
-            enterTeacherPortal(found, "bank");
+            const btn = document.getElementById("teacherLoginSubmitBtn");
+            const origText = btn ? btn.textContent : "";
+            if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
+            try {
+                await sbAuthLogin("teacher", sbPass);
+                if (!window.__sbPullOk) {
+                    await sbPullAll();
+                    loadAdminData();
+                }
+                closeStaffLoginModal();
+                const latestTeacher = teachers.find(t => t.id === found.id) || found;
+                enterTeacherPortal(latestTeacher, "bank");
+            } catch (err) {
+                openDialog({
+                    title: "Login Server Guru Gagal",
+                    message: "Password server akun guru@smpn5rumbia.local tidak sesuai atau koneksi bermasalah. (" + err.message + ")"
+                });
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = origText; }
+            }
         }
 
         function enterTeacherPortal(found, tab) {
@@ -3280,9 +3426,11 @@ Minimum version required to store current data is: `+i+`.
             if (window.StaffSession) StaffSession.save({ role: "teacher", id: found.id, tab: tab || "bank" });
         }
 
-        function verifyAdminPin(event) {
+        async function verifyAdminPin(event) {
             event.preventDefault();
             const enteredPin = document.getElementById("adminPinInput").value.trim();
+            const sbPassEl = document.getElementById("adminSbPassInput");
+            const sbPass = sbPassEl ? sbPassEl.value : "";
             if (enteredPin !== adminPin) {
                 closeStaffLoginModal();
                 openDialog({
@@ -3291,8 +3439,25 @@ Minimum version required to store current data is: `+i+`.
                 });
                 return;
             }
-            closeStaffLoginModal();
-            enterAdminPortal("teachers");
+            const btn = document.getElementById("adminLoginSubmitBtn");
+            const origText = btn ? btn.textContent : "";
+            if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
+            try {
+                await sbAuthLogin("operator", sbPass);
+                if (!window.__sbPullOk) {
+                    await sbPullAll();
+                    loadAdminData();
+                }
+                closeStaffLoginModal();
+                enterAdminPortal("teachers");
+            } catch (err) {
+                openDialog({
+                    title: "Login Server Operator Gagal",
+                    message: "Password server akun operator@smpn5rumbia.local tidak sesuai atau koneksi bermasalah. (" + err.message + ")"
+                });
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = origText; }
+            }
         }
 
         function enterAdminPortal(tab) {
@@ -3308,6 +3473,7 @@ Minimum version required to store current data is: `+i+`.
 
         function logoutStaffPortal() {
             activeTeacher = null;
+            sbAuthLogout();
             if (window.Monitor) Monitor.hide();
             if (window.StaffSession) StaffSession.clear();
             showView("viewStart");
@@ -9005,7 +9171,7 @@ window.ExamGuard = (function () {
 
     async function readLock() {
         var url = SB_URL + "/rest/v1/app_settings?select=value&key=eq." + encodeURIComponent(lockKey(ctx));
-        var r = await fetch(url, { headers: { apikey: SB_KEY } });
+        var r = await fetch(url, { headers: sbAuthHeaders() });
         if (!r.ok) throw new Error("kunci sesi " + r.status);
         var rows = await r.json();
         var t = Date.parse(r.headers.get("Date") || "");
@@ -9181,6 +9347,7 @@ window.StaffSession = (function () {
     function restore() {
         var s = read();
         if (!s) { unhide(); return false; }
+        if (typeof sbHasAuthSession === "function" && !sbHasAuthSession()) { clear(); return false; }
         try {
             if (s.role === "teacher") {
                 var t = teachers.find(function (x) { return x.id === s.id; });
@@ -9231,7 +9398,8 @@ window.Monitor = (function () {
 
     /* ---------- Ambil data ---------- */
     async function getJson(path) {
-        var r = await fetch(SB_URL + "/rest/v1/" + path, { headers: { apikey: SB_KEY } });
+        if (typeof sbEnsureFreshToken === "function") await sbEnsureFreshToken();
+        var r = await fetch(SB_URL + "/rest/v1/" + path, { headers: sbAuthHeaders() });
         if (!r.ok) throw new Error(path.split("?")[0] + " " + r.status);
         return { data: await r.json(), date: r.headers.get("Date") };
     }
@@ -9695,16 +9863,37 @@ window.Monitor = (function () {
         ticker = setInterval(tick, 1000);
         Monitor.show("p");
     };
-    window.verifyProktorLogin = function (event) {
+    window.verifyProktorLogin = async function (event) {
         event.preventDefault();
         var id = $("proktorSelectInput").value, pin = $("proktorPinInput").value.trim();
+        var sbPassEl = $("proktorSbPassInput");
+        var sbPass = sbPassEl ? sbPassEl.value : "";
         var p = proctors.find(function (x) { return x.id === id; });
-        closeStaffLoginModal();
         if (!p || String(p.pin) !== pin) {
+            closeStaffLoginModal();
             openDialog({ title: "Password Proktor Salah", message: "Password login proktor yang Anda masukkan tidak sesuai." });
             return;
         }
-        enterProktorPortal(p);
+        var btn = $("proktorLoginSubmitBtn");
+        var origText = btn ? btn.textContent : "";
+        if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
+        try {
+            await sbAuthLogin("operator", sbPass);
+            if (!window.__sbPullOk) {
+                await sbPullAll();
+                loadAdminData();
+            }
+            closeStaffLoginModal();
+            var latestP = proctors.find(function (x) { return x.id === p.id; }) || p;
+            enterProktorPortal(latestP);
+        } catch (err) {
+            openDialog({
+                title: "Login Server Operator Gagal",
+                message: "Password server akun operator@smpn5rumbia.local tidak sesuai atau koneksi bermasalah. (" + err.message + ")"
+            });
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = origText; }
+        }
     };
     var baseLogout = window.logoutStaffPortal;
     window.logoutStaffPortal = function () {
