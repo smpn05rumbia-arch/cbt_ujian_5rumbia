@@ -49,17 +49,14 @@ Minimum version required to store current data is: `+i+`.
         const SB_URL = "https://odjlystznfuincznkgrq.supabase.co";
         const SB_KEY = "sb_publishable_-3ymhFW3N6XfDDQzU7XNfw_y2n9QE9D";
         const SB_AUTH_STORAGE_KEY = "cbt_sb_auth_v1";
-        const SB_AUTH_EMAILS = {
-            teacher: "guru@smpn5rumbia.local",
-            operator: "operator@smpn5rumbia.local"
-        };
+        const SB_AKUN_DOMAIN = "@smpn5rumbia.local";   // nama pengguna "guru.ipa" = akun guru.ipa@smpn5rumbia.local
         const SB_ARRAYS = {
-            [STORAGE_KEYS.TEACHERS]: { t: "teachers", pk: "id", ord: true, row: o => ({ id: o.id, name: o.name, subject: o.subject, pin: o.pin, data: o }) },
+            [STORAGE_KEYS.TEACHERS]: { t: "teachers", pk: "id", ord: true, row: o => ({ id: o.id, name: o.name, subject: o.subject, data: o }) },
             [STORAGE_KEYS.STUDENTS]: { t: "students", pk: "nisn", ord: false, row: o => ({ nisn: o.nisn, name: o.name, rombel: o.className || "", data: o }) },
             [STORAGE_KEYS.QUESTIONS]: { t: "questions", pk: "id", ord: true, row: o => ({ id: o.id, teacher_id: o.teacherId, subject: o.subject, rombel: o.rombel, type: o.type, data: o }) },
             [STORAGE_KEYS.RESULTS]: { t: "results", pk: "id", ord: false, row: o => ({ id: o.id, nisn: o.nisn, subject: o.subject, score: o.score, data: o }) }
         };
-        const SB_SETTINGS = [STORAGE_KEYS.ADMIN_PIN, STORAGE_KEYS.EXAM_CONFIG, STORAGE_KEYS.ROMBELS, STORAGE_KEYS.PROCTORS, STORAGE_KEYS.ADMDOCS];
+        const SB_SETTINGS = [STORAGE_KEYS.EXAM_CONFIG, STORAGE_KEYS.ROMBELS, STORAGE_KEYS.PROCTORS, STORAGE_KEYS.ADMDOCS];
         const sbSeen = {};
         const sbTimers = {};
         let sbQueue = Promise.resolve();
@@ -75,14 +72,17 @@ Minimum version required to store current data is: `+i+`.
             return !!(sbAuthState && sbAuthState.access_token);
         }
 
-        function sbSaveAuthState(data, roleKey) {
+        // Siapa yang sedang login: { peran: "admin"|"guru"|"proktor", ref, nama_pengguna } dari server.
+        function sbMe() { return (sbAuthState && sbAuthState.me) || null; }
+
+        function sbSaveAuthState(data, me) {
             if (!data || !data.access_token) return;
             const expiresIn = Number(data.expires_in) || 3600;
             sbAuthState = {
                 access_token: data.access_token,
                 refresh_token: data.refresh_token || (sbAuthState ? sbAuthState.refresh_token : ""),
                 expires_at: Date.now() + (expiresIn * 1000),
-                role: roleKey || (sbAuthState ? sbAuthState.role : "")
+                me: me || (sbAuthState ? sbAuthState.me : null)
             };
             try { sessionStorage.setItem(SB_AUTH_STORAGE_KEY, JSON.stringify(sbAuthState)); } catch (e) {}
         }
@@ -110,20 +110,56 @@ Minimum version required to store current data is: `+i+`.
             return h;
         }
 
-        async function sbAuthLogin(roleKey, password) {
-            const email = SB_AUTH_EMAILS[roleKey] || SB_AUTH_EMAILS.teacher;
-            const r = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
-                method: "POST",
-                headers: { apikey: SB_KEY, "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password: String(password || "") })
-            });
+        function sbAuthPesan(status, data) {
+            if (status === 429) return "Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.";
+            if (status >= 500) return "Server login sedang bermasalah. Coba lagi sebentar lagi.";
+            const kode = String((data && (data.error_code || data.error || data.msg || data.message)) || "");
+            if (status === 400 || /credential|grant/i.test(kode)) return "Nama pengguna atau kata sandi salah.";
+            return "Login ditolak server (" + status + " " + kode + ").";
+        }
+
+        async function sbAuthToken(username, password) {
+            const u = String(username || "").trim().toLowerCase().replace(/\s+/g, "");
+            let r;
+            try {
+                r = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+                    method: "POST",
+                    headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: u.includes("@") ? u : u + SB_AKUN_DOMAIN, password: String(password || "") })
+                });
+            } catch (e) { throw new Error("Server tidak terjangkau. Periksa koneksi internet, lalu coba lagi."); }
             const data = await r.json().catch(() => ({}));
-            if (!r.ok || !data.access_token) {
-                const msg = data.error_description || data.msg || data.message || "Email atau password server Supabase tidak sesuai.";
-                throw new Error(msg);
-            }
-            sbSaveAuthState(data, roleKey);
+            if (!r.ok || !data.access_token) throw new Error(sbAuthPesan(r.status, data));
             return data;
+        }
+
+        async function sbAuthLogin(username, password) {
+            const data = await sbAuthToken(username, password);
+            sbAuthState = null;
+            sbSaveAuthState(data);
+            return data;
+        }
+
+        // Ganti kata sandi sendiri lewat layanan login resmi. Kata sandi lama diperiksa server lebih dulu.
+        async function sbGantiSandiSendiri(lama, baru) {
+            const me = sbMe();
+            if (!me) throw new Error("Sesi login berakhir. Masuk ulang.");
+            const data = await sbAuthToken(me.nama_pengguna, lama).catch(e => {
+                throw new Error(/salah/.test(e.message) ? "Kata sandi saat ini tidak sesuai." : e.message);
+            });
+            sbSaveAuthState(data);
+            const r = await fetch(SB_URL + "/auth/v1/user", {
+                method: "PUT",
+                headers: sbAuthHeaders({ "Content-Type": "application/json" }),
+                body: JSON.stringify({ password: baru })
+            }).catch(() => { throw new Error("Server tidak terjangkau. Coba lagi."); });
+            if (!r.ok) {
+                const d = await r.json().catch(() => ({}));
+                const kode = String(d.error_code || d.msg || r.status);
+                throw new Error(/same_password/.test(kode) ? "Kata sandi baru harus berbeda dari yang lama."
+                    : /weak/.test(kode) ? "Kata sandi terlalu mudah ditebak. Gunakan yang lebih panjang."
+                    : "Kata sandi belum dapat diganti (" + kode + ").");
+            }
         }
 
         async function sbRefreshAuthToken() {
@@ -138,7 +174,7 @@ Minimum version required to store current data is: `+i+`.
                     });
                     const data = await r.json().catch(() => ({}));
                     if (!r.ok || !data.access_token) return false;
-                    sbSaveAuthState(data, sbAuthState.role);
+                    sbSaveAuthState(data);
                     return true;
                 } catch (e) {
                     return false;
@@ -196,19 +232,21 @@ Minimum version required to store current data is: `+i+`.
                     sbSeen[key] = {};
                     if (objs.length) {
                         objs.forEach(o => { sbSeen[key][o[cfg.pk]] = JSON.stringify(o); });
-                        localStorage.setItem(key, JSON.stringify(objs));
-                    } else if (sbHasAuthSession()) {
-                        const local = localStorage.getItem(key);
-                        if (local) sbSchedulePush(key, local);
                     }
+                    localStorage.setItem(key, JSON.stringify(objs));
                 }
                 const st = (await sbReq("app_settings?select=key,value&key=in.(" + SB_SETTINGS.join(",") + ")")) || [];
                 const remote = {};
                 st.forEach(r => { if (r.value && typeof r.value.v === "string") remote[r.key] = r.value.v; });
                 SB_SETTINGS.forEach(key => {
                     if (key in remote) localStorage.setItem(key, remote[key]);
-                    else if (sbHasAuthSession() && localStorage.getItem(key)) sbSchedulePush(key, localStorage.getItem(key));
+                    else localStorage.removeItem(key);
                 });
+                const me = sbMe();
+                if (me && me.peran === "guru") {
+                    const nilai = await sbRpc("matabe_nilai_ambil");
+                    localStorage.setItem("cbt_anbk_gradebook_v1", JSON.stringify(nilai ? { [me.ref]: nilai } : {}));
+                }
                 window.__sbLastError = "";
                 window.__sbPullOk = true;
                 return true;
@@ -255,28 +293,57 @@ Minimum version required to store current data is: `+i+`.
             const info = publicInfo || {};
             examConfig = { ...DEFAULT_EXAM_CONFIG, ...(info.config || {}), token: "" };
             if (info.config) safeStorageSetLocal(STORAGE_KEYS.EXAM_CONFIG, JSON.stringify(info.config));
-            teachers = info.guru || [];
-            proctors = info.proktor || [];
+            teachers = []; proctors = [];
             questions = []; registeredStudents = []; examResults = []; managedRombels = [];
-            adminPin = "";
             applyExamConfigToUI();
             const nSoal = document.getElementById("examCountInfo"), banner = document.getElementById("registeredInfoBanner"), nSiswa = document.getElementById("registeredCountLabel");
             if (nSoal) nSoal.textContent = (info.jumlah_soal || 0) + " Butir Soal";
             if (banner) banner.classList.toggle("hidden", !info.jumlah_peserta);
             if (nSiswa) nSiswa.textContent = info.jumlah_peserta || 0;
-            populateTeacherSelectOptions();
         }
 
-        // Login staf: password server diperiksa lebih dulu; data baru diunduh setelah itu.
-        async function sbStaffLogin(roleKey, password) {
-            await sbAuthLogin(roleKey, password);
-            if (!(await sbPullAll())) {
+        // Login staf: server memeriksa kata sandi dan menentukan peran; data baru diunduh setelah itu.
+        async function sbStaffLogin(username, password) {
+            await sbAuthLogin(username, password);
+            let me;
+            try { me = await sbRpc("matabe_saya"); }
+            catch (e) { sbStaffReset(); throw new Error("Data akun tidak dapat dimuat. Coba lagi."); }
+            if (!me) {
+                sbStaffReset();
+                throw new Error("Akun ini belum terhubung ke guru atau proktor. Hubungi admin.");
+            }
+            sbAuthState.me = me;
+            try { sessionStorage.setItem(SB_AUTH_STORAGE_KEY, JSON.stringify(sbAuthState)); } catch (e) {}
+            if (!(await sbLoadStaff())) {
                 const msg = window.__sbLastError || "data tidak dapat dimuat";
                 sbStaffReset();
-                throw new Error(msg);
+                throw new Error("Data tidak dapat dimuat (" + msg + "). Coba lagi.");
             }
+            return me;
+        }
+
+        // Unduh data sesuai peran. Proktor hanya menerima data ruangnya.
+        async function sbLoadStaff() {
+            const me = sbMe();
+            if (!me) return false;
+            if (me.peran === "proktor") {
+                try { await Proktor.load(); return true; }
+                catch (e) { window.__sbLastError = (e && e.message) || String(e); return false; }
+            }
+            if (!(await sbPullAll())) return false;
             loadAdminData();
-            populateTeacherSelectOptions();
+            return true;
+        }
+
+        function openStaffPortal(tab) {
+            const me = sbMe();
+            if (!me) return false;
+            if (me.peran === "admin") { enterAdminPortal(tab || "teachers"); return true; }
+            if (me.peran === "proktor") { enterProktorPortal(Proktor.data()); return true; }
+            const t = teachers.find(x => x.id === me.ref);
+            if (!t) return false;
+            enterTeacherPortal(t, tab || "bank");
+            return true;
         }
         function sbStaffReset() {
             Object.keys(sbPending).forEach(k => { clearTimeout(sbTimers[k]); delete sbPending[k]; });
@@ -336,9 +403,12 @@ Minimum version required to store current data is: `+i+`.
             const seen = sbSeen[key] || (sbSeen[key] = {});
             const now = {};
             const rows = [];
+            const guruSaja = key === STORAGE_KEYS.TEACHERS && (sbMe() || {}).peran === "guru";
             arr.forEach((o, i) => {
                 if (!o || !o[cfg.pk]) return;
-                const stored = cfg.ord ? { ...o, _o: i } : o;
+                // Guru hanya memegang datanya sendiri, jadi urutan dari server dipertahankan.
+                const urut = guruSaja && isFinite(Number(o._o)) ? Number(o._o) : i;
+                const stored = cfg.ord ? { ...o, _o: urut } : o;
                 const js = JSON.stringify(stored);
                 now[o[cfg.pk]] = js;
                 if (seen[o[cfg.pk]] !== js) rows.push(cfg.row(stored));
@@ -446,7 +516,6 @@ Minimum version required to store current data is: `+i+`.
         /* =========================================================================
            3. STATE & LOGIKA UTAMA CBT (3 LEVEL LOGIN + PEMISAH MAPEL & ROMBEL)
            ========================================================================= */
-        let adminPin = "1234";
         let teachers = [];
         let proctors = [];
         let activeTeacher = null;
@@ -995,8 +1064,6 @@ Minimum version required to store current data is: `+i+`.
 
         function loadAdminData() {
             try {
-                adminPin = safeStorageGet(STORAGE_KEYS.ADMIN_PIN) || "1234";
-
                 const savedTeachers = safeStorageGet(STORAGE_KEYS.TEACHERS);
                 teachers = savedTeachers ? JSON.parse(savedTeachers) : JSON.parse(JSON.stringify(DEFAULT_TEACHERS));
 
@@ -1072,7 +1139,6 @@ Minimum version required to store current data is: `+i+`.
 
         function saveTeachersToStorage() {
             safeStorageSet(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-            populateTeacherSelectOptions();
             renderTeachersTable();
         }
 
@@ -1150,12 +1216,8 @@ Minimum version required to store current data is: `+i+`.
         window.onload = async function() {
             let ok = false, staffOk = false;
             if (sbHasAuthSession()) {
-                staffOk = await sbPullAll();
+                staffOk = await sbLoadStaff();
                 if (staffOk) {
-                    loadAdminData();
-                    populateTeacherSelectOptions();
-                    syncQuestionCountUI();
-                    ok = true;
                     if (window.StaffSession && StaffSession.restore()) return;
                     sbStaffReset();
                 }
@@ -1184,10 +1246,13 @@ Minimum version required to store current data is: `+i+`.
                 });
                 return;
             }
+            // Alamat khusus staf: .../guru/ mengarah ke halaman ini dengan #guru
+            if (/^#(guru|staf|proktor|admin)$/i.test(location.hash) && !safeStorageGet(STORAGE_KEYS.SESSION)) openStaffLoginModal();
             tryResumeExamSession();
         };
 
         function showView(viewId) {
+            document.body.classList.remove("soal-terbuka");
             ["viewStart", "viewExam", "viewResult", "viewTeacher", "viewAdmin", "viewProktor"].forEach(id => {
                 const el = document.getElementById(id);
                 if (id === viewId) {
@@ -1275,37 +1340,20 @@ Minimum version required to store current data is: `+i+`.
         /* =========================================================================
            5. LOGIN GURU MAPEL & ADMIN
            ========================================================================= */
-        function populateTeacherSelectOptions() {
-            const selectEl = document.getElementById("teacherSelectInput");
-            if (!selectEl) return;
-            if (teachers.length === 0) {
-                selectEl.innerHTML = `<option value="">Belum ada akun guru (hubungi Admin)</option>`;
-                return;
-            }
-            selectEl.innerHTML = teachers.map(t =>
-                `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} — ${escapeHtml(t.subject)}</option>`
-            ).join("");
-        }
-
-        function openStaffLoginModal(defaultRole = "teacher") {
+        function openStaffLoginModal() {
             const modal = document.getElementById("staffLoginModal");
             if (!modal) return;
-            populateTeacherSelectOptions();
-            document.getElementById("teacherPinInput").value = "";
-            document.getElementById("adminPinInput").value = "";
-            if (document.getElementById("teacherSbPassInput")) document.getElementById("teacherSbPassInput").value = "";
-            if (document.getElementById("adminSbPassInput")) document.getElementById("adminSbPassInput").value = "";
-            if (document.getElementById("proktorSbPassInput")) document.getElementById("proktorSbPassInput").value = "";
-            switchLoginRoleTab(defaultRole);
+            document.getElementById("staffPassInput").value = "";
+            staffLoginError("");
             modal.classList.remove("hidden");
             modal.classList.add("flex");
-            setTimeout(() => {
-                if (defaultRole === "admin") {
-                    document.getElementById("adminPinInput").focus();
-                } else {
-                    document.getElementById("teacherPinInput").focus();
-                }
-            }, 50);
+            setTimeout(() => document.getElementById("staffUserInput").focus(), 50);
+        }
+
+        function staffLoginError(msg) {
+            const el = document.getElementById("staffLoginError");
+            el.textContent = msg;
+            el.classList.toggle("hidden", !msg);
         }
 
         function closeStaffLoginModal() {
@@ -1315,56 +1363,29 @@ Minimum version required to store current data is: `+i+`.
             modal.classList.remove("flex");
         }
 
-        function switchLoginRoleTab(role) {
-            const teacherTab = document.getElementById("roleTab-teacher");
-            const adminTab = document.getElementById("roleTab-admin");
-            const teacherForm = document.getElementById("teacherLoginForm");
-            const adminForm = document.getElementById("adminLoginForm");
 
-            if (role === "admin") {
-                adminTab.className = "py-2 px-3 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition";
-                teacherTab.className = "py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
-                adminForm.classList.remove("hidden");
-                teacherForm.classList.add("hidden");
-            } else {
-                teacherTab.className = "py-2 px-3 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition";
-                adminTab.className = "py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
-                teacherForm.classList.remove("hidden");
-                adminForm.classList.add("hidden");
-            }
-        }
 
-        async function verifyTeacherLogin(event) {
+        async function verifyStaffLogin(event) {
             event.preventDefault();
-            const teacherId = document.getElementById("teacherSelectInput").value;
-            const enteredPin = document.getElementById("teacherPinInput").value.trim();
-            const sbPassEl = document.getElementById("teacherSbPassInput");
-            const sbPass = sbPassEl ? sbPassEl.value : "";
-
-            const btn = document.getElementById("teacherLoginSubmitBtn");
-            const origText = btn ? btn.textContent : "";
-            if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
+            const user = document.getElementById("staffUserInput").value.trim();
+            const pass = document.getElementById("staffPassInput").value;
+            const btn = document.getElementById("staffLoginBtn");
+            if (btn.disabled) return;
+            if (!user || !pass) { staffLoginError("Isi nama pengguna dan kata sandi."); return; }
+            btn.disabled = true;
+            btn.textContent = "Memeriksa…";
+            staffLoginError("");
             try {
-                await sbStaffLogin("teacher", sbPass);
-                const found = teachers.find(t => t.id === teacherId);
-                if (!found || !enteredPin || enteredPin !== String(found.pin)) {
-                    sbStaffReset();
-                    closeStaffLoginModal();
-                    openDialog({
-                        title: found ? "Password Guru Salah" : "Akun Guru Tidak Ditemukan",
-                        message: found ? "Password akun guru yang dipilih tidak sesuai." : "Pilih akun guru yang valid atau hubungi Admin untuk membuat akun guru."
-                    });
-                    return;
-                }
+                await sbStaffLogin(user, pass);
+                if (!openStaffPortal()) { sbStaffReset(); throw new Error("Akun ini belum terhubung ke guru atau proktor. Hubungi admin."); }
+                document.getElementById("staffPassInput").value = "";
                 closeStaffLoginModal();
-                enterTeacherPortal(found, "bank");
+                if (location.hash) history.replaceState(null, "", location.pathname + location.search);
             } catch (err) {
-                openDialog({
-                    title: "Login Server Guru Gagal",
-                    message: "Password server akun guru@smpn5rumbia.local tidak sesuai atau koneksi bermasalah. (" + err.message + ")"
-                });
+                staffLoginError(err.message);
             } finally {
-                if (btn) { btn.disabled = false; btn.textContent = origText; }
+                btn.disabled = false;
+                btn.textContent = "Masuk";
             }
         }
 
@@ -1375,7 +1396,8 @@ Minimum version required to store current data is: `+i+`.
 
             const subj = normalizeSubjectName(activeTeacher.subject);
             document.getElementById("teacherHeaderName").textContent = activeTeacher.name;
-            document.getElementById("teacherHeaderSubjectBadge").textContent = "Mapel: " + subj;
+            document.getElementById("teacherHeaderSubjectBadge").textContent = "Guru " + subj;
+            document.querySelectorAll(".js-guru").forEach(e => { e.textContent = activeTeacher.name; });
             document.getElementById("teacherInfoSubjectLabel").textContent = subj;
 
             syncRombelSuggestions();
@@ -1383,36 +1405,10 @@ Minimum version required to store current data is: `+i+`.
             renderTeacherQuestionsList();
             switchTeacherTab(tab || "bank");
             showView("viewTeacher");
-            if (window.StaffSession) StaffSession.save({ role: "teacher", id: found.id, tab: tab || "bank" });
+            if (window.StaffSession) StaffSession.save({ tab: tab || "bank" });
         }
 
-        async function verifyAdminPin(event) {
-            event.preventDefault();
-            const enteredPin = document.getElementById("adminPinInput").value.trim();
-            const sbPassEl = document.getElementById("adminSbPassInput");
-            const sbPass = sbPassEl ? sbPassEl.value : "";
-            const btn = document.getElementById("adminLoginSubmitBtn");
-            const origText = btn ? btn.textContent : "";
-            if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
-            try {
-                await sbStaffLogin("operator", sbPass);
-                if (enteredPin !== String(adminPin)) {
-                    sbStaffReset();
-                    closeStaffLoginModal();
-                    openDialog({ title: "Password Admin Salah", message: "Password Portal Admin yang Anda masukkan tidak sesuai." });
-                    return;
-                }
-                closeStaffLoginModal();
-                enterAdminPortal("teachers");
-            } catch (err) {
-                openDialog({
-                    title: "Login Server Operator Gagal",
-                    message: "Password server akun operator@smpn5rumbia.local tidak sesuai atau koneksi bermasalah. (" + err.message + ")"
-                });
-            } finally {
-                if (btn) { btn.disabled = false; btn.textContent = origText; }
-            }
-        }
+
 
         function enterAdminPortal(tab) {
             activeTeacher = null;
@@ -1420,9 +1416,10 @@ Minimum version required to store current data is: `+i+`.
             renderTeachersTable();
             renderRegisteredStudentsTable();
             renderAdminRombelsTable();
+            Akun.refresh();
             switchAdminTab(tab || "teachers");
             showView("viewAdmin");
-            if (window.StaffSession) StaffSession.save({ role: "admin", tab: tab || "teachers" });
+            if (window.StaffSession) StaffSession.save({ tab: tab || "teachers" });
         }
 
         async function logoutStaffPortal() {
@@ -1505,7 +1502,7 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("teacherTokenInput").value = generateExamToken(activeTeacher.subject, activeTeacher.id);
         }
 
-        function saveTeacherExamSettings(event) {
+        async function saveTeacherExamSettings(event) {
             event.preventDefault();
             if (!activeTeacher) return;
 
@@ -1516,7 +1513,10 @@ Minimum version required to store current data is: `+i+`.
                 openDialog({ title: "Token Terlalu Pendek", message: "Token minimal 4 karakter (huruf/angka)." });
                 return;
             }
-            if (isTokenTaken(token, activeTeacher.id)) {
+            let bebas = true;
+            try { bebas = await sbRpc("matabe_token_bebas", { p_token: token }); }
+            catch (e) { openDialog({ title: "Belum Tersimpan", message: "Server tidak terjangkau. Periksa koneksi internet, lalu simpan lagi." }); return; }
+            if (!bebas) {
                 openDialog({ title: "Token Sudah Dipakai", message: `Token "${token}" sudah dipakai guru/mapel lain. Gunakan token berbeda atau klik tombol Acak.` });
                 return;
             }
@@ -1531,6 +1531,7 @@ Minimum version required to store current data is: `+i+`.
             activeTeacher.allowedRombels = Array.from(new Set(teacherDraftRombels)).sort();
             saveTeachersToStorage();
             renderTeacherExamSettings();
+            if (!(await sbFlush())) { openDialog({ title: "Belum Tersimpan", message: "Pengaturan belum sampai ke server. Periksa koneksi internet, lalu simpan lagi." }); return; }
 
             const kelas = activeTeacher.allowedRombels.length ? activeTeacher.allowedRombels.join(", ") : "semua kelas";
             openDialog({
@@ -3700,17 +3701,14 @@ Minimum version required to store current data is: `+i+`.
             event.preventDefault();
             const nameInput = document.getElementById("newTeacherName");
             const subjInput = document.getElementById("newTeacherSubject");
-            const pinInput = document.getElementById("newTeacherPin");
 
             const name = nameInput.value.trim();
             const subject = normalizeSubjectName(subjInput.value);
-            const pin = pinInput.value.trim();
-
-            if (!name || !subject || pin.length < 4) return;
+            if (!name || !subject) return;
 
             const id = "guru-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
             teachers.push({
-                id, name, subject, pin,
+                id, name, subject,
                 token: generateExamToken(subject),
                 durationMinutes: examConfig.durationMinutes,
                 allowedRombels: [],
@@ -3721,39 +3719,17 @@ Minimum version required to store current data is: `+i+`.
 
             nameInput.value = "";
             subjInput.value = "";
-            pinInput.value = "";
+            Akun.open("guru", id);
         }
 
-        function downloadAllTeacherPins() {
-            if (!teachers.length) {
-                openDialog({ title: "Belum Ada Akun Guru", message: "Belum ada akun guru yang bisa diunduh." });
-                return;
-            }
-            const q = v => {
-                const t = String(v == null ? "" : v);
-                return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-            };
-            const rows = teachers.map(t => [t.name, t.subject, t.pin, t.token || ""].map(q).join(","));
-            const csv = "\ufeffnama,mapel,pin,token\n" + rows.join("\n") + "\n";
-            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            const d = new Date();
-            const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
-            link.href = url;
-            link.download = "daftar_pin_guru_" + stamp + ".csv";
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
+
 
         function downloadTeacherTemplateCSV() {
             const csvContent =
-                "nama,mapel,pin\n" +
-                "Ibu Rina Wijaya,Matematika,4455\n" +
-                "Pak Budi Santoso,IPA,5566\n" +
-                "Pak Budi Santoso,Bahasa Makassar,5567\n";
+                "nama,mapel\n" +
+                "Ibu Rina Wijaya,Matematika\n" +
+                "Pak Budi Santoso,IPA\n" +
+                "Pak Budi Santoso,Bahasa Makassar\n";
             const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
@@ -3779,8 +3755,7 @@ Minimum version required to store current data is: `+i+`.
                         if (!Array.isArray(jsonData)) throw new Error("Format JSON harus berupa array.");
                         rows = jsonData.map(it => ({
                             name: String(it.nama || it.name || "").trim(),
-                            subject: String(it.mapel || it.subject || "").trim(),
-                            pin: String(it.pin || it.Password || "").trim()
+                            subject: String(it.mapel || it.subject || "").trim()
                         }));
                     } else {
                         const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -3788,21 +3763,18 @@ Minimum version required to store current data is: `+i+`.
                         const delimiter = detectCsvDelimiter(lines);
                         const first = parseDelimitedLine(lines[0], delimiter).map(c => c.toLowerCase());
                         const hasHeader = first.some(c => c.includes("nama") || c.includes("guru") || c.includes("mapel") || c.includes("pin") || c.includes("password"));
-                        let nameIdx = 0, subjIdx = 1, pinIdx = 2;
+                        let nameIdx = 0, subjIdx = 1;
                         if (hasHeader) {
                             const fName = first.findIndex(c => c.includes("nama") || c.includes("guru") || c.includes("name"));
                             const fSubj = first.findIndex(c => c.includes("mapel") || c.includes("pelajaran") || c.includes("subject"));
-                            const fPin = first.findIndex(c => c.includes("pin") || c.includes("password"));
                             if (fName !== -1) nameIdx = fName;
                             if (fSubj !== -1) subjIdx = fSubj;
-                            if (fPin !== -1) pinIdx = fPin;
                         }
                         for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
                             const cols = parseDelimitedLine(lines[i], delimiter);
                             rows.push({
                                 name: (cols[nameIdx] || "").trim(),
-                                subject: (cols[subjIdx] || "").trim(),
-                                pin: (cols[pinIdx] || "").trim()
+                                subject: (cols[subjIdx] || "").trim()
                             });
                         }
                     }
@@ -3810,18 +3782,17 @@ Minimum version required to store current data is: `+i+`.
                     let added = 0, updated = 0, skipped = 0;
                     rows.forEach(r => {
                         const subject = normalizeSubjectName(r.subject);
-                        if (!r.name || !subject || r.pin.length < 4) { skipped++; return; }
+                        if (!r.name || !subject) { skipped++; return; }
                         const existing = teachers.find(t =>
                             normalizeText(t.name) === normalizeText(r.name) &&
                             normalizeSubjectName(t.subject) === subject
                         );
                         if (existing) {
-                            existing.pin = r.pin;
                             updated++;
                         } else {
                             teachers.push({
                                 id: "guru-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-                                name: r.name, subject, pin: r.pin,
+                                name: r.name, subject,
                                 token: generateExamToken(subject),
                                 durationMinutes: examConfig.durationMinutes,
                                 allowedRombels: [],
@@ -3832,16 +3803,16 @@ Minimum version required to store current data is: `+i+`.
                     });
 
                     if (added === 0 && updated === 0) {
-                        throw new Error("Tidak ada data guru valid. Pastikan kolom nama, mapel, dan password terisi (Password minimal 4 karakter).");
+                        throw new Error("Tidak ada data guru valid. Pastikan kolom nama dan mapel terisi.");
                     }
 
                     migrateQuestions();
                     saveTeachersToStorage();
                     openDialog({
                         title: "Upload Data Guru Berhasil",
-                        message: `${added} akun guru baru ditambahkan, ${updated} akun diperbarui Password-nya` +
+                        message: `${added} guru baru ditambahkan, ${updated} sudah terdaftar` +
                                  (skipped > 0 ? `, dan ${skipped} baris dilewati karena data tidak lengkap.` : ".") +
-                                 ` Total akun guru: ${teachers.length}.`
+                                 ` Total guru: ${teachers.length}. Klik "Buat akun yang belum ada" untuk membuat nama pengguna dan kata sandinya.`
                     });
                 } catch (err) {
                     openDialog({
@@ -3872,6 +3843,7 @@ Minimum version required to store current data is: `+i+`.
                 showCancel: true,
                 confirmText: "Ya, Hapus",
                 onConfirm: () => {
+                    Akun.remove("guru", teacherId);
                     teachers = teachers.filter(x => x.id !== teacherId);
                     migrateQuestions();
                     saveTeachersToStorage();
@@ -3917,7 +3889,6 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("editTeacherModalSub").textContent = `${t.name} • ${t.subject} (${qCount} soal)`;
             document.getElementById("editTeacherNameInput").value = t.name || "";
             document.getElementById("editTeacherSubjectInput").value = t.subject || "";
-            document.getElementById("editTeacherPinInput").value = t.pin || "";
             document.getElementById("editTeacherTokenInput").value = t.token || "";
             document.getElementById("editTeacherDurationInput").value = t.durationMinutes || examConfig.durationMinutes;
             document.getElementById("editTeacherActiveSelect").value = t.active ? "1" : "0";
@@ -3991,15 +3962,7 @@ Minimum version required to store current data is: `+i+`.
             renderEditTeacherRombels();
         }
 
-        function fillRandomEditPin() {
-            const used = new Set(teachers.filter(t => t.id !== editTeacherId).map(t => String(t.pin)));
-            let pin = "";
-            for (let i = 0; i < 50; i++) {
-                pin = String(Math.floor(1000 + Math.random() * 9000));
-                if (!used.has(pin)) break;
-            }
-            document.getElementById("editTeacherPinInput").value = pin;
-        }
+
 
         function fillRandomEditToken() {
             const subj = document.getElementById("editTeacherSubjectInput").value || "UJI";
@@ -4025,14 +3988,12 @@ Minimum version required to store current data is: `+i+`.
 
             const name = document.getElementById("editTeacherNameInput").value.trim();
             const subject = normalizeSubjectName(document.getElementById("editTeacherSubjectInput").value);
-            const pin = document.getElementById("editTeacherPinInput").value.trim();
             const token = normalizeToken(document.getElementById("editTeacherTokenInput").value);
             const durationMinutes = parseInt(document.getElementById("editTeacherDurationInput").value, 10);
             const active = document.getElementById("editTeacherActiveSelect").value === "1";
 
             if (!name) { showEditTeacherError("Nama guru wajib diisi."); return; }
             if (!document.getElementById("editTeacherSubjectInput").value.trim()) { showEditTeacherError("Mata pelajaran wajib diisi."); return; }
-            if (pin.length < 4) { showEditTeacherError("Password guru minimal 4 karakter."); return; }
             if (token.length < 4) { showEditTeacherError("Token mapel minimal 4 karakter."); return; }
             if (isTokenTaken(token, t.id)) {
                 showEditTeacherError(`Token "${token}" sudah digunakan guru lain. Pilih token lain atau klik Acak.`);
@@ -4054,7 +4015,6 @@ Minimum version required to store current data is: `+i+`.
             const oldSubject = normalizeSubjectName(t.subject);
             t.name = name;
             t.subject = subject;
-            t.pin = pin;
             t.token = token;
             t.durationMinutes = durationMinutes;
             t.active = active;
@@ -4081,111 +4041,213 @@ Minimum version required to store current data is: `+i+`.
             });
         }
 
-        /* ---------- UBAH Password GURU (oleh Admin / mandiri oleh Guru) ---------- */
-        let pinModalCtx = null;
+        /* ---------- AKUN LOGIN GURU & PROKTOR ----------
+           Kata sandi disimpan server dalam bentuk teracak dan tidak bisa dibaca lagi, termasuk oleh admin. */
+        window.Akun = (function () {
+            const $ = id => document.getElementById(id);
+            const HURUF = "abcdefghjkmnpqrstuvwxyz23456789";
+            let daftar = null;      // null = belum dimuat
+            let ctx = null, sibuk = false, terakhir = [];
 
-        function openPinModal(mode, teacherId) {
-            const t = teachers.find(x => x.id === teacherId);
-            if (!t) {
-                openDialog({ title: "Akun Tidak Ditemukan", message: "Akun guru tidak ditemukan. Silakan muat ulang halaman." });
-                return;
+            const kunci = (peran, ref) => peran + "|" + ref;
+            const cari = (peran, ref) => (daftar || {})[kunci(peran, ref)] || null;
+            const orang = (peran, ref) => (peran === "guru" ? teachers : proctors).find(x => x.id === ref) || null;
+            const ket = (peran, o) => peran === "guru" ? o.subject : (o.room || "Proktor");
+            const pesan = e => {
+                const m = String((e && e.message) || e);
+                try { return JSON.parse(m.replace(/^\d+\s/, "")).message || m; } catch (x) { return /fetch|abort|network/i.test(m) ? "Server tidak terjangkau. Coba lagi." : m; }
+            };
+
+            async function refresh() {
+                if ((sbMe() || {}).peran !== "admin") return;
+                try {
+                    const l = await sbRpc("matabe_akun_daftar");
+                    daftar = {};
+                    l.forEach(a => { daftar[kunci(a.peran, a.ref)] = a; });
+                } catch (e) { console.error("Daftar akun gagal dimuat:", e); }
+                gambar();
             }
-            const isSelf = mode === "self";
-            pinModalCtx = { mode: isSelf ? "self" : "admin", id: t.id };
-
-            document.getElementById("pinModalTitle").textContent = isSelf ? "Ganti Password Login Saya" : "Ubah Password Guru";
-            document.getElementById("pinModalSub").textContent = `${t.name} • ${t.subject}`;
-            document.getElementById("pinOldWrap").classList.toggle("hidden", !isSelf);
-            document.getElementById("pinConfirmWrap").classList.toggle("hidden", !isSelf);
-            document.getElementById("pinRandomBtn").classList.toggle("hidden", isSelf);
-
-            ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => { document.getElementById(id).value = ""; });
-            const show = document.getElementById("pinShowToggle");
-            // Admin melihat Password secara langsung (sama seperti di tabel); guru default tersembunyi
-            show.checked = !isSelf;
-            togglePinVisibility(show.checked);
-            const err = document.getElementById("pinModalError");
-            err.classList.add("hidden");
-            err.textContent = "";
-
-            const modal = document.getElementById("pinModal");
-            modal.classList.remove("hidden");
-            modal.classList.add("flex");
-            setTimeout(() => {
-                const f = document.getElementById(isSelf ? "pinOldInput" : "pinNewInput");
-                if (f) f.focus();
-            }, 50);
-        }
-
-        function closePinModal() {
-            const modal = document.getElementById("pinModal");
-            if (!modal) return;
-            modal.classList.add("hidden");
-            modal.classList.remove("flex");
-            ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => { document.getElementById(id).value = ""; });
-            pinModalCtx = null;
-        }
-
-        function togglePinVisibility(visible) {
-            ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => {
-                document.getElementById(id).type = visible ? "text" : "password";
-            });
-        }
-
-        function fillRandomPin() {
-            const used = new Set(teachers.map(t => String(t.pin)));
-            let pin = "";
-            for (let i = 0; i < 50; i++) {
-                pin = String(Math.floor(1000 + Math.random() * 9000));
-                if (!used.has(pin)) break;
+            function gambar() {
+                renderTeachersTable();
+                if (window.renderAdminProctors) renderAdminProctors();
+                const b = $("akunSemuaBtn");
+                if (b) {
+                    const n = daftar ? belum().length : 0;
+                    b.disabled = !n;
+                    b.textContent = n ? "Buat akun yang belum ada (" + n + ")" : "Semua sudah punya akun";
+                }
             }
-            document.getElementById("pinNewInput").value = pin;
-            document.getElementById("pinShowToggle").checked = true;
-            togglePinVisibility(true);
-        }
-
-        function showPinModalError(msg) {
-            const err = document.getElementById("pinModalError");
-            err.textContent = msg;
-            err.classList.remove("hidden");
-        }
-
-        function submitPinModal(event) {
-            event.preventDefault();
-            if (!pinModalCtx) return;
-            const t = teachers.find(x => x.id === pinModalCtx.id);
-            if (!t) { closePinModal(); return; }
-
-            const isSelf = pinModalCtx.mode === "self";
-            const oldPin = document.getElementById("pinOldInput").value.trim();
-            const newPin = document.getElementById("pinNewInput").value.trim();
-            const confirmPin = document.getElementById("pinConfirmInput").value.trim();
-
-            if (isSelf) {
-                if (oldPin !== String(t.pin)) { showPinModalError("Password saat ini tidak sesuai."); return; }
-            }
-            if (newPin.length < 4) { showPinModalError("Password baru minimal 4 karakter."); return; }
-            if (isSelf) {
-                if (newPin === String(t.pin)) { showPinModalError("Password baru harus berbeda dari Password saat ini."); return; }
-                if (newPin !== confirmPin) { showPinModalError("Ulangi Password baru tidak sama dengan Password baru."); return; }
+            function cell(peran, ref) {
+                if (!daftar) return '<span class="text-slate-400">…</span>';
+                const a = cari(peran, ref);
+                if (!a) return '<span class="px-2 py-0.5 rounded-md border text-[11px] font-bold bg-amber-50 border-amber-200 text-amber-800">Belum ada akun</span>';
+                return '<span class="font-semibold text-slate-800 block">' + escapeHtml(a.nama_pengguna) + '</span><span class="text-[11px] text-slate-500">' +
+                    (a.terakhir ? "Masuk " + escapeHtml(formatDateTimeId(a.terakhir)) : "Belum pernah masuk") + "</span>";
             }
 
-            t.pin = newPin;
-            if (activeTeacher && activeTeacher.id === t.id) activeTeacher.pin = newPin;
-            saveTeachersToStorage();
-            closePinModal();
+            function acak() {
+                const out = [], buf = new Uint8Array(1);
+                while (out.length < 9) { crypto.getRandomValues(buf); if (buf[0] < 248) out.push(HURUF[buf[0] % HURUF.length]); }
+                return out.join("");
+            }
+            function usul(peran, o, terpakai) {
+                const slug = String(peran === "guru" ? o.subject : (o.room || o.name)).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "").slice(0, 18) || "akun";
+                const dipakai = n => terpakai.has(n) || Object.keys(daftar || {}).some(k => daftar[k].nama_pengguna === n);
+                const dasar = peran + "." + slug;
+                let n = dasar;
+                for (let i = 2; dipakai(n); i++) n = dasar + i;
+                terpakai.add(n);
+                return n;
+            }
+            function belum() {
+                return teachers.map(o => ["guru", o]).concat(proctors.map(o => ["proktor", o])).filter(([p, o]) => !cari(p, o.id));
+            }
 
-            openDialog({
-                title: "Password Berhasil Diubah",
-                message: isSelf
-                    ? "Password login Anda sudah diganti. Gunakan Password baru saat login berikutnya."
-                    : `Password untuk ${t.name} (${t.subject}) sudah diperbarui.`
-            });
-        }
+            /* ---- jendela satu akun ---- */
+            function tampil(judul, sub, diri) {
+                $("pinModalTitle").textContent = judul;
+                $("pinModalSub").textContent = sub;
+                $("pinUserWrap").classList.toggle("hidden", diri);
+                $("pinOldWrap").classList.toggle("hidden", !diri);
+                $("pinConfirmWrap").classList.toggle("hidden", !diri);
+                $("pinRandomBtn").classList.toggle("hidden", diri);
+                ["pinUserInput", "pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => { $(id).value = ""; });
+                $("pinShowToggle").checked = !diri;
+                lihat(!diri);
+                galat("");
+                $("pinModal").classList.remove("hidden");
+                $("pinModal").classList.add("flex");
+            }
+            function open(peran, ref) {
+                const o = orang(peran, ref);
+                if (!o) return;
+                const a = cari(peran, ref);
+                ctx = { peran, ref };
+                tampil(a ? "Ubah akun login" : "Buat akun login", o.name + ", " + ket(peran, o), false);
+                $("pinUserInput").value = a ? a.nama_pengguna : usul(peran, o, new Set());
+                $("pinNewInput").value = a ? "" : acak();
+                $("pinNewInput").placeholder = a ? "Kosongkan jika tidak diganti" : "";
+                $("pinNewInput").focus();
+            }
+            function openSelf() {
+                const me = sbMe();
+                if (!me) return;
+                ctx = { diri: true };
+                tampil("Ganti kata sandi saya", "Nama pengguna: " + me.nama_pengguna, true);
+                $("pinNewInput").placeholder = "";
+                $("pinOldInput").focus();
+            }
+            function close() {
+                if (!ctx || sibuk) return;
+                $("pinModal").classList.add("hidden");
+                $("pinModal").classList.remove("flex");
+                ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => { $(id).value = ""; });
+                ctx = null;
+            }
+            function lihat(v) { ["pinOldInput", "pinNewInput", "pinConfirmInput"].forEach(id => { $(id).type = v ? "text" : "password"; }); }
+            function galat(m) { const e = $("pinModalError"); e.textContent = m; e.classList.toggle("hidden", !m); }
+            function isiAcak() { $("pinNewInput").value = acak(); $("pinShowToggle").checked = true; lihat(true); }
+
+            async function submit(event) {
+                event.preventDefault();
+                if (!ctx || sibuk) return;
+                const c = ctx, baru = $("pinNewInput").value, a = c.diri ? null : cari(c.peran, c.ref);
+                if (baru !== baru.trim()) { galat("Kata sandi tidak boleh diawali atau diakhiri spasi."); return; }
+                if ((c.diri || !a || baru) && baru.length < 8) { galat("Kata sandi minimal 8 karakter."); return; }
+                if (c.diri && baru !== $("pinConfirmInput").value) { galat("Ulangi kata sandi baru dengan tulisan yang sama."); return; }
+                const btn = $("pinSaveBtn");
+                sibuk = true; btn.disabled = true; galat("");
+                try {
+                    if (c.diri) {
+                        await sbGantiSandiSendiri($("pinOldInput").value, baru);
+                        sibuk = false; close();
+                        openDialog({ title: "Kata Sandi Diganti", message: "Gunakan kata sandi baru saat masuk berikutnya." });
+                    } else {
+                        if (!(await sbFlush())) throw new Error("Data belum tersimpan ke server. Periksa koneksi internet, lalu coba lagi.");
+                        const h = await sbRpc("matabe_akun_simpan", { p_peran: c.peran, p_ref: c.ref, p_nama: $("pinUserInput").value, p_sandi: baru });
+                        const o = orang(c.peran, c.ref);
+                        sibuk = false; close();
+                        await refresh();
+                        if (baru) hasil([{ nama: o.name, ket: ket(c.peran, o), pengguna: h.nama_pengguna, sandi: baru }]);
+                    }
+                } catch (e) { galat(pesan(e)); }
+                finally { sibuk = false; btn.disabled = false; }
+            }
+
+            async function remove(peran, ref) {
+                if (!cari(peran, ref)) return;
+                delete daftar[kunci(peran, ref)];
+                try { await sbRpc("matabe_akun_hapus", { p_peran: peran, p_ref: ref }); }
+                catch (e) { openDialog({ title: "Akun Belum Terhapus", message: "Data dihapus, tetapi akun loginnya belum: " + pesan(e) }); }
+            }
+
+            /* ---- buat banyak akun sekaligus ---- */
+            async function createAll() {
+                const btn = $("akunSemuaBtn");
+                if (sibuk || !daftar) return;
+                const list = belum();
+                if (!list.length) return;
+                sibuk = true; btn.disabled = true;
+                const jadi = [], gagal = [], terpakai = new Set();
+                try {
+                    if (!(await sbFlush())) throw new Error("Data belum tersimpan ke server. Periksa koneksi internet, lalu coba lagi.");
+                    for (const [p, o] of list) {
+                        btn.textContent = "Membuat akun " + (jadi.length + gagal.length + 1) + " dari " + list.length + "…";
+                        const sandi = acak();
+                        try {
+                            const h = await sbRpc("matabe_akun_simpan", { p_peran: p, p_ref: o.id, p_nama: usul(p, o, terpakai), p_sandi: sandi });
+                            jadi.push({ nama: o.name, ket: ket(p, o), pengguna: h.nama_pengguna, sandi });
+                        } catch (e) { gagal.push(o.name + ": " + pesan(e)); }
+                    }
+                } catch (e) { gagal.push(pesan(e)); }
+                sibuk = false;
+                await refresh();
+                if (jadi.length) hasil(jadi, gagal);
+                else openDialog({ title: "Akun Belum Dibuat", message: gagal.join(" ") });
+            }
+
+            /* ---- kata sandi baru, tampil satu kali ---- */
+            function hasil(list, gagal) {
+                terakhir = list;
+                $("akunHasilBody").innerHTML = list.map(x => '<tr><td class="py-2.5 px-3"><span class="font-semibold text-slate-900 block">' + escapeHtml(x.nama) + '</span><span class="text-xs text-slate-500">' + escapeHtml(x.ket) +
+                    '</span></td><td class="py-2.5 px-3 font-semibold">' + escapeHtml(x.pengguna) + '</td><td class="py-2.5 px-3 font-mono font-bold text-blue-800 select-all">' + escapeHtml(x.sandi) + "</td></tr>").join("");
+                const g = $("akunHasilGagal");
+                g.textContent = gagal && gagal.length ? "Belum berhasil: " + gagal.join(" ") : "";
+                g.classList.toggle("hidden", !g.textContent);
+                $("akunHasilModal").classList.remove("hidden");
+                $("akunHasilModal").classList.add("flex");
+            }
+            function closeResult() {
+                $("akunHasilModal").classList.add("hidden");
+                $("akunHasilModal").classList.remove("flex");
+                $("akunHasilBody").innerHTML = "";
+                terakhir = [];
+                const pa = $("printCardsArea");
+                if (pa && pa.dataset.akun) { pa.innerHTML = ""; delete pa.dataset.akun; }
+            }
+            function alamat() { return location.origin + location.pathname.replace(/index\.html$/, "") + "guru/"; }
+            function print() {
+                const pa = $("printCardsArea");
+                if (!pa || !terakhir.length) return;
+                pa.dataset.akun = "1";
+                pa.innerHTML = '<div class="kp-grid">' + terakhir.map(x => '<div class="kp-card"><div><div class="kp-school">' + escapeHtml(examConfig.schoolName) + '</div><div class="kp-title">Akun MATABE\', simpan dan jangan dibagikan</div></div>' +
+                    '<div class="kp-info"><div class="kp-name">' + escapeHtml(x.nama) + '</div><div class="kp-meta">' + escapeHtml(x.ket) + '</div><div class="kp-label" style="margin-top:6px">Nama pengguna</div><div class="kp-nisn">' + escapeHtml(x.pengguna) +
+                    '</div><div class="kp-label">Kata sandi</div><div class="kp-nisn">' + escapeHtml(x.sandi) + '</div></div><div class="kp-foot">' + escapeHtml(alamat()) + "</div></div>").join("") + "</div>";
+                window.print();
+            }
+            function csv() {
+                const q = v => { const t = String(v == null ? "" : v).replace(/^([=+\-@])/, "'$1"); return '"' + t.replace(/"/g, '""') + '"'; };
+                const isi = "\ufeffnama,mapel_atau_ruang,nama_pengguna,kata_sandi\n" + terakhir.map(x => [x.nama, x.ket, x.pengguna, x.sandi].map(q).join(",")).join("\n") + "\n";
+                const url = URL.createObjectURL(new Blob([isi], { type: "text/csv;charset=utf-8;" })), a = document.createElement("a");
+                a.href = url; a.download = "akun_matabe.csv"; document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+            return { refresh, cell, open, openSelf, close, submit, remove, createAll, togglePass: lihat, random: isiAcak, print, csv, closeResult };
+        })();
 
         document.addEventListener("keydown", function (e) {
             if (e.key === "Escape") {
-                if (pinModalCtx) closePinModal();
+                Akun.close();
                 if (editTeacherId) closeEditTeacherModal();
                 if (renameRombelOldName) closeRenameRombelModal();
             }
@@ -4245,7 +4307,7 @@ Minimum version required to store current data is: `+i+`.
                     <td class="py-3 px-4">
                         <span class="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-800">${escapeHtml(t.subject)}</span>
                     </td>
-                    <td class="py-3 px-4 font-mono text-xs text-slate-600">${escapeHtml(t.pin)}</td>
+                    <td class="py-3 px-4 text-xs">${Akun.cell("guru", t.id)}</td>
                     <td class="py-3 px-4 font-mono text-xs font-bold text-blue-800 tracking-wider">${escapeHtml(t.token || "-")}</td>
                     <td class="py-3 px-4">
                         <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${t.active ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-rose-50 border-rose-200 text-rose-700"}">${t.active ? "Dibuka" : "Ditutup"}</span>
@@ -4259,7 +4321,7 @@ Minimum version required to store current data is: `+i+`.
                             </svg>
                             <span>Edit</span>
                         </button>
-                        <button type="button" onclick="openPinModal('admin', '${safeId}')" title="Ubah Password Cepat"
+                        <button type="button" onclick="Akun.open('guru', '${safeId}')" title="Nama pengguna dan kata sandi"
                                 class="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 transition align-middle">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
@@ -4482,7 +4544,6 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("settingExamTitle").value = examConfig.title;
             document.getElementById("settingExamSubject").value = examConfig.subject;
             document.getElementById("settingExamDuration").value = examConfig.durationMinutes;
-            document.getElementById("settingAdminPin").value = adminPin;
             const urlEl = document.getElementById("settingCbtUrl");
             if (urlEl) urlEl.value = examConfig.cbtUrl || "";
         }
@@ -4493,11 +4554,10 @@ Minimum version required to store current data is: `+i+`.
             const title = document.getElementById("settingExamTitle").value.trim();
             const subject = document.getElementById("settingExamSubject").value.trim();
             const durationMinutes = parseInt(document.getElementById("settingExamDuration").value, 10) || 15;
-            const newPin = document.getElementById("settingAdminPin").value.trim();
             const urlEl = document.getElementById("settingCbtUrl");
             const rawCbtUrl = urlEl ? urlEl.value.trim() : (examConfig.cbtUrl || "");
 
-            if (!schoolName || !title || !subject || newPin.length < 4) return;
+            if (!schoolName || !title || !subject) return;
 
             let cbtUrl = "";
             if (rawCbtUrl) {
@@ -4516,10 +4576,8 @@ Minimum version required to store current data is: `+i+`.
             }
 
             examConfig = { ...examConfig, schoolName, title, subject, durationMinutes, cbtUrl };
-            adminPin = newPin;
 
             safeStorageSet(STORAGE_KEYS.EXAM_CONFIG, JSON.stringify(examConfig));
-            safeStorageSet(STORAGE_KEYS.ADMIN_PIN, adminPin);
 
             applyExamConfigToUI();
             openDialog({
@@ -5551,43 +5609,6 @@ Minimum version required to store current data is: `+i+`.
             backToStepVerify();
             showView("viewStart");
         }
-        (function initSecretStaffLogoTrigger() {
-            const triggerEl = document.getElementById("cbtLogoTrigger");
-            if (!triggerEl) return;
-
-            let tapCount = 0;
-            let tapTimer = null;
-            const targetTaps = 5;
-            const windowMs = 2000;
-
-            function handleSecretTap() {
-                tapCount += 1;
-                if (tapTimer) clearTimeout(tapTimer);
-
-                if (tapCount >= targetTaps) {
-                    tapCount = 0;
-                    tapTimer = null;
-                    if (typeof openStaffLoginModal === "function") {
-                        openStaffLoginModal("teacher");
-                    }
-                    return;
-                }
-
-                tapTimer = setTimeout(() => {
-                    tapCount = 0;
-                    tapTimer = null;
-                }, windowMs);
-            }
-
-            triggerEl.addEventListener("click", handleSecretTap);
-            triggerEl.addEventListener("keydown", function (e) {
-                if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleSecretTap();
-                }
-            });
-        })();
-
         /* Logo Pemda Kabupaten Jeneponto: jangan menimpa SVG fallback jika logo-jeneponto.png gagal dimuat */
         (function applyJenepontoLogo() {
             const logoImg = document.getElementById("jenepontoLogoImg");
@@ -5680,6 +5701,12 @@ Minimum version required to store current data is: `+i+`.
             return;
         }
         try {
+            if ((sbMe() || {}).peran === "guru") {
+                await sbRpc("matabe_nilai_simpan", { p_data: snapshot });
+                if (waiting && waiting.snapshot === snapshot) waiting = null;
+                setStatus("Tersimpan ke database");
+                return;
+            }
             let remote = {};
             const rows = await sbReq("app_settings?select=value&key=eq." + GK);
             if (rows && rows[0] && rows[0].value && typeof rows[0].value.v === "string") {
@@ -6517,7 +6544,7 @@ Minimum version required to store current data is: `+i+`.
         btn.className = "nav-item";
         btn.title = "Nilai Harian & Rapor";
         btn.setAttribute("onclick", "switchTeacherTab('grades')");
-        btn.innerHTML = `<svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg><span>Nilai Harian &amp; Rapor</span>`;
+        btn.innerHTML = `<svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg><span class="pjg">Nilai harian dan rapor</span><span class="pdk">Nilai</span>`;
         nav.insertBefore(btn, nav.querySelector('.nav-sep'));
 
         const panel = document.createElement("div");
@@ -6551,7 +6578,7 @@ Minimum version required to store current data is: `+i+`.
 /* =========================================================================
    MODUL IMPOR LANGSUNG FILE EXCEL DAPODIK (Peserta Didik & Guru)
    - Siswa : ambil NISN, Nama, Tempat/Tanggal Lahir, Rombel (data lain diabaikan)
-   - Guru  : ambil Nama saja; mapel & Password diisi admin pada layar pratinjau
+   - Guru  : ambil Nama saja; mapel & akun dibuat admin pada layar pratinjau
    Dipasang setelah script utama index.html. Mengganti handleStudentFileUpload
    dan handleTeacherFileUpload; file CSV/JSON tetap ditangani cara lama.
    ========================================================================= */
@@ -6696,14 +6723,7 @@ Minimum version required to store current data is: `+i+`.
     /* ----------------------------- GURU ----------------------------- */
     let tRows = [];
 
-    function randomPin() {
-        const used = new Set(teachers.map(t => String(t.pin)).concat(tRows.map(r => String(r.pin))));
-        for (let i = 0; i < 200; i++) {
-            const p = String(Math.floor(1000 + Math.random() * 9000));
-            if (!used.has(p)) return p;
-        }
-        return String(Date.now()).slice(-4);
-    }
+
 
     function importTeachers(file) {
         readRows(file).then(rows => {
@@ -6719,7 +6739,7 @@ Minimum version required to store current data is: `+i+`.
             tRows = [];
             names.forEach(n => {
                 const existing = teachers.filter(t => normalizeText(t.name) === normalizeText(n));
-                tRows.push({ name: n, subject: "", pin: randomPin(), include: existing.length === 0, existing: existing.map(t => t.subject).join(", ") });
+                tRows.push({ name: n, subject: "", include: existing.length === 0, existing: existing.map(t => t.subject).join(", ") });
             });
             openTeacherPreview();
         }).catch(fail);
@@ -6746,12 +6766,12 @@ Minimum version required to store current data is: `+i+`.
         <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full my-2 sm:my-6 border border-slate-200 flex flex-col">
             <div class="px-5 sm:px-6 py-4 border-b border-slate-200">
                 <h3 class="font-heading text-base font-bold text-slate-900">Impor Akun Guru dari Dapodik</h3>
-                <p class="text-[11px] text-slate-500 mt-1">Dapodik tidak memuat mapel yang diampu. Isi <strong>mapel</strong> tiap guru di bawah ini. Password sudah dibuatkan acak dan bisa Anda ganti. Guru yang mengampu dua mapel: klik <strong>+ Mapel</strong> untuk menambah baris. Hapus centang untuk melewati seorang guru.</p>
+                <p class="text-[11px] text-slate-500 mt-1">Dapodik tidak memuat mapel yang diampu. Isi <strong>mapel</strong> tiap guru di bawah ini. Guru yang mengampu dua mapel: klik <strong>+ Mapel</strong> untuk menambah baris. Hapus centang untuk melewati seorang guru.</p>
             </div>
             <div class="px-3 sm:px-5 py-3 overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        <tr><th class="py-2 px-2 w-8"></th><th class="py-2 px-2">Nama Guru</th><th class="py-2 px-2">Mapel</th><th class="py-2 px-2 w-24">Password</th><th class="py-2 px-2 w-28"></th></tr>
+                        <tr><th class="py-2 px-2 w-8"></th><th class="py-2 px-2">Nama Guru</th><th class="py-2 px-2">Mapel</th><th class="py-2 px-2 w-28"></th></tr>
                     </thead>
                     <tbody id="dpTeacherBody" class="divide-y divide-slate-100 text-sm"></tbody>
                 </table>
@@ -6772,7 +6792,6 @@ Minimum version required to store current data is: `+i+`.
             const r = tRows[Number(tr.dataset.i)];
             const f = e.target.dataset.f;
             if (f === "subject") r.subject = e.target.value;
-            else if (f === "pin") r.pin = e.target.value;
             updateTeacherInfo();
         });
         body.addEventListener("change", e => {
@@ -6784,7 +6803,7 @@ Minimum version required to store current data is: `+i+`.
             const tr = e.target.closest("tr[data-i]");
             if (!b || !tr) return;
             const i = Number(tr.dataset.i);
-            if (b.dataset.act === "dup") tRows.splice(i + 1, 0, { name: tRows[i].name, subject: "", pin: randomPin(), include: true, existing: "", extra: true });
+            if (b.dataset.act === "dup") tRows.splice(i + 1, 0, { name: tRows[i].name, subject: "", include: true, existing: "", extra: true });
             if (b.dataset.act === "del") tRows.splice(i, 1);
             renderTeacherRows();
         });
@@ -6800,7 +6819,6 @@ Minimum version required to store current data is: `+i+`.
                 <td class="py-2 px-2"><input type="checkbox" data-f="include" ${r.include ? "checked" : ""} class="rounded"></td>
                 <td class="py-2 px-2 font-semibold text-slate-800">${escapeHtml(r.name)}${r.existing ? `<span class="block text-[10px] font-semibold text-amber-700">Sudah punya akun: ${escapeHtml(r.existing)}</span>` : ""}</td>
                 <td class="py-2 px-2"><input type="text" data-f="subject" list="adminSubjectSuggestions" value="${escapeHtml(r.subject)}" placeholder="Mis. Matematika" class="${inp}"></td>
-                <td class="py-2 px-2"><input type="text" data-f="pin" value="${escapeHtml(r.pin)}" class="${inp} font-mono"></td>
                 <td class="py-2 px-2 whitespace-nowrap text-right">
                     <button type="button" data-act="dup" class="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100">+ Mapel</button>
                     <button type="button" data-act="del" title="Hapus baris" class="px-1.5 py-1 rounded-lg text-[11px] text-rose-600 hover:bg-rose-50">✕</button>
@@ -6838,7 +6856,6 @@ Minimum version required to store current data is: `+i+`.
         for (const r of inc) {
             const subject = normalizeSubjectName(r.subject);
             if (!txt(r.subject)) { openDialog({ title: "Mapel Belum Diisi", message: `Isi mapel untuk ${r.name}, atau hapus centangnya jika dilewati.` }); return; }
-            if (String(r.pin).trim().length < 4) { openDialog({ title: "Password Terlalu Pendek", message: `Password ${r.name} minimal 4 karakter.` }); return; }
             const key = normalizeText(r.name) + "|" + normalizeText(subject);
             if (seen.has(key) || teachers.some(t => normalizeText(t.name) + "|" + normalizeText(t.subject) === key)) {
                 openDialog({ title: "Akun Ganda", message: `${r.name} dengan mapel ${subject} sudah ada. Ubah mapelnya atau hapus baris ini.` });
@@ -6850,7 +6867,7 @@ Minimum version required to store current data is: `+i+`.
             const subject = normalizeSubjectName(r.subject);
             teachers.push({
                 id: "guru-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-                name: r.name, subject, pin: String(r.pin).trim(),
+                name: r.name, subject,
                 token: generateExamToken(subject),
                 durationMinutes: examConfig.durationMinutes,
                 allowedRombels: [],
@@ -6860,7 +6877,7 @@ Minimum version required to store current data is: `+i+`.
         migrateQuestions();
         saveTeachersToStorage();
         closeTeacherPreview();
-        openDialog({ title: "Akun Guru Dibuat", message: `${inc.length} akun guru ditambahkan. Password dan token masing-masing bisa dilihat di tabel Daftar Akun Guru & Mapel.` });
+        openDialog({ title: "Akun Guru Dibuat", message: `${inc.length} akun guru ditambahkan. Klik "Buat akun yang belum ada" untuk membuat nama pengguna dan kata sandinya.` });
     }
 
     /* ------------------------ PEMASANGAN ------------------------ */
@@ -6889,7 +6906,7 @@ Minimum version required to store current data is: `+i+`.
         });
         document.querySelectorAll("#adminPanel-teachers p").forEach(p => {
             if (p.textContent.includes("Tambah banyak akun guru sekaligus")) {
-                p.innerHTML = "Tambah banyak akun sekaligus dari file <strong>Excel Dapodik (Daftar Guru)</strong>, CSV, atau JSON. Untuk file Dapodik, mapel dan Password diisi pada layar pratinjau.";
+                p.innerHTML = "Tambah banyak akun sekaligus dari file <strong>Excel Dapodik (Daftar Guru)</strong>, CSV, atau JSON. Untuk file Dapodik, mapel diisi pada layar pratinjau.";
             }
         });
     }
@@ -7033,7 +7050,7 @@ window.ExamGuard = (function () {
         pwErr.classList.add("hidden");
         pwIn.value = "";
         if (pwNeeded) {
-            m.textContent = reason + ". Layar ujian DIKUNCI. Panggil pengawas atau guru untuk memasukkan password sebelum Anda bisa melanjutkan. Waktu ujian tetap berjalan.";
+            m.textContent = reason + ". Layar ujian DIKUNCI. Panggil pengawas atau guru untuk memasukkan PIN sebelum Anda bisa melanjutkan. Waktu ujian tetap berjalan.";
             b.textContent = "Buka Kunci & Lanjutkan";
         }
         var o = el("guardOverlay");
@@ -7301,20 +7318,7 @@ window.StaffSession = (function () {
         if (!s) { unhide(); return false; }
         if (typeof sbHasAuthSession === "function" && !sbHasAuthSession()) { clear(); return false; }
         try {
-            if (s.role === "teacher") {
-                var t = teachers.find(function (x) { return x.id === s.id; });
-                if (!t) { clear(); return false; }
-                enterTeacherPortal(t, s.tab || "bank");
-            } else if (s.role === "proktor") {
-                var pr = proctors.find(function (x) { return x.id === s.id; });
-                if (!pr) { clear(); return false; }
-                enterProktorPortal(pr);
-            } else if (s.role === "admin") {
-                enterAdminPortal(s.tab || "teachers");
-            } else {
-                clear();
-                return false;
-            }
+            if (!openStaffPortal(s.tab)) { clear(); return false; }
             unhide();
             return true;
         } catch (e) {
@@ -7357,6 +7361,10 @@ window.Monitor = (function () {
     }
 
     async function load() {
+        if (scope === "p") {
+            var h = await Proktor.refresh();
+            return { live: h.live || [], now: Number(h.sekarang), results: h.hasil || [] };
+        }
         var live = await getJson("app_settings?select=key,value&key=like.live-*");
         var d = Date.parse(live.date || "");
         var out = { live: live.data || [], now: isFinite(d) ? d : Date.now(), results: null };
@@ -7483,19 +7491,19 @@ window.Monitor = (function () {
                 info = "Terakhir aktif " + ago(r.age);
             }
         } else if (r.st === "done") {
-            info = "Nilai " + esc(r.score) + (r.fin ? " • " + esc(formatDateTimeId(r.fin)) : "");
+            info = [scope === "p" ? "" : "Nilai " + esc(r.score), r.fin ? esc(formatDateTimeId(r.fin)) : ""].filter(Boolean).join(" • ") || "-";
         }
         var vio = (r.st === "working" || r.st === "lost") ? vioBadge(r.vio, false) : (r.st === "done" ? vioBadge(r.vio, r.auto) : '<span class="text-xs text-slate-400">-</span>');
         return '<tr class="hover:bg-slate-50/80 transition">' +
-            '<td class="py-3 px-3.5 text-xs font-semibold text-slate-400">' + (i + 1) + "</td>" +
-            '<td class="py-3 px-3.5 font-mono text-xs font-bold text-blue-800">' + esc(r.nisn) + "</td>" +
-            '<td class="py-3 px-3.5 font-semibold text-slate-800">' + esc(r.name || "-") + "</td>" +
-            '<td class="py-3 px-3.5"><span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">' + esc(r.cls || "-") + "</span></td>" +
-            (admin ? '<td class="py-3 px-3.5 text-xs font-semibold text-indigo-800">' + esc(r.subject) + "</td>" : "") +
-            '<td class="py-3 px-3.5"><span class="px-2.5 py-0.5 rounded-md border text-xs font-bold ' + b[1] + '">' + b[0] + "</span></td>" +
-            '<td class="py-3 px-3.5">' + prog + "</td>" +
-            '<td class="py-3 px-3.5 text-xs text-slate-600 whitespace-nowrap">' + info + "</td>" +
-            '<td class="py-3 px-3.5">' + vio + "</td></tr>";
+            '<td data-k="no" class="py-3 px-3.5 text-xs font-semibold text-slate-400">' + (i + 1) + "</td>" +
+            '<td data-k="nisn" class="py-3 px-3.5 font-mono text-xs font-bold text-blue-800">' + esc(r.nisn) + "</td>" +
+            '<td data-k="nama" class="py-3 px-3.5 font-semibold text-slate-800">' + esc(r.name || "-") + "</td>" +
+            '<td data-k="rombel" class="py-3 px-3.5"><span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">' + esc(r.cls || "-") + "</span></td>" +
+            (admin ? '<td data-k="mapel" class="py-3 px-3.5 text-xs font-semibold text-indigo-800">' + esc(r.subject) + "</td>" : "") +
+            '<td data-k="status" class="py-3 px-3.5"><span class="px-2.5 py-0.5 rounded-md border text-xs font-bold ' + b[1] + '">' + b[0] + "</span></td>" +
+            '<td data-k="progres" class="py-3 px-3.5">' + prog + "</td>" +
+            '<td data-k="info" class="py-3 px-3.5 text-xs text-slate-600 whitespace-nowrap">' + info + "</td>" +
+            '<td data-k="langgar" class="py-3 px-3.5">' + vio + "</td></tr>";
     }
 
     function draw(force) {
@@ -7546,7 +7554,7 @@ window.Monitor = (function () {
         var errBox = err ? '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">Tidak dapat mengambil data langsung dari database (' + esc(err) + "). Menampilkan data yang tersedia di browser ini; pembaruan akan dicoba lagi otomatis.</div>" : "";
 
         b.innerHTML = '<div class="space-y-5">' + errBox +
-            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' +
+            '<div class="mon-kartu grid grid-cols-2 sm:grid-cols-4 gap-3">' +
             card("Sedang Mengerjakan", cnt.working, "text-emerald-700") + card("Terputus", cnt.lost, "text-amber-700") +
             card("Selesai", cnt.done, "text-blue-700") + card("Belum Mulai", c.single ? cnt.todo : "-", "text-slate-700") + "</div>" +
             '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">' +
@@ -7555,7 +7563,7 @@ window.Monitor = (function () {
             '<button type="button" onclick="Monitor.refresh()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Segarkan</button></div></div>' +
             '<div class="flex flex-wrap items-center gap-2">' + chip("ALL", "Semua", byRombel.length) + chip("working", "Mengerjakan", cnt.working) + chip("lost", "Terputus", cnt.lost) +
             (c.single ? chip("todo", "Belum mulai", cnt.todo) : "") + chip("done", "Selesai", cnt.done) + "</div>" +
-            '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left border-collapse">' +
+            '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="mon-tabel w-full text-left border-collapse">' +
             '<thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500"><tr>' +
             '<th class="py-3 px-3.5 w-10">No</th><th class="py-3 px-3.5">NISN</th><th class="py-3 px-3.5">Nama</th><th class="py-3 px-3.5">Rombel</th>' +
             (admin ? '<th class="py-3 px-3.5">Mapel</th>' : "") +
@@ -7744,47 +7752,31 @@ window.Monitor = (function () {
 (function () {
     "use strict";
     var $ = function (id) { return document.getElementById(id); };
-    var WIN_MS = 300000;
     var current = null, ticker = null;
 
-    function h53(str) {
-        var a = 0xdeadbeef, b = 0x41c6ce57;
-        for (var i = 0; i < str.length; i++) {
-            var c = str.charCodeAt(i);
-            a = Math.imul(a ^ c, 2654435761);
-            b = Math.imul(b ^ c, 1597334677);
-        }
-        a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-        b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-        return 4294967296 * (2097151 & b) + (a >>> 0);
+    /* Data ruang dari server: PIN sudah dihitung server, jadi kunci pembuat PIN tidak pernah dikirim. */
+    var ruang = null, habis = 0, muat = null;
+    async function load() {
+        var h = await sbRpc("matabe_ruang", { p_lengkap: true });
+        terima(h);
+        teachers = (h.guru || []).map(function (t) { return Object.assign({ allowedRombels: [] }, t); });
+        registeredStudents = h.siswa || [];
+        questions = []; examResults = [];
     }
-    function now() { return Date.now() + (window.__srvOffset || 0); }
-    function win(t) { return Math.floor((t === undefined ? now() : t) / WIN_MS); }
-
-    /* PIN statis yang tidak boleh sama dengan PIN bergilir */
-    function staticPins() {
-        var set = {};
-        set[String(adminPin)] = 1;
-        teachers.forEach(function (t) { set[String(t.pin)] = 1; });
-        proctors.forEach(function (p) { set[String(p.pin)] = 1; });
-        return set;
-    }
-    function code(p, w) {
-        var st = staticPins();
-        for (var salt = 0; salt < 50; salt++) {
-            var c = String(h53(p.secret + ":" + w + ":" + salt) % 1000000);
-            while (c.length < 6) c = "0" + c;
-            if (!st[c]) return c;
-        }
-        return "000000";
+    function terima(h) { ruang = h; current = h.proktor; habis = Date.now() + Number(h.sisa); }
+    async function segarkan() {
+        var h = await sbRpc("matabe_ruang", { p_lengkap: false });
+        terima(h);
+        return h;
     }
     /* ---------- Portal proktor ---------- */
     function tick() {
         if (!current) return;
         var pe = $("proktorLivePin"), ce = $("proktorPinCountdown");
         if (!pe) return;
-        pe.textContent = code(current, win());
-        var left = Math.ceil((WIN_MS - (now() % WIN_MS)) / 1000);
+        var left = Math.max(0, Math.ceil((habis - Date.now()) / 1000));
+        pe.textContent = left > 0 ? ruang.pin : "······";
+        if (left <= 0 && !muat) muat = segarkan().catch(function () {}).then(function () { setTimeout(function () { muat = null; }, 1500); });
         var m = Math.floor(left / 60), s = left % 60;
         ce.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
     }
@@ -7792,73 +7784,18 @@ window.Monitor = (function () {
         current = p;
         activeTeacher = null;
         var info = $("proktorHeaderInfo");
-        if (info) info.textContent = p.name + (p.room ? " • " + p.room : "") + " • Rombel: " + ((p.rombels || []).join(", ") || "-");
+        if (info) info.textContent = [p.name, p.room, "kelas " + ((p.rombels || []).join(", ") || "-")].filter(Boolean).join(", ");
         showView("viewProktor");
-        if (window.StaffSession) StaffSession.save({ role: "proktor", id: p.id });
+        if (window.StaffSession) StaffSession.save({ tab: "monitor" });
         clearInterval(ticker);
         tick();
         ticker = setInterval(tick, 1000);
         Monitor.show("p");
     };
-    window.verifyProktorLogin = async function (event) {
-        event.preventDefault();
-        var id = $("proktorSelectInput").value, pin = $("proktorPinInput").value.trim();
-        var sbPassEl = $("proktorSbPassInput");
-        var sbPass = sbPassEl ? sbPassEl.value : "";
-        var btn = $("proktorLoginSubmitBtn");
-        var origText = btn ? btn.textContent : "";
-        if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
-        try {
-            await sbStaffLogin("operator", sbPass);
-            var latestP = proctors.find(function (x) { return x.id === id; });
-            if (!latestP || !pin || String(latestP.pin) !== pin) {
-                sbStaffReset();
-                closeStaffLoginModal();
-                openDialog({ title: "Password Proktor Salah", message: "Password login proktor yang Anda masukkan tidak sesuai." });
-                return;
-            }
-            closeStaffLoginModal();
-            enterProktorPortal(latestP);
-        } catch (err) {
-            openDialog({
-                title: "Login Server Operator Gagal",
-                message: "Password server akun operator@smpn5rumbia.local tidak sesuai atau koneksi bermasalah. (" + err.message + ")"
-            });
-        } finally {
-            if (btn) { btn.disabled = false; btn.textContent = origText; }
-        }
-    };
     var baseLogout = window.logoutStaffPortal;
     window.logoutStaffPortal = function () {
         clearInterval(ticker); ticker = null; current = null;
         baseLogout();
-    };
-
-    /* ---------- Modal login: tab Proktor ---------- */
-    var baseSwitch = window.switchLoginRoleTab;
-    window.switchLoginRoleTab = function (role) {
-        baseSwitch(role === "proktor" ? "teacher" : role);
-        var on = "py-2 px-3 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition";
-        var off = "py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
-        var pt = $("roleTab-proktor"), pf = $("proktorLoginForm");
-        if (!pt || !pf) return;
-        if (role === "proktor") {
-            $("roleTab-teacher").className = off; $("roleTab-admin").className = off; pt.className = on;
-            $("teacherLoginForm").classList.add("hidden"); $("adminLoginForm").classList.add("hidden");
-            pf.classList.remove("hidden");
-        } else {
-            pt.className = off; pf.classList.add("hidden");
-        }
-    };
-    var baseOpen = window.openStaffLoginModal;
-    window.openStaffLoginModal = function (role) {
-        var sel = $("proktorSelectInput");
-        if (sel) sel.innerHTML = proctors.length
-            ? proctors.map(function (p) { return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name + (p.room ? " (" + p.room + ")" : "")) + "</option>"; }).join("")
-            : '<option value="">Belum ada akun proktor (dibuat admin)</option>';
-        if ($("proktorPinInput")) $("proktorPinInput").value = "";
-        baseOpen(role || "teacher");
-        if (role === "proktor") setTimeout(function () { var i = $("proktorPinInput"); if (i) i.focus(); }, 60);
     };
 
     /* ---------- Admin: kelola proktor ---------- */
@@ -7871,7 +7808,7 @@ window.Monitor = (function () {
     function render() {
         var box = $("adminPanel-proctors");
         if (!box) return;
-        var e = proctors.find(function (p) { return p.id === editId; }) || { name: "", room: "", pin: "", rombels: [] };
+        var e = proctors.find(function (p) { return p.id === editId; }) || { name: "", room: "", rombels: [] };
         var chosen = (e.rombels || []).map(normalizeRombelValue);
         var chips = getKnownRombels().map(function (r) {
             return '<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer">' +
@@ -7883,8 +7820,8 @@ window.Monitor = (function () {
             return '<tr class="hover:bg-slate-50/80"><td class="py-3 px-3.5 font-semibold text-slate-800">' + escapeHtml(p.name) + '</td>' +
                 '<td class="py-3 px-3.5 text-xs text-slate-600">' + escapeHtml(p.room || "-") + '</td>' +
                 '<td class="py-3 px-3.5 text-xs text-slate-700">' + escapeHtml((p.rombels || []).join(", ") || "-") + '</td>' +
-                '<td class="py-3 px-3.5 font-mono text-xs font-bold text-blue-800">' + escapeHtml(p.pin) + '</td>' +
-                '<td class="py-3 px-3.5 whitespace-nowrap"><button type="button" onclick="PxAdmin.edit(\'' + p.id + '\')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Ubah</button> ' +
+                '<td class="py-3 px-3.5 text-xs">' + Akun.cell("proktor", p.id) + '</td>' +
+                '<td class="py-3 px-3.5 whitespace-nowrap"><button type="button" onclick="Akun.open(\'proktor\', \'' + p.id + '\')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700">Akun</button> <button type="button" onclick="PxAdmin.edit(\'' + p.id + '\')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Ubah</button> ' +
                 '<button type="button" onclick="PxAdmin.del(\'' + p.id + '\')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Hapus</button></td></tr>';
         }).join("") || '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Belum ada akun proktor.</td></tr>';
         box.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">' +
@@ -7893,14 +7830,13 @@ window.Monitor = (function () {
             '<form onsubmit="PxAdmin.save(event)" class="space-y-3">' +
             '<div><label class="' + lbl + '">Nama Proktor</label><input id="pxName" required class="' + inp + '" value="' + escapeHtml(e.name) + '"></div>' +
             '<div><label class="' + lbl + '">Ruang (opsional)</label><input id="pxRoom" class="' + inp + '" placeholder="mis. Ruang 1" value="' + escapeHtml(e.room || "") + '"></div>' +
-            '<div><label class="' + lbl + '">Password Login Proktor (min. 4 karakter)</label><input id="pxPin" required minlength="4" class="' + inp + ' font-mono" value="' + escapeHtml(e.pin) + '"></div>' +
             '<div><label class="' + lbl + '">Rombel yang diawasi</label><div class="flex flex-wrap gap-1.5">' + chips + '</div></div>' +
             '<div class="flex gap-2 pt-1"><button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800">' + (editId ? "Simpan" : "Tambah") + '</button>' +
             (editId ? '<button type="button" onclick="PxAdmin.cancel()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Batal</button>' : "") + '</div></form></div>' +
             '<div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left border-collapse">' +
-            '<thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500"><tr><th class="py-3 px-3.5">Nama</th><th class="py-3 px-3.5">Ruang</th><th class="py-3 px-3.5">Rombel</th><th class="py-3 px-3.5">Password Login</th><th class="py-3 px-3.5">Aksi</th></tr></thead>' +
+            '<thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500"><tr><th class="py-3 px-3.5">Nama</th><th class="py-3 px-3.5">Ruang</th><th class="py-3 px-3.5">Rombel</th><th class="py-3 px-3.5">Akun login</th><th class="py-3 px-3.5">Aksi</th></tr></thead>' +
             '<tbody class="divide-y divide-slate-100">' + rows + '</tbody></table></div>' +
-            '<p class="text-[11px] text-slate-500 p-4 border-t border-slate-100">PIN buka-kunci siswa tidak ditampilkan di sini; hanya terlihat di Portal Proktor dan otomatis berganti tiap 5 menit. Password login proktor harus berbeda dari Password admin, guru, dan proktor lain.</p></div></div>';
+            '<p class="text-[11px] text-slate-500 p-4 border-t border-slate-100">PIN buka-kunci siswa tidak ditampilkan di sini; hanya terlihat di Portal Proktor dan otomatis berganti tiap 5 menit. Nama pengguna dan kata sandi proktor diatur lewat tombol Akun.</p></div></div>';
     }
     window.renderAdminProctors = render;
     window.PxAdmin = {
@@ -7909,26 +7845,29 @@ window.Monitor = (function () {
         del: function (id) {
             var p = proctors.find(function (x) { return x.id === id; });
             if (!p || !confirm("Hapus akun proktor " + p.name + "?")) return;
+            Akun.remove("proktor", id);
             proctors = proctors.filter(function (x) { return x.id !== id; });
             persist(); if (editId === id) editId = null; render();
         },
         save: function (ev) {
             ev.preventDefault();
-            var name = $("pxName").value.trim(), pin = $("pxPin").value.trim(), room = $("pxRoom").value.trim();
+            var name = $("pxName").value.trim(), room = $("pxRoom").value.trim();
             var rombels = Array.prototype.map.call(document.querySelectorAll(".pxRombel:checked"), function (c) { return c.value; });
-            if (!name || pin.length < 4) { openDialog({ title: "Data Belum Lengkap", message: "Nama wajib diisi dan Password minimal 4 karakter." }); return; }
-            var clash = String(adminPin) === pin || teachers.some(function (t) { return String(t.pin) === pin; }) ||
-                proctors.some(function (p) { return p.id !== editId && String(p.pin) === pin; });
-            if (clash) { openDialog({ title: "Password Sudah Dipakai", message: "Password login proktor harus berbeda dari Password admin, guru, dan proktor lain." }); return; }
+            if (!name) { openDialog({ title: "Data Belum Lengkap", message: "Nama wajib diisi." }); return; }
             var ex = proctors.find(function (p) { return p.id === editId; });
-            if (ex) { ex.name = name; ex.room = room; ex.pin = pin; ex.rombels = rombels; }
-            else proctors.push({ id: "px" + uid(), name: name, room: room, pin: pin, rombels: rombels, secret: uid() + uid() });
+            if (ex) { ex.name = name; ex.room = room; ex.rombels = rombels; }
+            else { ex = { id: "px" + uid(), name: name, room: room, rombels: rombels, secret: uid() + uid() }; proctors.push(ex); }
+            var baru = !editId;
             editId = null; persist(); render();
+            if (baru) Akun.open("proktor", ex.id);
         }
     };
 
     window.Proktor = {
         current: function () { return current; },
+        data: function () { return current; },
+        load: load,
+        refresh: segarkan,
         count: function () { return proctors.length; }
     };
 })();
@@ -8517,6 +8456,11 @@ window.BackupManager = (function () {
                 await sbPullAll();
             }
 
+            delete pending.raw[STORAGE_KEYS.ADMIN_PIN];
+            [STORAGE_KEYS.TEACHERS, STORAGE_KEYS.PROCTORS].forEach(function (k) {
+                var arr = parseSafe(pending.raw[k], null);
+                if (Array.isArray(arr)) { arr.forEach(function (o) { if (o) delete o.pin; }); pending.raw[k] = JSON.stringify(arr); }
+            });
             var keys = Object.keys(pending.raw).filter(function (k) { return EXCLUDE.indexOf(k) === -1; });
             for (var i = 0; i < keys.length; i++) {
                 var k = keys[i];
@@ -8557,4 +8501,29 @@ window.BackupManager = (function () {
     }
 
     return { refresh: refresh, download: download, previewFile: previewFile, restore: restore };
+})();
+
+/* ===== Judul halaman portal & daftar soal di HP ===== */
+(function () {
+    var JUDUL = {
+        t: { bank: "Bank soal", monitor: "Monitor ujian", results: "Hasil ujian", grades: "Nilai harian dan rapor" },
+        a: { teachers: "Akun guru", students: "Data siswa", rombels: "Rombel dan kelas", proctors: "Proktor ruang", docs: "Administrasi ujian", cards: "Kartu peserta",
+             questions: "Bank soal", monitor: "Monitor ujian", results: "Hasil ujian", settings: "Pengaturan", backup: "Backup dan restore" }
+    };
+    function pasang(nama, view, daftar) {
+        var asli = window[nama];
+        window[nama] = function (tab) {
+            var hasil = asli.apply(this, arguments);
+            var t = daftar[tab] || "";
+            if (nama === "switchTeacherTab" && activeTeacher && tab !== "grades") t += " " + normalizeSubjectName(activeTeacher.subject);
+            document.querySelectorAll("#" + view + " .js-judul").forEach(function (e) { e.textContent = t; });
+            return hasil;
+        };
+    }
+    pasang("switchTeacherTab", "viewTeacher", JUDUL.t);
+    pasang("switchAdminTab", "viewAdmin", JUDUL.a);
+    document.getElementById("questionGrid").addEventListener("click", function (e) { if (e.target.closest("button")) document.body.classList.remove("soal-terbuka"); });
+    document.addEventListener("click", function (e) {
+        document.querySelectorAll("details.staf-menu[open]").forEach(function (d) { if (!d.contains(e.target) || e.target.closest(".staf-menu button")) d.open = false; });
+    });
 })();
