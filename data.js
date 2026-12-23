@@ -1127,7 +1127,7 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("resultSchoolName").textContent = examConfig.schoolName;
 
             document.getElementById("examTitleSchool").textContent = "di " + examConfig.schoolName;
-            document.title = "MATABE' - Manajemen Asesmen Terintegrasi Berbasis Elektroniki " + examConfig.schoolName;
+            document.title = "MATABE' - Manajemen Asesmen Terintegrasi Berbasis Elektronik " + examConfig.schoolName;
             document.getElementById("examHeaderTitle").textContent = examConfig.title;
 
             document.getElementById("examSubjectDisplay").textContent = "Mata Pelajaran: " + examConfig.subject;
@@ -3506,12 +3506,20 @@ Minimum version required to store current data is: `+i+`.
                 try {
                     const content = e.target.result.trim();
                     let importedQuestions = [];
+                    // Kunci kosong dulu diam-diam dianggap A. Sekarang ditolak dengan nomor barisnya.
+                    const tanpaKunci = [];
+                    const kunciSah = (tipe, raw) => {
+                        const v = String(raw == null ? "" : raw).trim().toUpperCase();
+                        if (tipe === "BS") return ["BENAR", "SALAH", "B", "S", "A", "TRUE", "FALSE", "TIDAK"].includes(v);
+                        return tipe === "PG" ? ["A", "B", "C", "D"].includes(v) : true;
+                    };
 
                     if (file.name.toLowerCase().endsWith(".json")) {
                         const jsonData = JSON.parse(content);
                         if (!Array.isArray(jsonData)) throw new Error("Format JSON bank soal harus berupa array.");
 
-                        importedQuestions = jsonData.map(item => {
+                        importedQuestions = jsonData.map((item, no) => {
+                            if (!kunciSah(String(item.type || item.tipe || "PG").trim().toUpperCase(), item.answer || item.kunci || item.jawaban)) tanpaKunci.push(no + 1);
                             const qText = String(item.question || item.pertanyaan || item.soal || "").trim();
                             const imgData = String(item.image || item.gambar || "").trim();
                             const opts = item.options || {};
@@ -3618,6 +3626,8 @@ Minimum version required to store current data is: `+i+`.
                             const distRaw = distIdx >= 0 ? (cols[distIdx] || "").trim() : "";
                             const weightRaw = weightIdx >= 0 ? (cols[weightIdx] || "").trim() : "";
 
+                            if (qText && !kunciSah(typeVal, rawAns)) tanpaKunci.push(i + 1 - startRow);
+
                             const finalAns = typeVal === "BS"
                                 ? parseBsAnswer(rawAns || "Benar", false)
                                 : (typeVal === "ESSAY" || typeVal === "ISIAN" ? rawAns : (rawAns || "A").toUpperCase());
@@ -3639,6 +3649,9 @@ Minimum version required to store current data is: `+i+`.
                         }
                     }
 
+                    if (tanpaKunci.length > 0) {
+                        throw new Error(`Kunci kosong atau tidak dikenal pada soal ke-${tanpaKunci.slice(0, 15).join(", ")}${tanpaKunci.length > 15 ? ", dan lainnya" : ""}. Lengkapi kuncinya, lalu unggah ulang.`);
+                    }
                     importedQuestions = importedQuestions.map(q => ({ ...q, teacherId: activeTeacher.id }));
 
                     const noTargetCount = importedQuestions.filter(q => !normalizeRombelValue(q.rombel)).length;
@@ -6170,7 +6183,7 @@ Minimum version required to store current data is: `+i+`.
     }
 
     const SYSTEM_HEADERS = ["no", "nisn", "nama", "nama siswa", "rombel", "kelas", "rata harian", "rata h", "rata-rata", "rata rata", "nilai akhir", "nilai"];
-    const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    const XLSX_URL = "aset/xlsx.full.min.js";
     let xlsxPromise = null;
 
     function loadXlsx() {
@@ -6585,7 +6598,7 @@ Minimum version required to store current data is: `+i+`.
 (function () {
     "use strict";
 
-    const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    const XLSX_URL = "aset/xlsx.full.min.js";
     const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
     const $ = id => document.getElementById(id);
     const isExcel = f => /\.xlsx?$/i.test(f.name);

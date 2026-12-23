@@ -5,26 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MATABE' - Manajemen Asesmen Terintegrasi Berbasis Elektronik SMP Negeri Satap 5 Rumbia</title>
     <meta name="description" content="Aplikasi Ujian Berbasis Komputer (CBT) SMP Negeri Satap 5 Rumbia dengan portal siswa, guru mapel, dan admin/proktor." />
-    <meta property="og:title" content="MATABE' - Manajemen Asesmen Terintergrasi Berbasis Elektronik SMP Negeri Satap 5 Rumbia" />
+    <meta property="og:title" content="MATABE' - Manajemen Asesmen Terintegrasi Berbasis Elektronik SMP Negeri Satap 5 Rumbia" />
     <meta property="og:description" content="Aplikasi Ujian Berbasis Komputer (CBT) SMP Negeri Satap 5 Rumbia dengan portal siswa, guru mapel, dan admin/proktor." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="author" content="appank159">
     <meta name="copyright" content="© 2026 appank159">
     <!-- © 2026 appank159. Hak cipta dilindungi. -->
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = { theme: { extend: { colors: {
-            /* Palet utama dialihkan: seluruh kelas blue-* kini berwarna biru sekolah */
-            blue: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a',950:'#172554' },
-            slate: { 800:'#1e2f4f', 900:'#14223f', 950:'#0b1428' }
-        } } } };
-    </script>
-    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Huruf Plus Jakarta Sans, disimpan di situs ini -->
+    <style>
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 200 800; font-display: swap; src: url(aset/huruf-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 200 800; font-display: swap; src: url(aset/huruf-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    </style>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -335,6 +327,8 @@
         @media (prefers-reduced-motion: reduce) { .timer-warning { animation: none; } * { scroll-behavior: auto !important; } }
     </style>
 <script>try{if(sessionStorage.getItem("cbt_staff_session_v1"))document.documentElement.classList.add("staff-restoring");}catch(e){}</script>
+    <!-- Harus tetap paling akhir di head, supaya urutan gaya sama seperti versi 3 -->
+    <link rel="stylesheet" href="aset/gaya.css?v=5">
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 
@@ -1327,8 +1321,8 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
                         </svg>
-                        <span>Unggah soal</span>
-                        <input type="file" id="questionFileInput" accept=".csv,.json,.txt" onchange="handleQuestionFileUpload(event)" class="hidden">
+                        <span>Unggah soal (Word, PDF, CSV)</span>
+                        <input type="file" id="questionFileInput" accept=".docx,.pdf,.csv,.json,.txt" onchange="handleQuestionFileUpload(event)" class="hidden">
                     </label>
                 </div>
 
@@ -1956,6 +1950,7 @@
             if (document.activeElement === b) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
         }
     </script>
-    <script src="data.js?v=3"></script>
+    <script src="data.js?v=5"></script>
+    <script src="impor.js?v=5"></script>
 </body>
 </html>
