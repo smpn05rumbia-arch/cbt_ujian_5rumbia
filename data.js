@@ -94,6 +94,7 @@ Minimum version required to store current data is: `+i+`.
             if (token) {
                 fetch(SB_URL + "/auth/v1/logout", {
                     method: "POST",
+                    keepalive: true,
                     headers: { apikey: SB_KEY, Authorization: "Bearer " + token }
                 }).catch(() => {});
             }
@@ -219,11 +220,99 @@ Minimum version required to store current data is: `+i+`.
             }
         }
 
+        /* ---------- MODE SISWA: data ujian hanya lewat fungsi server (tanpa kunci jawaban) ---------- */
+        const SB_RAHASIA = [STORAGE_KEYS.ADMIN_PIN, STORAGE_KEYS.TEACHERS, STORAGE_KEYS.STUDENTS, STORAGE_KEYS.QUESTIONS, STORAGE_KEYS.RESULTS,
+            STORAGE_KEYS.PROCTORS, STORAGE_KEYS.ROMBELS, STORAGE_KEYS.ADMDOCS, "cbt_anbk_gradebook_v1"];
+        let publicInfo = null;
+
+        async function sbRpc(name, args) {
+            const ctl = new AbortController();
+            const timer = setTimeout(() => ctl.abort(), 20000);
+            try {
+                return await sbReq("rpc/" + name, { method: "POST", body: JSON.stringify(args || {}), signal: ctl.signal });
+            } finally { clearTimeout(timer); }
+        }
+
+        // Bersihkan soal, kunci, peserta, nilai, dan password yang mungkin tertinggal di perangkat ini.
+        function sbPurgeLocal() {
+            SB_RAHASIA.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+        }
+
+        async function sbLoadPublic() {
+            try {
+                publicInfo = await sbRpc("matabe_publik");
+                window.__sbLastError = "";
+                window.__sbPullOk = false;
+                return true;
+            } catch (e) {
+                console.error("Informasi ujian gagal dimuat:", e);
+                window.__sbLastError = (e && e.message) ? e.message : String(e);
+                return false;
+            }
+        }
+
+        function applyPublicInfo() {
+            const info = publicInfo || {};
+            examConfig = { ...DEFAULT_EXAM_CONFIG, ...(info.config || {}), token: "" };
+            if (info.config) safeStorageSetLocal(STORAGE_KEYS.EXAM_CONFIG, JSON.stringify(info.config));
+            teachers = info.guru || [];
+            proctors = info.proktor || [];
+            questions = []; registeredStudents = []; examResults = []; managedRombels = [];
+            adminPin = "";
+            applyExamConfigToUI();
+            const nSoal = document.getElementById("examCountInfo"), banner = document.getElementById("registeredInfoBanner"), nSiswa = document.getElementById("registeredCountLabel");
+            if (nSoal) nSoal.textContent = (info.jumlah_soal || 0) + " Butir Soal";
+            if (banner) banner.classList.toggle("hidden", !info.jumlah_peserta);
+            if (nSiswa) nSiswa.textContent = info.jumlah_peserta || 0;
+            populateTeacherSelectOptions();
+        }
+
+        // Login staf: password server diperiksa lebih dulu; data baru diunduh setelah itu.
+        async function sbStaffLogin(roleKey, password) {
+            await sbAuthLogin(roleKey, password);
+            if (!(await sbPullAll())) {
+                const msg = window.__sbLastError || "data tidak dapat dimuat";
+                sbStaffReset();
+                throw new Error(msg);
+            }
+            loadAdminData();
+            populateTeacherSelectOptions();
+        }
+        function sbStaffReset() {
+            Object.keys(sbPending).forEach(k => { clearTimeout(sbTimers[k]); delete sbPending[k]; });
+            sbFailed.clear();
+            sbAuthLogout();
+            sbPurgeLocal();
+            window.__sbPullOk = false;
+            applyPublicInfo();
+        }
+
+        const sbPending = {};
+        const sbFailed = new Set();
+        // Kirim semua perubahan yang masih menunggu. Mengembalikan true bila semuanya tersimpan.
+        async function sbFlush() {
+            const nilaiOk = window.GradebookSync ? await GradebookSync.flush() : true;
+            Object.keys(sbPending).forEach(key => {
+                clearTimeout(sbTimers[key]);
+                const value = sbPending[key];
+                delete sbPending[key];
+                sbEnqueue(key, value);
+            });
+            await sbQueue;
+            return nilaiOk && sbFailed.size === 0;
+        }
+        function sbEnqueue(key, value) {
+            sbQueue = sbQueue.then(() => sbPush(key, value)).then(() => { sbFailed.delete(key); })
+                .catch(e => { sbFailed.add(key); console.error("Supabase push gagal:", e); });
+        }
+
         function sbSchedulePush(key, value) {
             clearTimeout(sbTimers[key]);
+            sbPending[key] = value;
             const delay = key === STORAGE_KEYS.RESULTS ? 0 : 500;
             sbTimers[key] = setTimeout(() => {
-                sbQueue = sbQueue.then(() => sbPush(key, value)).catch(e => console.error("Supabase push gagal:", e));
+                delete sbPending[key];
+                sbEnqueue(key, value);
             }, delay);
         }
 
@@ -240,7 +329,7 @@ Minimum version required to store current data is: `+i+`.
             }
             const cfg = SB_ARRAYS[key];
             if (!cfg) return;
-            if (!isAuthed && key !== STORAGE_KEYS.RESULTS) return;
+            if (!isAuthed) throw new Error("Sesi login server berakhir. Login ulang agar perubahan tersimpan.");
             let arr;
             try { arr = JSON.parse(value); } catch (e) { return; }
             if (!Array.isArray(arr)) return;
@@ -254,7 +343,7 @@ Minimum version required to store current data is: `+i+`.
                 now[o[cfg.pk]] = js;
                 if (seen[o[cfg.pk]] !== js) rows.push(cfg.row(stored));
             });
-            const preferHeader = isAuthed ? "resolution=merge-duplicates" : "resolution=ignore-duplicates";
+            const preferHeader = "resolution=merge-duplicates";
             for (let i = 0; i < rows.length; i += 50) {
                 await sbReq(`${cfg.t}?on_conflict=${cfg.pk}`, {
                     method: "POST",
@@ -517,27 +606,35 @@ Minimum version required to store current data is: `+i+`.
             return changed;
         }
 
-        function saveExamSession() {
-            if (examFinished || !activeExamTeacher || studentExamQuestions.length === 0 || !student.nisn || ExamGuard.isLocked()) return;
-            const answers = {};
-            const doubts = {};
-            studentExamQuestions.forEach((entry, idx) => {
-                if (userAnswers[idx]) answers[entry.q.id] = userAnswers[idx];
-                if (doubtfulSet[idx]) doubts[entry.q.id] = true;
-            });
-            const cur = studentExamQuestions[currentIndex];
-            safeStorageSet(STORAGE_KEYS.SESSION, JSON.stringify({
-                nisn: student.nisn,
-                teacherId: activeExamTeacher.id,
-                startedAt: examStartedAt,
-                endAt: examEndAt,
-                qIds: studentExamQuestions.map(e => e.q.id),
-                answers,
-                doubts,
-                currentQId: cur ? cur.q.id : "",
+        function answersByNumber() {
+            const out = {};
+            studentExamQuestions.forEach((entry, idx) => { if (userAnswers[idx]) out[idx + 1] = userAnswers[idx]; });
+            return out;
+        }
+        function doubtsByNumber() {
+            const out = {};
+            studentExamQuestions.forEach((entry, idx) => { if (doubtfulSet[idx]) out[idx + 1] = true; });
+            return out;
+        }
+
+        function writeExamSession(submitting) {
+            safeStorageSetLocal(STORAGE_KEYS.SESSION, JSON.stringify({
+                v: 2,
+                sesi: examSessionId,
+                answers: answersByNumber(),
+                doubts: doubtsByNumber(),
+                cur: currentIndex,
                 violations: ExamGuard.count(),
-                violationLog: ExamGuard.log()
+                violationLog: ExamGuard.log(),
+                kumpul: !!submitting,
+                auto: ExamGuard.wasAuto()
             }));
+        }
+
+        function saveExamSession() {
+            if (examFinished || !examSessionId || studentExamQuestions.length === 0 || ExamGuard.isLocked()) return;
+            writeExamSession(false);
+            ExamGuard.sync();
         }
 
         function clearExamSession() {
@@ -554,70 +651,47 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("examHeaderSubject").textContent = normalizeSubjectName(activeExamTeacher.subject);
         }
 
-        function tryResumeExamSession(guardPassed) {
+        async function tryResumeExamSession() {
             let session = null;
             try {
                 const raw = safeStorageGet(STORAGE_KEYS.SESSION);
                 session = raw ? JSON.parse(raw) : null;
             } catch (e) { session = null; }
             if (!session) return;
+            if (session.v !== 2 || !session.sesi) { clearExamSession(); return; }
 
-            const teacher = teachers.find(t => t.id === session.teacherId);
-            const stu = registeredStudents.find(s => normalizeText(s.nisn) === normalizeText(session.nisn));
-            const alreadyDone = examResults.some(r =>
-                normalizeText(r.nisn) === normalizeText(session.nisn) && r.teacherId === session.teacherId);
-            if (!teacher || !stu || alreadyDone) { clearExamSession(); return; }
-
-            const byId = {};
-            questions.forEach(q => { if (q.id) byId[q.id] = q; });
-            const restored = (session.qIds || [])
-                .map(id => byId[id] ? { q: normalizeQuestionRecord(byId[id]), bankIdx: questions.indexOf(byId[id]) } : null)
-                .filter(Boolean);
-            if (restored.length === 0) { clearExamSession(); return; }
-
-            if (!guardPassed) {
-                ExamGuard.claim(stu.nisn, teacher.id).then(function (claim) {
-                    if (!claim.ok) {
-                        openDialog({ title: "Sesi Ujian Sedang Aktif", message: claim.message });
-                        return;
-                    }
-                    tryResumeExamSession(true);
-                });
-                return;
-            }
-
-            activeExamTeacher = teacher;
-            student = {
-                nisn: stu.nisn, name: stu.name, className: stu.className,
-                birthPlace: stu.birthPlace || "-", birthDate: stu.birthDate || "-"
-            };
-            studentExamQuestions = restored;
-            userAnswers = {};
-            doubtfulSet = {};
-            restored.forEach((entry, idx) => {
-                if (session.answers && session.answers[entry.q.id]) userAnswers[idx] = session.answers[entry.q.id];
-                if (session.doubts && session.doubts[entry.q.id]) doubtfulSet[idx] = true;
-            });
-            ExamGuard.load(Number(session.violations) || 0, Array.isArray(session.violationLog) ? session.violationLog : []);
-            examStartedAt = Number(session.startedAt) || Date.now();
-            examEndAt = Number(session.endAt) || Date.now();
-            examFinished = false;
-            activeExamSubjectTab = "ALL";
-            fillExamHeader();
-
-            if (Date.now() >= examEndAt) {
-                finishExam();
+            let p;
+            try {
+                const claim = await ExamGuard.claim();
+                if (!claim.ok) { openDialog({ title: "Sesi Ujian Sedang Aktif", message: claim.message }); return; }
+                p = await sbRpc("matabe_lanjut", { p_sesi: session.sesi, p_tab: ExamGuard.tabId });
+            } catch (e) {
                 openDialog({
-                    title: "Waktu Ujian Habis",
-                    message: "Waktu ujian berakhir saat halaman tertutup. Jawaban terakhir Anda sudah dikumpulkan otomatis."
+                    title: "Koneksi Terputus",
+                    message: "Ujian Anda belum dapat dilanjutkan karena server tidak terjangkau. Jawaban tetap tersimpan di perangkat ini. Periksa koneksi internet, lalu coba lagi.",
+                    confirmText: "Coba Lagi",
+                    onConfirm: tryResumeExamSession
                 });
                 return;
             }
+            if (!p.ok) {
+                if (p.hasil) { clearExamSession(); openDialog({ title: "Ujian Sudah Dikumpulkan", message: "Jawaban Anda sudah diterima server. Hasilnya akan diinformasikan oleh guru mapel." }); return; }
+                if (p.hilang) { clearExamSession(); openDialog({ title: "Sesi Ujian Tidak Ditemukan", message: "Ujian ini sudah dilanjutkan di perangkat lain atau diulang oleh guru. Masukkan NISN dan token untuk melanjutkan." }); return; }
+                openDialog({ title: p.judul || "Sesi Ujian", message: p.pesan || "Sesi ujian tidak dapat dilanjutkan." });
+                return;
+            }
 
-            let startIdx = restored.findIndex(e => e.q.id === session.currentQId);
-            if (startIdx < 0) startIdx = 0;
+            openExamPayload(p, session);
+            if (session.kumpul || Date.now() >= examEndAt) {
+                finishExam(!!session.auto);
+                if (!session.kumpul) openDialog({
+                    title: "Waktu Ujian Habis",
+                    message: "Waktu ujian berakhir saat halaman tertutup. Jawaban terakhir Anda dikumpulkan otomatis."
+                });
+                return;
+            }
             showView("viewExam");
-            renderQuestion(startIdx);
+            renderQuestion(Math.min(Math.max(Number(session.cur) || 0, 0), studentExamQuestions.length - 1));
             startTimer();
             ExamGuard.begin({ reload: true }) ? null : openDialog({
                 title: "Ujian Dilanjutkan",
@@ -625,42 +699,45 @@ Minimum version required to store current data is: `+i+`.
             });
         }
 
-        function saveExamResult({ correct, wrong, empty, total, score, essay = 0 }) {
-            const now = Math.min(Date.now(), examEndAt || Date.now());
-            const record = {
-                id: newEntityId("res"),
-                nisn: student.nisn,
-                name: student.name,
-                className: normalizeRombelValue(student.className),
-                subject: normalizeSubjectName(activeExamTeacher ? activeExamTeacher.subject : ""),
-                teacherId: activeExamTeacher ? activeExamTeacher.id : "",
-                teacherName: activeExamTeacher ? activeExamTeacher.name : "",
-                score, correct, wrong, empty, total, essay,
-                violations: ExamGuard.count(), violationLog: ExamGuard.log(), autoSubmitted: ExamGuard.wasAuto(),
-                startedAt: examStartedAt,
-                finishedAt: now,
-                durationSec: Math.max(0, Math.round((now - examStartedAt) / 1000)),
-                answers: studentExamQuestions.map((entry, idx) => ({
-                    qId: entry.q.id, chosen: userAnswers[idx] || "", key: getAnswerKey(entry.q),
-                    type: entry.q.type, weight: entry.q.weight
-                }))
+        // Pasang soal dari server. Soal tidak memuat kunci jawaban dan ID aslinya disembunyikan.
+        function openExamPayload(p, local) {
+            examSessionId = p.sesi;
+            setExamClock(p);
+            examStartedAt = Number(p.mulai) - examClockOffset;
+            activeExamTeacher = p.guru;
+            student = {
+                nisn: p.siswa.nisn, name: p.siswa.name || "", className: p.siswa.className || "",
+                birthPlace: p.siswa.birthPlace || "-", birthDate: p.siswa.birthDate || "-"
             };
-            record.score = calcResultScore(record).score;
-            examResults.push(record);
-            if (!safeStorageSet(STORAGE_KEYS.RESULTS, JSON.stringify(examResults))) {
-                openDialog({
-                    title: "Hasil Gagal Disimpan",
-                    message: "Penyimpanan browser penuh atau diblokir sehingga hasil ujian tidak tersimpan. Laporkan ke guru/proktor."
-                });
-            }
-            return record;
+            studentExamQuestions = (p.soal || []).map((q, i) => ({
+                q: { ...q, pairs: (q.kiri || []).map(left => ({ left, right: "" })) },
+                bankIdx: i
+            }));
+            const answers = { ...(p.jawaban || {}), ...((local && local.answers) || {}) };
+            const doubts = { ...(p.ragu || {}), ...((local && local.doubts) || {}) };
+            userAnswers = {};
+            doubtfulSet = {};
+            studentExamQuestions.forEach((entry, idx) => {
+                if (answers[idx + 1]) userAnswers[idx] = answers[idx + 1];
+                if (doubts[idx + 1]) doubtfulSet[idx] = true;
+            });
+            const srvV = Number(p.pelanggaran) || 0, locV = Number(local && local.violations) || 0;
+            ExamGuard.load(Math.max(srvV, locV), locV > srvV ? local.violationLog : p.log);
+            examFinished = false;
+            activeExamSubjectTab = "ALL";
+            fillExamHeader();
         }
 
-        function findTeacherByToken(token) {
-            const t = normalizeToken(token);
-            if (!t) return null;
-            return teachers.find(x => normalizeToken(x.token) === t) || null;
+        // Batas waktu mengikuti jam server, bukan jam perangkat siswa.
+        let examSessionId = "";
+        let examClockOffset = 0;
+        function setExamClock(p) {
+            if (!p || !p.sekarang || !p.selesai) return;
+            examClockOffset = Number(p.sekarang) - Date.now();
+            examEndAt = Number(p.selesai) - examClockOffset;
         }
+
+
 
         function normalizeSubjectName(subj) {
             const cleaned = String(subj || "").trim().replace(/\s+/g, " ");
@@ -744,6 +821,8 @@ Minimum version required to store current data is: `+i+`.
 
         // Urutan kolom kanan (pasangan benar + pengecoh, diacak tetap per soal) + kunci huruf untuk tiap pernyataan kiri
         function getMatchingLayout(q) {
+            // Soal di sisi siswa: pilihan sudah diacak server, pasangan benarnya tidak dikirim.
+            if (Array.isArray(q.kanan)) return { order: q.kanan.map((_, i) => i), keyLetters: [], rightPool: q.kanan };
             const nPairs = q.pairs.length;
             const distractors = Array.isArray(q.distractors) ? q.distractors : [];
             const rightPool = [
@@ -916,8 +995,7 @@ Minimum version required to store current data is: `+i+`.
 
         function loadAdminData() {
             try {
-                const savedPin = safeStorageGet(STORAGE_KEYS.ADMIN_PIN);
-                if (savedPin) adminPin = savedPin;
+                adminPin = safeStorageGet(STORAGE_KEYS.ADMIN_PIN) || "1234";
 
                 const savedTeachers = safeStorageGet(STORAGE_KEYS.TEACHERS);
                 teachers = savedTeachers ? JSON.parse(savedTeachers) : JSON.parse(JSON.stringify(DEFAULT_TEACHERS));
@@ -1045,8 +1123,14 @@ Minimum version required to store current data is: `+i+`.
         }
 
         window.addEventListener("beforeunload", function (e) {
+            // Staf: ingatkan bila masih ada perubahan yang belum tersimpan ke server.
+            if (Object.keys(sbPending).length || sbFailed.size || (window.GradebookSync && GradebookSync.pending())) {
+                e.preventDefault();
+                e.returnValue = "";
+                return;
+            }
             const examView = document.getElementById("viewExam");
-            if (!examFinished && activeExamTeacher && examView && !examView.classList.contains("hidden")) {
+            if ((!examFinished || examSubmitting) && examSessionId && examView && !examView.classList.contains("hidden")) {
                 e.preventDefault();
                 e.returnValue = "";
             }
@@ -1064,10 +1148,22 @@ Minimum version required to store current data is: `+i+`.
         })();
 
         window.onload = async function() {
-            const sbOk = await sbPullAll();
-            loadAdminData();
-            populateTeacherSelectOptions();
-            syncQuestionCountUI();
+            let ok = false, staffOk = false;
+            if (sbHasAuthSession()) {
+                staffOk = await sbPullAll();
+                if (staffOk) {
+                    loadAdminData();
+                    populateTeacherSelectOptions();
+                    syncQuestionCountUI();
+                    ok = true;
+                    if (window.StaffSession && StaffSession.restore()) return;
+                    sbStaffReset();
+                }
+            }
+            if (!staffOk && !sbHasAuthSession()) sbPurgeLocal();
+            if (window.StaffSession) StaffSession.hideNotice();
+            ok = await sbLoadPublic();
+            applyPublicInfo();
             try {
                 const params = new URLSearchParams(location.search);
                 const prefillNisn = (params.get("nisn") || "").trim();
@@ -1078,14 +1174,17 @@ Minimum version required to store current data is: `+i+`.
                     if (tokenEl) setTimeout(() => tokenEl.focus(), 80);
                 }
             } catch (e) { /* diabaikan */ }
-            if (!(window.StaffSession && StaffSession.restore())) setTimeout(tryResumeExamSession, 0);
-            if (!sbOk) {
+            if (!ok) {
                 const detail = window.__sbLastError ? (" Penyebab: " + window.__sbLastError) : "";
                 openDialog({
                     title: "Database Tidak Terhubung",
-                    message: "Aplikasi tidak dapat terhubung ke database (Supabase). Data yang tampil hanya dari browser ini dan perubahan tidak dibagikan ke perangkat lain. Periksa koneksi internet, status proyek Supabase, serta konfigurasi tabel/RLS lalu muat ulang halaman." + detail
+                    message: "Aplikasi tidak dapat terhubung ke server ujian. Periksa koneksi internet, lalu muat ulang halaman." + detail,
+                    confirmText: "Muat Ulang",
+                    onConfirm: () => location.reload()
                 });
+                return;
             }
+            tryResumeExamSession();
         };
 
         function showView(viewId) {
@@ -1109,102 +1208,31 @@ Minimum version required to store current data is: `+i+`.
         /* =========================================================================
            4. LOGIN SISWA & PENYARINGAN SOAL SESUAI ROMBEL
            ========================================================================= */
-        function verifyStudentToken(event) {
+        async function verifyStudentToken(event) {
             event.preventDefault();
             const nisnVal = document.getElementById("studentNisnInput").value.trim();
             const tokenVal = document.getElementById("examTokenInput").value.trim().toUpperCase();
-
-            if (!nisnVal || !tokenVal) {
-                openDialog({
-                    title: "Data Login Belum Lengkap",
-                    message: "Silakan masukkan NISN dan Token Ujian dari guru terlebih dahulu."
-                });
+            const btn = document.querySelector("#stepVerifyForm button[type=submit]");
+            if (btn && btn.disabled) return;
+            if (btn) btn.disabled = true;
+            let h;
+            try {
+                h = await sbRpc("matabe_cek", { p_nisn: nisnVal, p_token: tokenVal });
+            } catch (e) {
+                openDialog({ title: "Koneksi Terputus", message: "Server ujian tidak terjangkau. Periksa koneksi internet, lalu coba lagi." });
                 return;
-            }
+            } finally { if (btn) btn.disabled = false; }
+            if (!h.ok) { openDialog({ title: h.judul, message: h.pesan }); return; }
 
-            if (questions.length === 0) {
-                openDialog({
-                    title: "Bank Soal Kosong",
-                    message: "Belum ada butir soal ujian yang tersedia. Silakan hubungi Guru atau Admin."
-                });
-                return;
-            }
-
-            const tokenTeacher = findTeacherByToken(tokenVal);
-            if (!tokenTeacher) {
-                openDialog({
-                    title: "Token Ujian Tidak Valid",
-                    message: "Token ujian yang Anda masukkan salah. Pastikan token sesuai dengan yang diberikan guru mapel/pengawas."
-                });
-                return;
-            }
-            if (!tokenTeacher.active) {
-                openDialog({
-                    title: "Ujian Belum Dibuka",
-                    message: `Ujian mapel ${normalizeSubjectName(tokenTeacher.subject)} sedang ditutup oleh guru. Tunggu instruksi pengawas.`
-                });
-                return;
-            }
-
-            if (registeredStudents.length === 0) {
-                openDialog({
-                    title: "Data Peserta Belum Tersedia",
-                    message: "Admin belum mengunggah data peserta ujian. Silakan hubungi admin atau proktor."
-                });
-                return;
-            }
-
-            const matchedStudent = registeredStudents.find(
-                s => normalizeText(s.nisn) === normalizeText(nisnVal)
-            );
-
-            if (!matchedStudent) {
-                openDialog({
-                    title: "NISN Tidak Ditemukan",
-                    message: `NISN "${nisnVal}" tidak terdaftar dalam database peserta ujian. Periksa kembali nomor NISN Anda atau hubungi admin.`
-                });
-                return;
-            }
-
-            const examSubject = normalizeSubjectName(tokenTeacher.subject);
-            const allowedRombels = (tokenTeacher.allowedRombels || []).map(normalizeRombelValue).filter(Boolean);
-            const studentRombel = normalizeRombelValue(matchedStudent.className);
-            if (allowedRombels.length > 0 && !allowedRombels.includes(studentRombel)) {
-                openDialog({
-                    title: "Token Tidak Berlaku untuk Kelas Anda",
-                    message: `Ujian ${examSubject} hanya dibuka untuk rombel: ${allowedRombels.join(", ")}. Rombel Anda: ${studentRombel || "-"}.`
-                });
-                return;
-            }
-
-            const alreadyDone = examResults.find(r =>
-                normalizeText(r.nisn) === normalizeText(matchedStudent.nisn) && r.teacherId === tokenTeacher.id);
-            if (alreadyDone) {
-                openDialog({
-                    title: "Ujian Sudah Dikerjakan",
-                    message: `NISN ${matchedStudent.nisn} sudah menyelesaikan ujian ${examSubject}. Hubungi guru mapel jika perlu mengulang.`
-                });
-                return;
-            }
-
-            const eligibleQuestions = getQuestionsForStudentRombel(matchedStudent.className, tokenTeacher);
-            if (eligibleQuestions.length === 0) {
-                openDialog({
-                    title: "Belum Ada Soal Untuk Rombel Anda",
-                    message: `Tidak ditemukan butir soal ${examSubject} untuk rombel "${matchedStudent.className || "-"}". Hubungi Guru Mapel atau Admin.`
-                });
-                return;
-            }
-
-            pendingExamTeacher = tokenTeacher;
-            document.getElementById("confirmBioSubject").textContent = examSubject;
-            document.getElementById("confirmBioDuration").textContent = (tokenTeacher.durationMinutes || examConfig.durationMinutes) + " Menit • " + eligibleQuestions.length + " soal";
-            pendingVerifiedStudent = matchedStudent;
-            document.getElementById("confirmBioName").textContent = matchedStudent.name || "-";
-            document.getElementById("confirmBioNisn").textContent = matchedStudent.nisn || "-";
-            document.getElementById("confirmBioClass").textContent = matchedStudent.className || "-";
-            document.getElementById("confirmBioBirthPlace").textContent = matchedStudent.birthPlace || "-";
-            document.getElementById("confirmBioBirthDate").textContent = matchedStudent.birthDate || "-";
+            pendingVerifiedStudent = h.siswa;
+            pendingExamTeacher = { nisn: nisnVal, token: tokenVal };
+            document.getElementById("confirmBioSubject").textContent = h.mapel;
+            document.getElementById("confirmBioDuration").textContent = h.menit + " Menit • " + h.jumlah + " soal";
+            document.getElementById("confirmBioName").textContent = h.siswa.name || "-";
+            document.getElementById("confirmBioNisn").textContent = h.siswa.nisn || "-";
+            document.getElementById("confirmBioClass").textContent = h.siswa.className || "-";
+            document.getElementById("confirmBioBirthPlace").textContent = h.siswa.birthPlace || "-";
+            document.getElementById("confirmBioBirthDate").textContent = h.siswa.birthDate || "-";
 
             document.getElementById("stepVerifyForm").classList.add("hidden");
             document.getElementById("stepBiodataConfirm").classList.remove("hidden");
@@ -1219,60 +1247,30 @@ Minimum version required to store current data is: `+i+`.
 
         let examLaunching = false;
 
-        function launchVerifiedExam() {
+        async function launchVerifiedExam() {
             if (!pendingVerifiedStudent || !pendingExamTeacher || examLaunching) return;
             examLaunching = true;
             ExamGuard.enterFullscreen();
-            ExamGuard.claim(pendingVerifiedStudent.nisn, pendingExamTeacher.id).then(function (claim) {
-                if (!claim.ok) {
-                    examLaunching = false;
-                    ExamGuard.exitFullscreen();
-                    openDialog({ title: "Sesi Ujian Sedang Aktif", message: claim.message });
-                    return;
-                }
-                launchVerifiedExamNow();
-            });
+            const gagal = (title, message) => { ExamGuard.exitFullscreen(); openDialog({ title, message }); };
+            try {
+                const claim = await ExamGuard.claim();
+                if (!claim.ok) return gagal("Sesi Ujian Sedang Aktif", claim.message);
+                const p = await sbRpc("matabe_mulai", { p_nisn: pendingExamTeacher.nisn, p_token: pendingExamTeacher.token, p_tab: ExamGuard.tabId });
+                if (!p.ok) return gagal(p.judul, p.pesan);
+                openExamPayload(p, null);
+                const lanjutan = Object.keys(userAnswers).length > 0;
+                showView("viewExam");
+                renderQuestion(Math.min(Math.max((Number(p.posisi) || 1) - 1, 0), studentExamQuestions.length - 1));
+                startTimer();
+                ExamGuard.begin({});
+                if (lanjutan) openDialog({ title: "Ujian Dilanjutkan", message: "Jawaban Anda sebelumnya dipulihkan dari server. Waktu tetap berjalan sejak ujian pertama kali dimulai." });
+            } catch (e) {
+                console.error(e);
+                gagal("Koneksi Terputus", "Ujian belum dapat dimulai karena server tidak terjangkau. Periksa koneksi internet, lalu coba lagi.");
+            } finally { examLaunching = false; }
         }
 
-        function launchVerifiedExamNow() {
-            examLaunching = false;
-            if (!pendingVerifiedStudent || !pendingExamTeacher) return;
-            activeExamTeacher = pendingExamTeacher;
-            ExamGuard.load(0, []);
 
-            student = {
-                nisn: pendingVerifiedStudent.nisn,
-                name: pendingVerifiedStudent.name,
-                className: pendingVerifiedStudent.className,
-                birthPlace: pendingVerifiedStudent.birthPlace || "-",
-                birthDate: pendingVerifiedStudent.birthDate || "-"
-            };
-
-            studentExamQuestions = getQuestionsForStudentRombel(student.className, activeExamTeacher);
-            if (studentExamQuestions.length === 0) return;
-
-            currentIndex = 0;
-            activeExamSubjectTab = "ALL";
-            userAnswers = {};
-            doubtfulSet = {};
-            remainingSeconds = (activeExamTeacher.durationMinutes || examConfig.durationMinutes) * 60;
-            examStartedAt = Date.now();
-            examEndAt = examStartedAt + remainingSeconds * 1000;
-            examFinished = false;
-            document.getElementById("examHeaderSubject").textContent = normalizeSubjectName(activeExamTeacher.subject);
-
-            const rombelDisp = normalizeRombelValue(student.className) || "-";
-            document.getElementById("headerStudentName").textContent = student.name;
-            document.getElementById("headerStudentClass").textContent = `NISN: ${student.nisn} • Rombel: ${rombelDisp}`;
-            document.getElementById("mobileStudentName").textContent = `${student.name} (${student.nisn})`;
-            document.getElementById("mobileStudentClass").textContent = `Rombel: ${rombelDisp}`;
-            document.getElementById("examActiveStudentRombelLabel").textContent = rombelDisp;
-
-            showView("viewExam");
-            renderQuestion(0);
-            startTimer();
-            ExamGuard.begin({});
-        }
 
         /* =========================================================================
            5. LOGIN GURU MAPEL & ADMIN
@@ -1343,37 +1341,23 @@ Minimum version required to store current data is: `+i+`.
             const sbPassEl = document.getElementById("teacherSbPassInput");
             const sbPass = sbPassEl ? sbPassEl.value : "";
 
-            const found = teachers.find(t => t.id === teacherId);
-            if (!found) {
-                closeStaffLoginModal();
-                openDialog({
-                    title: "Akun Guru Tidak Ditemukan",
-                    message: "Pilih akun guru yang valid atau hubungi Admin untuk membuat akun guru."
-                });
-                return;
-            }
-
-            if (enteredPin !== String(found.pin)) {
-                closeStaffLoginModal();
-                openDialog({
-                    title: "Password Guru Salah",
-                    message: `Password untuk ${found.name} (${found.subject}) tidak sesuai.`
-                });
-                return;
-            }
-
             const btn = document.getElementById("teacherLoginSubmitBtn");
             const origText = btn ? btn.textContent : "";
             if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
             try {
-                await sbAuthLogin("teacher", sbPass);
-                if (!window.__sbPullOk) {
-                    await sbPullAll();
-                    loadAdminData();
+                await sbStaffLogin("teacher", sbPass);
+                const found = teachers.find(t => t.id === teacherId);
+                if (!found || !enteredPin || enteredPin !== String(found.pin)) {
+                    sbStaffReset();
+                    closeStaffLoginModal();
+                    openDialog({
+                        title: found ? "Password Guru Salah" : "Akun Guru Tidak Ditemukan",
+                        message: found ? "Password akun guru yang dipilih tidak sesuai." : "Pilih akun guru yang valid atau hubungi Admin untuk membuat akun guru."
+                    });
+                    return;
                 }
                 closeStaffLoginModal();
-                const latestTeacher = teachers.find(t => t.id === found.id) || found;
-                enterTeacherPortal(latestTeacher, "bank");
+                enterTeacherPortal(found, "bank");
             } catch (err) {
                 openDialog({
                     title: "Login Server Guru Gagal",
@@ -1407,22 +1391,16 @@ Minimum version required to store current data is: `+i+`.
             const enteredPin = document.getElementById("adminPinInput").value.trim();
             const sbPassEl = document.getElementById("adminSbPassInput");
             const sbPass = sbPassEl ? sbPassEl.value : "";
-            if (enteredPin !== adminPin) {
-                closeStaffLoginModal();
-                openDialog({
-                    title: "Password Admin Salah",
-                    message: "Password Portal Admin yang Anda masukkan tidak sesuai."
-                });
-                return;
-            }
             const btn = document.getElementById("adminLoginSubmitBtn");
             const origText = btn ? btn.textContent : "";
             if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
             try {
-                await sbAuthLogin("operator", sbPass);
-                if (!window.__sbPullOk) {
-                    await sbPullAll();
-                    loadAdminData();
+                await sbStaffLogin("operator", sbPass);
+                if (enteredPin !== String(adminPin)) {
+                    sbStaffReset();
+                    closeStaffLoginModal();
+                    openDialog({ title: "Password Admin Salah", message: "Password Portal Admin yang Anda masukkan tidak sesuai." });
+                    return;
                 }
                 closeStaffLoginModal();
                 enterAdminPortal("teachers");
@@ -1447,12 +1425,18 @@ Minimum version required to store current data is: `+i+`.
             if (window.StaffSession) StaffSession.save({ role: "admin", tab: tab || "teachers" });
         }
 
-        function logoutStaffPortal() {
+        async function logoutStaffPortal() {
+            const tersimpan = await sbFlush();
+            if (!tersimpan && !confirm("Sebagian perubahan belum tersimpan ke server karena koneksi bermasalah. Jika keluar sekarang, perubahan itu hilang. Tetap keluar?")) return;
             activeTeacher = null;
-            sbAuthLogout();
             if (window.Monitor) Monitor.hide();
             if (window.StaffSession) StaffSession.clear();
-            showView("viewStart");
+            sbAuthLogout();
+            sbPurgeLocal();
+            Object.keys(sbPending).forEach(k => { clearTimeout(sbTimers[k]); delete sbPending[k]; });
+            sbFailed.clear();
+            if (window.GradebookSync) GradebookSync.drop();
+            location.reload();   // buang seluruh data staf dari memori halaman
         }
 
         /* =========================================================================
@@ -5494,48 +5478,66 @@ Minimum version required to store current data is: `+i+`.
                 message: summary,
                 showCancel: true,
                 confirmText: "Ya, Selesai",
-                onConfirm: finishExam
+                onConfirm: () => finishExam(false)
             });
         }
 
-        function finishExam() {
+        let examSubmitting = false;
+        function finishExam(auto) {
             if (examFinished) return;
             examFinished = true;
+            examSubmitting = true;
             if (timerInterval) clearInterval(timerInterval);
+            writeExamSession(true);
+            submitExam(auto === true || ExamGuard.wasAuto());
+        }
 
-            let correctCount = 0;
-            let wrongCount = 0;
-            let emptyCount = 0;
+        // Kirim jawaban sampai diterima server. Nilai dihitung di server.
+        async function submitExam(auto) {
+            const payload = {
+                p_sesi: examSessionId, p_tab: ExamGuard.tabId, p_jawaban: answersByNumber(),
+                p_pelanggaran: ExamGuard.count(), p_log: ExamGuard.log(), p_auto: auto
+            };
+            submitOverlay("Mengirim jawaban Anda ke server…", "");
+            for (let coba = 1; ; coba++) {
+                let h = null;
+                try { h = await sbRpc("matabe_kumpul", payload); } catch (e) { console.warn("Pengumpulan gagal:", e); }
+                if (h) {
+                    submitOverlay(null);
+                    examSubmitting = false;
+                    ExamGuard.stop();
+                    clearExamSession();
+                    examSessionId = "";
+                    if (h.ok) showExamResult();
+                    else { showView("viewStart"); backToStepVerify(); openDialog({ title: "Jawaban Tidak Diterima", message: h.pesan }); }
+                    return;
+                }
+                submitOverlay("Jawaban BELUM terkirim", "Koneksi internet terputus. Jangan tutup halaman ini. Jawaban aman di perangkat dan dikirim ulang otomatis (percobaan ke-" + (coba + 1) + ").");
+                await new Promise(res => setTimeout(res, Math.min(3000 + coba * 1000, 10000)));
+            }
+        }
 
-            let essayTotal = 0;
-            studentExamQuestions.forEach((entry, idx) => {
-                if (entry.q.type === "ESSAY") { essayTotal++; return; }
-                const verdict = evaluateAnswer(entry.q, userAnswers[idx]);
-                if (verdict === "empty") emptyCount++;
-                else if (verdict === "correct") correctCount++;
-                else wrongCount++;
-            });
+        function submitOverlay(title, message) {
+            let o = document.getElementById("submitOverlay");
+            if (title === null) { if (o) o.remove(); return; }
+            if (!o) {
+                o = document.createElement("div");
+                o.id = "submitOverlay";
+                o.className = "fixed inset-0 flex items-center justify-center bg-slate-950/90 p-4";
+                o.style.zIndex = "90";
+                o.setAttribute("role", "alert");
+                o.innerHTML = '<div class="max-w-md w-full bg-white rounded-2xl shadow-2xl p-6 text-center"><h3 class="font-heading text-lg font-bold text-slate-900"></h3><p class="mt-2 text-sm text-slate-600 leading-relaxed"></p></div>';
+                document.body.appendChild(o);
+            }
+            o.querySelector("h3").textContent = title;
+            o.querySelector("p").textContent = message || "";
+        }
 
-            const total = studentExamQuestions.length;
-            const objTotal = total - essayTotal;
-            const score = objTotal > 0 ? Math.round((correctCount / objTotal) * 100) : 0;
+        function showExamResult() {
             const rombelDisp = normalizeRombelValue(student.className) || "-";
-
-            const savedRec = saveExamResult({ correct: correctCount, wrong: wrongCount, empty: emptyCount, total, score, essay: essayTotal });
-            ExamGuard.stop();
-            clearExamSession();
-
             document.getElementById("resultName").textContent = student.name;
             document.getElementById("resultClass").textContent = `NISN: ${student.nisn} • Rombel: ${rombelDisp}`;
-            document.getElementById("resultScore").textContent = savedRec ? savedRec.score : score;
-            const scaleEl = document.getElementById("resultScaleNote");
-            if (scaleEl) scaleEl.textContent = essayTotal > 0
-                ? "Skala Nilai 0 – 100 • Nilai sementara, soal essay dinilai oleh guru"
-                : "Skala Nilai 0 – 100";
-            document.getElementById("resultCorrect").textContent = correctCount;
-            document.getElementById("resultWrong").textContent = wrongCount;
-            document.getElementById("resultEmpty").textContent = emptyCount;
-
+            // Nilai tidak dikirim ke perangkat siswa; hasil diinformasikan oleh guru mapel.
             showView("viewResult");
         }
 
@@ -5613,6 +5615,16 @@ Minimum version required to store current data is: `+i+`.
     const ui = { rombel: "" };
     let saveTimer = null;
     let statusTimer = null;
+    let waiting = null;   // nilai yang belum diterima server
+    window.GradebookSync = {
+        pending: () => !!waiting,
+        drop: () => { clearTimeout(saveTimer); waiting = null; },
+        flush: async () => {
+            clearTimeout(saveTimer);
+            if (waiting) await syncMine(waiting.tid, waiting.snapshot);
+            return !waiting;
+        }
+    };
 
     // Daftarkan kunci agar ikut disinkronkan ke Supabase (tabel app_settings)
     if (typeof SB_SETTINGS !== "undefined" && !SB_SETTINGS.includes(GK)) SB_SETTINGS.push(GK);
@@ -5657,6 +5669,7 @@ Minimum version required to store current data is: `+i+`.
         safeStorageSetLocal(GK, JSON.stringify(all));
         setStatus("Menyimpan...");
         clearTimeout(saveTimer);
+        waiting = { tid, snapshot };
         saveTimer = setTimeout(() => syncMine(tid, snapshot), 800);
     }
 
@@ -5680,6 +5693,7 @@ Minimum version required to store current data is: `+i+`.
                 headers: { Prefer: "resolution=merge-duplicates" },
                 body: JSON.stringify({ key: GK, value: { v: str } })
             });
+            if (waiting && waiting.snapshot === snapshot) waiting = null;
             setStatus("Tersimpan ke database");
         } catch (e) {
             console.error("Sinkron nilai gagal:", e);
@@ -6916,14 +6930,13 @@ window.ExamGuard = (function () {
     "use strict";
     var LIMIT = 3;          // pelanggaran yang ditoleransi; yang ke-4 mengumpulkan ujian otomatis
     var HB_MS = 20000;      // interval detak sesi
-    var TTL_MS = 70000;     // sesi dianggap mati bila tidak ada detak selama ini
     var el = function (id) { return document.getElementById(id); };
     var docEl = document.documentElement;
     var fsOK = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
 
     var count = 0, log = [], auto = false;
     var started = false, pending = false, locked = false, ignoreUntil = 0;
-    var ctx = null, hbTimer = null, pwNeeded = false;
+    var hbTimer = null, pwNeeded = false;
 
     var tabId = (function () {
         try {
@@ -7036,14 +7049,23 @@ window.ExamGuard = (function () {
         o.classList.remove("flex");
     }
 
-    function resume() {
-        if (locked) return;
+    var unlocking = false;
+    async function resume() {
+        if (locked || unlocking) return;
         if (pwNeeded) {
-            var input = el("guardPw"), err = el("guardPwErr");
-            var val = input ? input.value.trim() : "";
-            var valid = val !== "" && !!window.Proktor && Proktor.verifyUnlockPin(val, student && student.className);
-            if (!valid) {
-                err.textContent = val === "" ? "PIN belum diisi." : ((window.Proktor && Proktor.count() === 0) ? "Belum ada akun proktor. Hubungi admin." : "PIN proktor salah atau sudah kedaluwarsa. Minta proktor melihat Password terbaru.");
+            var input = el("guardPw"), err = el("guardPwErr"), btn = el("guardBtn");
+            var val = input ? input.value.trim() : "", pesan = "";
+            if (val === "") pesan = "PIN belum diisi.";
+            else {
+                unlocking = true; btn.disabled = true;
+                try {
+                    var h = await sbRpc("matabe_buka_kunci", { p_sesi: examSessionId, p_tab: tabId, p_pin: val });
+                    if (!h.ok) pesan = h.pesan;
+                } catch (e) { pesan = "Server tidak terjangkau. Periksa koneksi internet, lalu coba lagi."; }
+                unlocking = false; btn.disabled = false;
+            }
+            if (pesan) {
+                err.textContent = pesan;
                 err.classList.remove("hidden");
                 input.value = "";
                 input.focus();
@@ -7085,7 +7107,7 @@ window.ExamGuard = (function () {
         setTimeout(beat, 200);
         if (count > LIMIT) {
             auto = true;
-            finishExam();
+            finishExam(true);
             openDialog({
                 title: "Ujian Dikumpulkan Otomatis",
                 message: "Anda melakukan pelanggaran sebanyak " + count + " kali (batas " + LIMIT + " kali), sehingga jawaban Anda dikumpulkan otomatis. Hubungi guru atau pengawas jika ada kendala."
@@ -7143,74 +7165,33 @@ window.ExamGuard = (function () {
         });
     }
 
-    function lockKey(c) { return "live-" + c.nisn + "-" + c.teacherId; }
-
-    async function readLock() {
-        var url = SB_URL + "/rest/v1/app_settings?select=value&key=eq." + encodeURIComponent(lockKey(ctx));
-        var r = await fetch(url, { headers: sbAuthHeaders() });
-        if (!r.ok) throw new Error("kunci sesi " + r.status);
-        var rows = await r.json();
-        var t = Date.parse(r.headers.get("Date") || "");
-        return { row: rows && rows[0] ? rows[0].value : null, now: isFinite(t) ? t : Date.now() };
-    }
-
-    function liveValue(now) {
-        var v = { tab: tabId, hb: now, nisn: ctx.nisn, teacherId: ctx.teacherId };
-        if (started) {
-            try {
-                var qs = studentExamQuestions || [], n = 0;
-                for (var i = 0; i < qs.length; i++) { if (userAnswers[i]) n++; }
-                v.name = student.name;
-                v.cls = normalizeRombelValue(student.className);
-                v.subject = normalizeSubjectName(activeExamTeacher.subject);
-                v.total = qs.length;
-                v.answered = n;
-                v.violations = count;
-                v.startedAt = examStartedAt;
-                v.endAt = examEndAt;
-                v.cur = currentIndex + 1;
-            } catch (e) {}
-        }
-        return v;
-    }
-
-    function writeLock(now) {
-        return sbReq("app_settings?on_conflict=key", {
-            method: "POST",
-            headers: { Prefer: "resolution=merge-duplicates" },
-            body: JSON.stringify({ key: lockKey(ctx), value: liveValue(now) })
-        });
-    }
-
-    async function claim(nisn, teacherId) {
-        ctx = null;
+    // Pemeriksaan antar-perangkat dilakukan server saat matabe_mulai / matabe_lanjut.
+    async function claim() {
         if (await otherTabAlive()) {
             return { ok: false, message: "Ujian ini sedang terbuka di tab atau jendela lain pada browser ini. Gunakan satu tab saja: tutup tab lain tersebut, lalu coba lagi." };
-        }
-        var cx = { nisn: String(nisn), teacherId: teacherId };
-        ctx = cx;
-        try {
-            var l = await readLock();
-            if (l.row && l.row.tab && l.row.tab !== tabId && (l.now - Number(l.row.hb)) < TTL_MS) {
-                ctx = null;
-                return { ok: false, message: "NISN " + nisn + " masih tercatat sedang mengerjakan ujian ini di tab atau perangkat lain. Selesaikan atau tutup sesi tersebut. Jika perangkat sebelumnya mati atau macet, tunggu sekitar 1 menit lalu coba lagi, atau minta bantuan pengawas." };
-            }
-            await writeLock(l.now);
-        } catch (e) {
-            // Database tidak terjangkau: ujian tetap boleh berjalan (pemeriksaan antar-tab di browser yang sama tetap aktif)
-            console.warn("Kunci sesi tidak dapat diperiksa:", e);
-            ctx = cx;
         }
         return { ok: true };
     }
 
+    /* Detak: menyimpan jawaban ke server, memperbarui monitor, dan menyamakan jam. */
+    var beating = false, syncTimer = null;
     async function beat() {
-        if (!ctx || locked) return;
+        if (!started || locked || beating || examFinished || !examSessionId) return;
+        beating = true;
         try {
-            var l = await readLock();
-            if (l.row && l.row.tab && l.row.tab !== tabId) { lockOut(); return; }
-            await writeLock(l.now);
-        } catch (e) { /* koneksi putus sesaat: abaikan */ }
+            var h = await sbRpc("matabe_detak", {
+                p_sesi: examSessionId, p_tab: tabId, p_jawaban: answersByNumber(), p_ragu: doubtsByNumber(),
+                p_posisi: currentIndex + 1, p_pelanggaran: count, p_log: log
+            });
+            if (examFinished) return;
+            if (h.ok) setExamClock(h);
+            else lockOut();
+        } catch (e) { /* koneksi putus sesaat: jawaban tetap tersimpan di perangkat dan dikirim pada detak berikutnya */ }
+        finally { beating = false; }
+    }
+    function sync() {
+        if (!started || syncTimer) return;
+        syncTimer = setTimeout(function () { syncTimer = null; beat(); }, 2500);
     }
 
     function lockOut() {
@@ -7247,7 +7228,6 @@ window.ExamGuard = (function () {
     }
 
     function stop() {
-        var wasLocked = locked;
         started = false;
         pending = false;
         pwNeeded = false;
@@ -7257,11 +7237,8 @@ window.ExamGuard = (function () {
         hideOverlay();
         updateBadge(true);
         exitFs();
-        if (ctx && !wasLocked) {
-            var c = ctx;
-            sbReq("app_settings?key=eq." + encodeURIComponent(lockKey(c)), { method: "DELETE" }).catch(function () {});
-        }
-        ctx = null;
+        clearTimeout(syncTimer);
+        syncTimer = null;
         locked = false;
     }
 
@@ -7289,7 +7266,7 @@ window.ExamGuard = (function () {
     }
 
     return {
-        claim: claim, load: load, begin: begin, stop: stop,
+        claim: claim, load: load, begin: begin, stop: stop, sync: sync, tabId: tabId,
         count: function () { return count; },
         log: function () { return log.slice(); },
         wasAuto: function () { return auto; },
@@ -7348,7 +7325,7 @@ window.StaffSession = (function () {
     }
 
     setTimeout(unhide, 10000);  // pengaman: halaman login tidak tertahan tersembunyi
-    return { save: save, clear: clear, setTab: setTab, restore: restore };
+    return { save: save, clear: clear, setTab: setTab, restore: restore, hideNotice: function () { if (!(typeof sbHasAuthSession === "function" && sbHasAuthSession())) clear(); else unhide(); } };
 })();
 
 window.Monitor = (function () {
@@ -7801,18 +7778,6 @@ window.Monitor = (function () {
         }
         return "000000";
     }
-    function candidates(cls) {
-        var c = normalizeRombelValue(cls);
-        var m = proctors.filter(function (p) { return (p.rombels || []).map(normalizeRombelValue).indexOf(c) >= 0; });
-        return m.length ? m : proctors;
-    }
-    function verifyUnlockPin(val, cls) {
-        val = String(val || "").trim();
-        if (!val) return false;
-        var w = win();
-        return candidates(cls).some(function (p) { return val === code(p, w) || val === code(p, w - 1); });
-    }
-
     /* ---------- Portal proktor ---------- */
     function tick() {
         if (!current) return;
@@ -7840,23 +7805,19 @@ window.Monitor = (function () {
         var id = $("proktorSelectInput").value, pin = $("proktorPinInput").value.trim();
         var sbPassEl = $("proktorSbPassInput");
         var sbPass = sbPassEl ? sbPassEl.value : "";
-        var p = proctors.find(function (x) { return x.id === id; });
-        if (!p || String(p.pin) !== pin) {
-            closeStaffLoginModal();
-            openDialog({ title: "Password Proktor Salah", message: "Password login proktor yang Anda masukkan tidak sesuai." });
-            return;
-        }
         var btn = $("proktorLoginSubmitBtn");
         var origText = btn ? btn.textContent : "";
         if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
         try {
-            await sbAuthLogin("operator", sbPass);
-            if (!window.__sbPullOk) {
-                await sbPullAll();
-                loadAdminData();
+            await sbStaffLogin("operator", sbPass);
+            var latestP = proctors.find(function (x) { return x.id === id; });
+            if (!latestP || !pin || String(latestP.pin) !== pin) {
+                sbStaffReset();
+                closeStaffLoginModal();
+                openDialog({ title: "Password Proktor Salah", message: "Password login proktor yang Anda masukkan tidak sesuai." });
+                return;
             }
             closeStaffLoginModal();
-            var latestP = proctors.find(function (x) { return x.id === p.id; }) || p;
             enterProktorPortal(latestP);
         } catch (err) {
             openDialog({
@@ -7967,7 +7928,6 @@ window.Monitor = (function () {
     };
 
     window.Proktor = {
-        verifyUnlockPin: verifyUnlockPin,
         current: function () { return current; },
         count: function () { return proctors.length; }
     };
