@@ -3,6 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        /* Kartu peserta lama yang dipindai di HP Android: tawarkan aplikasinya dulu, kecuali ujian sedang berjalan di browser ini. */
+        (function () {
+            var q = new URLSearchParams(location.search), a = navigator.userAgent;
+            if (!q.get("nisn") || q.get("browser") || !/Android/i.test(a) || /MatabeApp/.test(a)) return;
+            try { if (localStorage.getItem("cbt_anbk_active_session_v1")) return; } catch (e) {}
+            location.replace("ujian/?nisn=" + encodeURIComponent(q.get("nisn")));
+        })();
+    </script>
     <title>MAPPATABE' - Manajemen Perangkat Pembelajaran dan Asesmen Berbasis Elektronik SMP Negeri Satap 5 Rumbia</title>
     <meta name="description" content="Perangkat pembelajaran dan ujian berbasis komputer SMP Negeri Satap 5 Rumbia, dengan portal siswa, guru mapel, dan admin/proktor." />
     <meta property="og:title" content="MAPPATABE' - Manajemen Perangkat Pembelajaran dan Asesmen Berbasis Elektronik SMP Negeri Satap 5 Rumbia" />
@@ -1978,7 +1987,7 @@
             if (document.activeElement === b) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
         }
     </script>
-    <script src="data.js?v=20"></script>
+    <script src="data.js?v=21"></script>
     <script src="impor.js?v=11"></script>
 </body>
 </html>

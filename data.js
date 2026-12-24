@@ -2702,8 +2702,17 @@ Minimum version required to store current data is: `+i+`.
             return getDefaultCbtUrl();
         }
 
+        // QR kartu menuju /ujian/: membuka aplikasi Android bila terpasang, atau menawarkan unduhan bila belum.
+        function qrAplikasi(base) {
+            try {
+                const u = new URL(base);
+                if (!/(^|\.)github\.io$/i.test(u.hostname) || /\/ujian\/$/.test(u.pathname)) return base;
+                u.pathname = u.pathname.replace(/index\.html$/i, "").replace(/\/*$/, "/") + "ujian/";
+                return u.toString();
+            } catch (e) { return base; }
+        }
         function buildStudentQrUrl(nisn) {
-            const base = getCbtQrBaseUrl();
+            const base = qrAplikasi(getCbtQrBaseUrl());
             if (!base) return "";
             if (!cardsIncludeNisn || !nisn) return base;
             try {
@@ -2796,7 +2805,7 @@ Minimum version required to store current data is: `+i+`.
             const displayUrl = baseUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "");
             const school = escapeHtml(examConfig.schoolName || "");
             const title = escapeHtml(examConfig.title || "");
-            const sharedQrSvg = !cardsIncludeNisn ? renderQrSvgForCard(baseUrl) : "";
+            const sharedQrSvg = !cardsIncludeNisn ? renderQrSvgForCard(qrAplikasi(baseUrl)) : "";
             return list.map(st => {
                 const ttl = [st.birthPlace, st.birthDate].filter(v => v && v !== "-").join(", ");
                 const qrHtml = cardsIncludeNisn ? renderQrSvgForCard(buildStudentQrUrl(st.nisn)) : sharedQrSvg;
@@ -2815,7 +2824,7 @@ Minimum version required to store current data is: `+i+`.
                             </div>
                             <div class="kp-qr-wrap">
                                 ${qrHtml}
-                                <span class="kp-qr-cap">${cardsIncludeNisn ? "Scan Login CBT" : "Scan Link CBT"}</span>
+                                <span class="kp-qr-cap">Pindai untuk ujian</span>
                             </div>
                         </div>
                         <div class="kp-foot">Scan QR / buka link CBT, masukkan NISN &amp; token dari pengawas.${displayUrl ? "<br>" + escapeHtml(displayUrl) : ""}</div>

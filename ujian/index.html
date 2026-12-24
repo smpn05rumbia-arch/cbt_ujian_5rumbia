@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buka aplikasi ujian - MAPPATABE'</title>
+<meta name="robots" content="noindex">
+<!-- Halaman tujuan QR kartu peserta. HP yang punya aplikasinya langsung membuka aplikasi; halaman ini muncul bila belum. -->
+<script>
+/* Ganti alamat ini jika link unduhan aplikasi berubah. */
+var UNDUH = "https://drive.google.com/file/d/1iIxmfJWDDvB05de7ctGDhQraouwGKnjj/view?usp=sharing";
+var PAKET = "com.example.cbt5rumbiabetav1";
+var q = new URLSearchParams(location.search), nisn = (q.get("nisn") || "").replace(/\D/g, "").slice(0, 20);
+var web = "../" + (nisn ? "?nisn=" + nisn + "&browser=1" : "");
+// Di dalam aplikasi, atau di iPhone dan laptop: langsung ke halaman ujian.
+if (/MatabeApp/.test(navigator.userAgent) || !/Android/i.test(navigator.userAgent)) location.replace(web);
+</script>
+<style>
+@font-face{font-family:'Plus Jakarta Sans';font-weight:200 800;font-display:swap;src:url(../aset/huruf-latin.woff2) format('woff2')}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#0f1e3d;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#0f172a;line-height:1.5}
+main{width:100%;max-width:420px;background:#fff;border-radius:18px;padding:24px 22px;text-align:center}
+img{width:76px;height:76px;object-fit:contain}h1{font-size:26px;margin:6px 0 2px}p{margin:0 0 14px;font-size:16px;color:#334155}
+.btn{display:block;text-align:center;width:100%;padding:15px;border-radius:12px;font:inherit;font-size:17px;font-weight:700;text-decoration:none;border:1px solid #1d4ed8;margin-bottom:10px}
+.utama{background:#1d4ed8;color:#fff}.kedua{background:#fff;color:#1d4ed8}
+section{text-align:left;border-top:1px solid #e2e8f0;margin-top:14px;padding-top:14px}h2{font-size:17px;margin:0 0 8px}ol{margin:0 0 14px;padding-left:22px;font-size:15px;color:#334155}li{margin-bottom:5px}
+.ingat{background:#fffbeb;border:1px solid #fcd34d;color:#78350f;border-radius:12px;padding:11px 13px;font-size:15px;text-align:left}
+.kecil{font-size:14px;margin:6px 0 0;text-align:center}.kecil a{color:#334155}[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<img src="../logo.png?v=1" alt="" onerror="this.remove()">
+<h1>MAPPATABE'</h1>
+<p>Ujian dibuka lewat aplikasi<span id="utk"></span>.</p>
+<p class="ingat" id="gagal" hidden>Aplikasinya belum terpasang, atau masih versi lama. Unduh dan pasang dulu, lalu tekan <b>Buka aplikasi</b>.</p>
+<a class="btn utama" id="buka" href="#">Buka aplikasi</a>
+<section id="unduh"><h2>Belum punya aplikasinya?</h2>
+<ol><li>Tekan <b>Unduh aplikasi</b>, lalu tunggu sampai selesai.</li><li>Buka file yang terunduh. Jika diminta, izinkan pemasangan dari sumber ini.</li><li>Tekan <b>Instal</b>. Jika Play Protect memberi peringatan, buka detailnya lalu pilih tetap instal.</li><li>Kembali ke halaman ini, tekan <b>Buka aplikasi</b>, atau pindai ulang kartumu.</li></ol>
+<a class="btn kedua" id="dl" href="#" rel="noopener">Unduh aplikasi</a>
+<p class="kecil">HP tidak bisa dipasangi aplikasi? Lapor ke pengawas dulu, lalu <a id="web" href="../">buka di browser</a>.</p></section>
+</main>
+<script>
+(function () {
+    var $ = function (i) { return document.getElementById(i); }, sini = location.origin + location.pathname.replace(/index\.html$/, "");
+    if (nisn) $("utk").textContent = " dengan NISN " + nisn;
+    $("gagal").hidden = q.get("gagal") !== "1";
+    $("dl").href = UNDUH; $("web").href = web;
+    var kembali = sini + "?" + (nisn ? "nisn=" + nisn + "&" : "") + "gagal=1";
+    $("buka").href = "intent://" + location.host + location.pathname.replace(/index\.html$/, "") + (nisn ? "?nisn=" + nisn : "") + "#Intent;scheme=https;package=" + PAKET + ";S.browser_fallback_url=" + encodeURIComponent(kembali) + ";end";
+})();
+</script>
+</body>
+</html>
