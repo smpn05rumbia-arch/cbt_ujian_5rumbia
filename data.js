@@ -8666,7 +8666,7 @@ window.BackupManager = (function () {
 /* ===== Menu Perangkat Ajar (guru). Berkasnya baru dimuat saat menu dibuka. ===== */
 (function () {
     "use strict";
-    var $ = function (id) { return document.getElementById(id); }, V = "4", janji = null;
+    var $ = function (id) { return document.getElementById(id); }, V = "5", janji = null;
     var nav = document.querySelector('nav[aria-label="Menu Guru"]'), akhir = $("teacherPanel-monitor");
     if (!nav || !akhir) return;
     var btn = document.createElement("button");
