@@ -980,7 +980,7 @@ Minimum version required to store current data is: `+i+`.
 
         function isValidQuestion(q) {
             if (!q || !q.question) return false;
-            if (q.type === "JODOH") return q.pairs.length >= 2;
+            if (q.type === "JODOH") return q.pairs.length >= 1 && q.pairs.length + (q.distractors || []).length >= 2;
             if (q.type === "BS" || q.type === "ESSAY") return true;
             if (q.type === "ISIAN") return parseFillAnswers(q.answer).length > 0;
             if (q.type === "PGK" && parseMultiKey(q.answer).length < 2) return false;
@@ -2397,7 +2397,7 @@ Minimum version required to store current data is: `+i+`.
                     <span class="text-purple-500 font-bold shrink-0">⇄</span>
                     <input type="text" value="${escapeHtml(p.right)}" oninput="draftPairs[${i}].right = this.value" placeholder="Pasangan benar (kolom kanan)"
                            class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50/50 text-sm focus:border-emerald-600 outline-none transition">
-                    <button type="button" onclick="removePair(${i})" ${draftPairs.length <= 2 ? "disabled" : ""}
+                    <button type="button" onclick="removePair(${i})" ${draftPairs.length <= 1 ? "disabled" : ""}
                             class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:pointer-events-none shrink-0" title="Hapus pasangan">✕</button>
                 </div>
             `).join("");
@@ -2412,7 +2412,7 @@ Minimum version required to store current data is: `+i+`.
         }
 
         function removePair(i) {
-            if (draftPairs.length <= 2) return;
+            if (draftPairs.length <= 1) return;
             draftPairs.splice(i, 1);
             renderPairsEditor();
         }
@@ -2508,7 +2508,7 @@ Minimum version required to store current data is: `+i+`.
                 }
                 document.getElementById("inputQuestionAnswerBS").value = q.type === "BS" ? q.answer : "A";
                 document.getElementById("inputEssayKey").value = q.type === "ESSAY" ? q.answer : "";
-                draftPairs = q.pairs.length >= 2
+                draftPairs = q.pairs.length >= 1
                     ? q.pairs.map(p => ({ left: p.left, right: p.right }))
                     : [{ left: "", right: "" }, { left: "", right: "" }];
                 draftDistractors = Array.isArray(q.distractors) ? [...q.distractors] : [];
@@ -2609,15 +2609,18 @@ Minimum version required to store current data is: `+i+`.
                 raw.answer = document.getElementById("inputEssayKey").value.trim();
             } else {
                 raw.pairs = draftPairs.map(p => ({ left: (p.left || "").trim(), right: (p.right || "").trim() }));
+                // Menjodohkan satu nomor: pernyataan kiri sama dengan teks soal, jadi ikut berubah saat teks soal diubah.
+                const lama = editing ? questions[editIndex] : null, p1 = raw.pairs.filter(p => p.left && p.right);
+                if (lama && p1.length === 1 && Array.isArray(lama.pairs) && lama.pairs.length === 1 && lama.pairs[0].left === lama.question && p1[0].left === lama.question) p1[0].left = raw.question;
                 raw.distractors = draftDistractors.map(d => String(d || "").trim()).filter(Boolean);
             }
 
             const questionObj = normalizeQuestionRecord(raw);
 
-            if (type === "JODOH" && questionObj.pairs.length < 2) {
+            if (type === "JODOH" && !isValidQuestion(questionObj)) {
                 openDialog({
                     title: "Pasangan Belum Lengkap",
-                    message: "Soal menjodohkan memerlukan minimal 2 pasangan, dan kedua sisi (kiri & kanan) setiap pasangan harus terisi."
+                    message: "Isi kedua sisi (kiri & kanan) pasangannya. Jika hanya ada satu pasangan, tambahkan paling sedikit satu jawaban pengecoh."
                 });
                 return;
             }
@@ -3660,7 +3663,7 @@ Minimum version required to store current data is: `+i+`.
                     }
 
                     if (importedQuestions.length === 0) {
-                        throw new Error("Tidak ditemukan butir soal yang valid. Pilihan ganda: pertanyaan, A, B, C, D dan kunci wajib terisi. Benar/Salah: pertanyaan dan kunci. Menjodohkan: pertanyaan dan minimal 2 pasangan (format kiri=kanan dipisah |).");
+                        throw new Error("Tidak ditemukan butir soal yang valid. Pilihan ganda: pertanyaan, A, B, C, D dan kunci wajib terisi. Benar/Salah: pertanyaan dan kunci. Menjodohkan: pertanyaan dan minimal 2 pasangan, atau 1 pasangan dengan pengecoh (format kiri=kanan dipisah |).");
                     }
 
                     openDialog({
@@ -5357,6 +5360,35 @@ Minimum version required to store current data is: `+i+`.
                     grid.appendChild(btn);
                 });
                 container.appendChild(grid);
+            } else if (item.type === "JODOH" && item.pairs.length === 1) {
+                // Satu pernyataan per nomor: pilihannya langsung ditekan.
+                const layout = getMatchingLayout(item);
+                hint.textContent = "Pilih pasangan yang tepat.";
+                if (item.pairs[0].left !== item.question) {
+                    const kiri = document.createElement("p");
+                    kiri.className = `${optSizeClass} text-slate-800 font-medium`;
+                    kiri.textContent = item.pairs[0].left;
+                    container.insertBefore(kiri, hint);
+                }
+                layout.order.forEach((orig, pos) => {
+                    const letter = String.fromCharCode(65 + pos), isSelected = selected === letter;
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.onclick = () => { setMatchAnswer(0, letter); renderQuestionCore(currentIndex); };
+                    btn.className = `w-full text-left p-3.5 sm:p-4 rounded-xl border-2 transition flex items-start gap-3.5 group ${
+                        isSelected
+                            ? "border-blue-700 bg-blue-50/80 text-blue-950 shadow-sm"
+                            : "border-slate-200 bg-white hover:border-blue-400 hover:bg-slate-50 text-slate-700"
+                    }`;
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shrink-0 mt-0.5 transition ${
+                            isSelected
+                                ? "bg-blue-700 text-white shadow-sm"
+                                : "bg-slate-100 text-slate-600 border border-slate-300 group-hover:border-blue-400 group-hover:text-blue-700"
+                        }">${letter}</span>
+                        <span class="block flex-1 ${optSizeClass} ${isSelected ? "font-semibold" : "font-normal"} leading-snug self-center">${escapeHtml(layout.rightPool[orig])}</span>`;
+                    container.appendChild(btn);
+                });
             } else if (item.type === "JODOH") {
                 const layout = getMatchingLayout(item);
                 const letters = layout.order.map((_, pos) => String.fromCharCode(65 + pos));

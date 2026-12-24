@@ -500,7 +500,9 @@
                     const p = r[r.length - 1]; if (r.length - 1 < 2 && akhir >= 2) return;
                     if (p && !/^\(?[\s.…_]*\)?$/.test(p)) p.split(/\n(?=[A-Z]\s*[.)])/).forEach(x => { const m = x.match(/^([A-Z])\s*[.)]\s*([\s\S]+)$/); q.pool.push({ h: m ? m[1] : String.fromCharCode(65 + q.pool.length), t: rapi(m ? m[2] : x).replace(/\n/g, " ") }); });
                 });
-                q.bobot = q.kiri.length || 1; cur = null; return;
+                // Setiap pernyataan tetap menjadi nomor sendiri, dengan daftar pilihan yang sama.
+                const pecah = q.kiri.map((k, n) => Object.assign({}, q, { no: k.no, t: k.t, kiri: [k], pool: q.pool.map(p => Object.assign({}, p)), gbr: n ? [] : q.gbr, tanda: new Set(q.tanda), bobot: 1 }));
+                soal.splice(soal.indexOf(q), 1, ...pecah); cur = null; return;
             }
             // tabel yang hanya dipakai untuk menata pilihan atau butir soal
             const adaOpsi = R.flat().filter(x => /^\(?[A-Ea-e]\s*[.)]/.test(x)).length;
@@ -594,10 +596,9 @@
         if (q.type === "ISIAN" && !q.kunci) s.push("Jawaban isian belum ada.");
         if (q.type === "ESSAY" && !q.kunci) w.push("Pedoman jawaban kosong. Boleh dilewati.");
         if (q.type === "JODOH") {
-            if (q.kiri.length < 2) s.push("Perlu paling sedikit 2 pernyataan.");
-            if (q.kiri.length > 8) s.push("Paling banyak 8 pernyataan dalam satu soal.");
-            if (q.kiri.some(k => !k.kunci)) s.push("Ada pernyataan yang belum punya pasangan.");
-            const u = q.kiri.map(k => k.kunci).filter(Boolean); if (new Set(u).size < u.length) s.push("Satu pilihan dipakai untuk dua pernyataan.");
+            if (q.pool.length < 2) s.push("Pilihan jawabannya kurang dari 2.");
+            if (!q.kiri[0].kunci) s.push("Pasangan belum ada. Pilih jawaban yang benar.");
+            if (q.pool.length > 9) w.push("Pilihan lebih dari 9. Hanya 9 yang ditampilkan ke siswa.");
         }
         if (/\b(gambar|grafik|diagram|bagan|peta)\s+(\d+|di atas|berikut|di bawah|tersebut)/i.test(q.t) && !q.image) w.push("Soal menyebut gambar, tetapi gambarnya tidak ditemukan. Tambahkan lewat tombol gambar.");
         if (q.tanda.has("rumus")) w.push("Rumus diubah menjadi teks. Periksa penulisannya.");
@@ -637,12 +638,11 @@
     #imporSoal .pesan{margin:0;padding:0;list-style:none;font-size:14px;display:grid;gap:4px}
     #imporSoal .pesan .s{color:#be123c;font-weight:600}#imporSoal .pesan .w{color:#92400e}
     #imporSoal .gbr{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}#imporSoal .gbr img{max-width:min(100%,420px);max-height:260px;border:1px solid #cbd5e1;border-radius:8px}
-    #imporSoal .psg{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px}
     #imporSoal .kelas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#imporSoal .kelas label{display:flex;gap:7px;align-items:center;border:1px solid #94a3b8;border-radius:10px;padding:0 12px;min-height:42px;font-weight:600;cursor:pointer}
     #imporSoal .dorong{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px}
     #imporSoal .alat{background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
     #imporSoal .alat input[type=text]{flex:1 1 220px}
-    @media(max-width:640px){#imporSoal .psg{grid-template-columns:1fr}#imporSoal .dorong,#imporSoal .dorong .btn{width:100%;justify-content:center;margin:0}#imporSoal .atas .kanan{margin-left:0}}
+    @media(max-width:640px){#imporSoal .dorong,#imporSoal .dorong .btn{width:100%;justify-content:center;margin:0}#imporSoal .atas .kanan{margin-left:0}}
     #questionText{white-space:pre-line}
     #examQuestionImage{max-height:min(70vh,560px)}`;
 
@@ -658,12 +658,12 @@
         } else if (q.type === "BS") {
             badan = `<div class="kelas">` + [["A", "Benar"], ["B", "Salah"]].map(([h, t]) => `<label><input type="radio" name="k${i}" data-a="kunci" data-h="${h}" ${q.kunci === h ? "checked" : ""}>${t}</label>`).join("") + `</div>`;
         } else if (q.type === "JODOH") {
-            badan = `<div class="psg">` + q.kiri.map((k, n) => `<textarea rows="3" data-a="kiri" data-k="${n}" aria-label="Pernyataan ${n + 1}">${esc(k.t)}</textarea><select data-a="pasang" data-k="${n}" aria-label="Pasangan pernyataan ${n + 1}"><option value="">Pilih pasangan</option>${q.pool.map(p => `<option value="${p.h}" ${p.h === k.kunci ? "selected" : ""}>${esc(p.h + ". " + p.t)}</option>`).join("")}</select>`).join("") + `</div><div style="font-size:14px;color:#475569">Pilihan yang tidak dipakai menjadi pengecoh: ${esc(q.pool.filter(p => !q.kiri.some(k => k.kunci === p.h)).map(p => p.t).join("; ") || "tidak ada")}. Siswa mendapat nilai hanya jika semua pasangan benar.</div>`;
+            badan = `<select data-a="pasang" data-k="0" aria-label="Pasangan yang benar" style="width:100%"><option value="">Pilih pasangan yang benar</option>${q.pool.map(p => `<option value="${p.h}" ${p.h === q.kiri[0].kunci ? "selected" : ""}>${esc(p.h + ". " + p.t)}</option>`).join("")}</select>`;
         } else {
             badan = `<textarea rows="${q.type === "ESSAY" ? 3 : 1}" data-a="teksKunci" placeholder="${q.type === "ESSAY" ? "Pedoman jawaban" : "Jawaban, pisahkan dengan | jika lebih dari satu"}" aria-label="Kunci">${esc(q.kunci)}</textarea>`;
         }
         return `<section class="kartu ${q.pakai && q.salah ? "salah" : ""} ${q.pakai ? "" : "lewat"}" data-i="${i}">
-            <div class="atas"><label><input type="checkbox" data-a="pakai" ${q.pakai ? "checked" : ""}>Soal ${q.type === "JODOH" && q.kiri.length ? q.kiri[0].no + "–" + q.kiri[q.kiri.length - 1].no : q.no}</label>
+            <div class="atas"><label><input type="checkbox" data-a="pakai" ${q.pakai ? "checked" : ""}>Soal ${q.no}</label>
             <div class="kanan">${q.type === "JODOH" ? "Menjodohkan" : `<select data-a="tipe" aria-label="Jenis soal">${["PG", "PGK", "BS", "ISIAN", "ESSAY"].map(t => `<option value="${t}" ${t === q.type ? "selected" : ""}>${NAMA[t]}</option>`).join("")}</select>`}<label style="font-weight:600">Bobot <input type="number" min="0" step="0.5" data-a="bobot" value="${q.bobot}"></label></div></div>
             ${c.s.length + c.w.length ? `<ul class="pesan">${c.s.map(x => `<li class="s">${esc(x)}</li>`).join("")}${c.w.map(x => `<li class="w">${esc(x)}</li>`).join("")}</ul>` : ""}
             <textarea rows="${Math.min(9, 2 + Math.floor(q.t.length / 95) + (q.t.match(/\n/g) || []).length)}" data-a="teks" aria-label="Pertanyaan">${esc(q.t)}</textarea>
@@ -691,7 +691,7 @@
         el.addEventListener("input", e => {
             const a = e.target.dataset.a, q = S && S.soal[idx(e)]; if (!q) return;
             if (a === "teks") q.t = e.target.value; else if (a === "opsi") q.opsi[+e.target.dataset.k] = e.target.value;
-            else if (a === "teksKunci") q.kunci = e.target.value; else if (a === "kiri") q.kiri[+e.target.dataset.k].t = e.target.value; else if (a === "bobot") q.bobot = e.target.value;
+            else if (a === "teksKunci") q.kunci = e.target.value; else if (a === "bobot") q.bobot = e.target.value;
         });
         el.addEventListener("change", async e => {
             const t = e.target, a = t.dataset.a, i = idx(e), q = S.soal[i];
@@ -708,7 +708,7 @@
             else if (a === "tipe") { q.type = t.value; q.kunci = ""; q.tebakan = false; }
             else if (a === "pasang") q.kiri[+t.dataset.k].kunci = t.value;
             else if (a === "gambar") { if (!t.files[0]) return; try { q.image = await compressImageFile(t.files[0], 720, 0.82); } catch (err) { openDialog({ title: "Gambar Gagal Dimuat", message: err.message }); } }
-            else if (!["teks", "opsi", "teksKunci", "kiri", "bobot"].includes(a)) return;
+            else if (!["teks", "opsi", "teksKunci", "bobot"].includes(a)) return;
             // Tunggu sebentar supaya klik ke tombol lain tidak hilang karena kartu digambar ulang.
             setTimeout(() => { if (!S) return; const f = document.activeElement, d = f && f.closest && f.closest(`.kartu[data-i="${i}"]`) && f !== t ? `[data-a="${f.dataset.a}"]` + (f.dataset.k ? `[data-k="${f.dataset.k}"]` : "") + (f.dataset.h ? `[data-h="${f.dataset.h}"]` : "") : ""; segarkan(i); if (d) { const n = el.querySelector(`.kartu[data-i="${i}"] ${d}`); if (n) n.focus(); } }, 150);
         });
@@ -739,7 +739,7 @@
             const h = ["A", "B", "C", "D"], o = {}, og = {}; h.forEach((x, k) => { o[x] = q.opsi[k] || ""; og[x] = q.opsiGbr[k] || ""; });
             const isi = k => (q.pool.find(p => p.h === k) || { t: "" }).t;
             baru.push(normalizeQuestionRecord({ teacherId: guru, subject: subj, rombel: r, question: q.t, image: q.image || "", type: q.type, weight: q.bobot, options: o, optionImages: og, answer: q.kunci,
-                pairs: q.kiri.map(k => ({ left: k.t, right: isi(k.kunci) })), distractors: q.pool.filter(p => !q.kiri.some(k => k.kunci === p.h)).map(p => p.t) }));
+                pairs: q.kiri.map(k => ({ left: q.t, right: isi(k.kunci) })), distractors: q.pool.filter(p => !q.kiri.some(k => k.kunci === p.h)).map(p => p.t) }));
         }));
         const rusak = baru.filter(q => !isValidQuestion(q)).length;
         if (rusak) { openDialog({ title: "Belum Bisa Disimpan", message: `${rusak} soal belum lengkap. Periksa kembali isian dan kuncinya.` }); return; }
