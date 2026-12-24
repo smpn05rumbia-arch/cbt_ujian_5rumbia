@@ -8666,7 +8666,7 @@ window.BackupManager = (function () {
 /* ===== Menu Perangkat Ajar (guru). Berkasnya baru dimuat saat menu dibuka. ===== */
 (function () {
     "use strict";
-    var $ = function (id) { return document.getElementById(id); }, V = "6", janji = null, tuju = "";
+    var $ = function (id) { return document.getElementById(id); }, V = "7", janji = null, tuju = "";
     var nav = document.querySelector('nav[aria-label="Menu Guru"]'), akhir = $("teacherPanel-monitor");
     if (!nav || !akhir) return;
     var btn = document.createElement("button");
@@ -8697,6 +8697,7 @@ window.BackupManager = (function () {
         if (!janji) janji = Promise.all([skrip("aset/modul-kurikulum.js"), skrip("aset/modul-isi.js"), skrip("aset/modul-perangkat.js")]).then(function () { return skrip("aset/modul.js"); }).catch(function (e) { janji = null; throw e; });
         return janji;
     }
+    window.MuatAjar = skrip;
     var asli = window.switchTeacherTab;
     window.switchTeacherTab = function (tab) {
         asli.apply(this, arguments);
@@ -8709,10 +8710,30 @@ window.BackupManager = (function () {
     };
 })();
 
+/* ===== Menu Presensi (guru) ===== */
+(function () {
+    "use strict";
+    var nav = document.querySelector('nav[aria-label="Menu Guru"]'), nilai = document.getElementById("teacherTabBtn-grades") || document.getElementById("teacherTabBtn-results"), akhir = document.getElementById("teacherPanel-modul"), janji = null;
+    if (!nav || !akhir || !window.MuatAjar) return;
+    var btn = document.createElement("button"); btn.type = "button"; btn.id = "teacherTabBtn-presensi"; btn.className = "nav-item"; btn.setAttribute("onclick", "switchTeacherTab('presensi')");
+    btn.innerHTML = '<svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H6a1 1 0 00-1 1v13a1 1 0 001 1h12a1 1 0 001-1V6a1 1 0 00-1-1h-3M9 4h6v3H9zM8.5 13.5l2.5 2.5 4.5-5"/></svg><span class="pjg">Presensi siswa</span><span class="pdk">Hadir</span>';
+    nav.insertBefore(btn, nilai);
+    var panel = document.createElement("div"), isi = document.createElement("div"); panel.id = "teacherPanel-presensi"; panel.className = "hidden"; panel.append(isi); akhir.after(panel);
+    var asli = window.switchTeacherTab;
+    window.switchTeacherTab = function (tab) {
+        asli.apply(this, arguments);
+        btn.className = tab === "presensi" ? "nav-item active" : "nav-item"; panel.classList.toggle("hidden", tab !== "presensi");
+        if (tab !== "presensi") return;
+        if (!window.Presensi) isi.textContent = "Memuat presensi…";
+        if (!janji) janji = (window.PERANGKAT ? Promise.resolve() : MuatAjar("aset/modul-perangkat.js")).then(function () { return MuatAjar("aset/presensi.js"); }).catch(function (e) { janji = null; throw e; });
+        janji.then(function () { if (isi.textContent === "Memuat presensi…") isi.textContent = ""; Presensi.tampil(isi); }).catch(function (e) { console.error(e); isi.textContent = "Presensi gagal dimuat. Periksa koneksi internet, lalu buka menu ini lagi."; });
+    };
+})();
+
 /* ===== Judul halaman portal & daftar soal di HP ===== */
 (function () {
     var JUDUL = {
-        t: { bank: "Bank soal", monitor: "Monitor ujian", results: "Hasil ujian", grades: "Nilai harian dan rapor", modul: "Perangkat ajar" },
+        t: { bank: "Bank soal", monitor: "Monitor ujian", results: "Hasil ujian", grades: "Nilai harian dan rapor", modul: "Perangkat ajar", presensi: "Presensi siswa" },
         a: { teachers: "Akun guru", students: "Data siswa", rombels: "Rombel dan kelas", proctors: "Proktor ruang", docs: "Administrasi ujian", cards: "Kartu peserta",
              questions: "Bank soal", monitor: "Monitor ujian", results: "Hasil ujian", settings: "Pengaturan", backup: "Backup dan restore" }
     };

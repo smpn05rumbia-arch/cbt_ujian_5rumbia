@@ -270,7 +270,7 @@ KETENTUAN
                 else if (T === "UL" || T === "OL") { let i = 0; for (const li of c.children) { i++; o += par(`<w:r><w:t xml:space="preserve">${T === "OL" ? i + "." : "•"}</w:t></w:r><w:r><w:tab/></w:r>` + teks(li, {}), '<w:tabs><w:tab w:val="left" w:pos="360"/></w:tabs><w:spacing w:after="60"/><w:ind w:left="360" w:hanging="360"/>'); } }
                 else if (T === "TABLE") {
                     const ttd = c.className === "ttd", R0 = [...c.rows], k = Math.max(...R0.map(r => r.cells.length)), R = R0.filter(r => r.cells.length === k), rapat = k > 15;
-                    const bobot = Array.from({ length: k }, (_, j) => Math.max(5, Math.min(38, Math.max(...R.map(r => r.cells[j] ? Math.sqrt(r.cells[j].textContent.length) * 4 : 0), ...R.map(r => r.cells[j] ? Math.max(0, ...r.cells[j].textContent.split(/\s+/).map(z => z.length)) * 1.6 : 0))))), jm = bobot.reduce((a, b) => a + b, 0), lb = bobot.map(b => Math.round(b * LEBAR / jm));
+                    const bobot = Array.from({ length: k }, (_, j) => Math.max(5, Math.min(38, Math.max(...R.map(r => r.cells[j] ? Math.sqrt(r.cells[j].textContent.length) * 4 : 0), ...R.map(r => r.cells[j] ? Math.max(0, ...r.cells[j].textContent.split(/\s+/).map(z => z.length)) * 2.1 : 0))))), jm = bobot.reduce((a, b) => a + b, 0), lb = bobot.map(b => Math.round(b * LEBAR / jm));
                     if (rapat) { const kc = 400, sisa = LEBAR - kc * (k - 3); lb.fill(kc); lb[0] = 640; lb[2] = 560; lb[1] = sisa - 1200; }
                     if (ttd) lb.fill(Math.round(LEBAR / 2));
                     const gr = ttd ? "nil" : "single";
@@ -318,7 +318,8 @@ KETENTUAN
     const tpTeks = m => S.tp[m[0]] || tpAsli(m);
     const jpm = () => jepit(S.jpm[S.key + S.kelas], 1, 10, P.jp[S.key]);
 
-    function kalender(sem) {
+    /* Perkiraan awal dari kalender pendidikan. Guru cukup mengubah angka per bulan. */
+    function kalenderAwal(sem) {
         const kunci = S.tahun + "|" + sem, th = parseInt(S.tahun, 10) || new Date().getFullYear(), resmi = (P.kaldik[S.tahun] || {})[sem];
         let dasar = resmi;
         if (!dasar) {
@@ -334,7 +335,20 @@ KETENTUAN
             M.push({ w, bln, efektif: !ket && hari > 0, hari: ket ? 0 : hari, ket: ket || (hari ? "" : "Libur"), libur });
         }
         const bulan = []; M.forEach(x => { let b = bulan[bulan.length - 1]; if (!b || b.bln !== x.bln) bulan.push(b = { bln: x.bln, m: [] }); b.m.push(x); });
-        return { kunci, mulai, akhir, M, bulan, efektif: M.filter(x => x.efektif).length, resmi: !!resmi };
+        return { kunci, bulan, resmi: !!resmi };
+    }
+    function kalender(sem) {
+        const a = kalenderAwal(sem), ub = (S.he[a.kunci] || {}).b || {}, M = [];
+        const bulan = (sem === "Ganjil" ? [6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5]).map(bln => {
+            const asal = (a.bulan.find(x => x.bln === bln) || { m: [] }).m, u = ub[bln] || {}, mk = jepit(u.mk, 0, 6, asal.length), pola = Array.from({ length: mk }, (_, i) => (asal[i] ? asal[i].efektif : true));
+            const mte = Math.min(mk, jepit(u.mte, 0, 6, pola.filter(x => !x).length)), awal = bln === 6 || bln === 0;
+            for (let n = pola.filter(x => !x).length; n !== mte;) { const i = n < mte ? (awal ? pola.indexOf(true) : pola.lastIndexOf(true)) : (awal ? pola.lastIndexOf(false) : pola.indexOf(false)); pola[i] = !pola[i]; n += n < mte ? 1 : -1; }
+            const me = mk - mte, lb = jepit(u.libur, 0, 31, Math.min(me * S.hari, asal.filter(x => x.efektif).reduce((q, x) => q + x.libur.length, 0)));
+            const ket = u.ket !== undefined ? u.ket : [...new Set(asal.filter(x => !x.efektif).map(x => x.ket))].concat(asal.filter(x => x.efektif).flatMap(x => x.libur)).join("; ");
+            const m = pola.map((ef, i) => ({ w: bln + "-" + (i + 1), bln, ke: i + 1, efektif: ef, ket })); M.push(...m);
+            return { bln, m, mk, mte, me, libur: lb, hari: Math.max(0, me * S.hari - lb), ket };
+        });
+        return { kunci: a.kunci, resmi: a.resmi, M, bulan, efektif: M.filter(x => x.efektif).length };
     }
 
     /* Minggu tiap tujuan dibagi otomatis dari minggu efektif. Angka yang diubah guru dipertahankan. */
@@ -388,12 +402,12 @@ KETENTUAN
             return `${kepala(d, "KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN", S.semester)}<h2>1. Interval nilai</h2>${tabel(["Nilai", "Kategori", "Tindak lanjut"], INTERVAL)}<h2>2. Kriteria tiap tujuan</h2><table><tr><th>Kode dan tujuan</th>${INTERVAL.map(i => `<th>${i[0]}</th>`).join("")}</tr>${alur(S.semester).baris.map(b => `<tr><td><strong>${b.kode}</strong> ${esc(besar(b.tp))}</td>${kriteria(b.m).map((t, i) => sunt("kk", b.id + "|" + i, t)).join("")}</tr>`).join("")}</table><p>Batas nilai ini contoh. Sesuaikan dengan kesepakatan sekolah.</p>${kaki(d)}`;
         },
         hari(d) {
-            const k = kalender(S.semester), jp = jpm(), cad = jepit(S.cadangan, 0, 6, 1), jm = f => k.M.reduce((a, x) => a + f(x), 0);
-            return `<div class="catatan alat">${k.resmi ? "Tanggal awal mengikuti pedoman kalender pendidikan Sulawesi Selatan 2026/2027. Cocokkan dengan kalender Dinas Pendidikan Jeneponto, lalu ubah minggu yang berbeda." : "Kalender tahun ini belum tersedia, jadi tanggalnya perkiraan. Ubah tanggal dan tandai minggu libur keagamaan."}</div>
-            <div class="kotak alat" style="margin-bottom:14px"><div class="dua" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label class="f">Hari pertama<input type="date" data-h="mulai" value="${k.mulai}"></label><label class="f">Hari terakhir<input type="date" data-h="akhir" value="${k.akhir}"></label><label class="f">Hari sekolah<select data-s="hari">${pil([[5, "5 hari"], [6, "6 hari"]], S.hari)}</select></label><label class="f">JP tiap minggu<input type="number" min="1" max="10" data-jpm value="${jp}"></label><label class="f">Minggu cadangan<input type="number" min="0" max="6" data-s="cadangan" value="${cad}"></label></div>
-            <p class="total">Isi keterangan jika satu minggu tidak dipakai belajar. Kosongkan jika efektif.</p><div class="mingguan">${k.M.map((x, i) => `<label class="${x.efektif ? "" : "mati"}"><span>${i + 1}. ${pendek(x.w)} sampai ${pendek(geser(x.w, S.hari - 1))}</span><input data-w="${x.w}" value="${esc(x.ket)}" placeholder="Efektif"></label>`).join("")}</div></div>
-            ${kepala(d, "PERHITUNGAN MINGGU DAN HARI EFEKTIF", S.semester)}<table><tr><th>Bulan</th><th>Jumlah minggu</th><th>Tidak efektif</th><th>Minggu efektif</th><th>Hari efektif</th><th>Keterangan</th></tr>${k.bulan.map(b => `<tr><td>${BLN[b.bln]}</td><td>${b.m.length}</td><td>${b.m.filter(x => !x.efektif).length}</td><td>${b.m.filter(x => x.efektif).length}</td><td>${b.m.reduce((a, x) => a + (x.efektif ? x.hari : 0), 0)}</td><td>${esc([...new Set(b.m.filter(x => !x.efektif).map(x => x.ket))].concat(b.m.filter(x => x.efektif).flatMap(x => x.libur)).join("; "))}</td></tr>`).join("")}<tr><td><strong>Jumlah</strong></td><td><strong>${k.M.length}</strong></td><td><strong>${k.M.length - k.efektif}</strong></td><td><strong>${k.efektif}</strong></td><td><strong>${jm(x => x.efektif ? x.hari : 0)}</strong></td><td></td></tr></table>
-            <h3>Jam pelajaran tersedia</h3>${tabel(["Uraian", "Perhitungan", "Hasil"], [["Seluruh jam efektif", `${k.efektif} minggu x ${jp} JP`, k.efektif * jp + " JP"], ["Cadangan", `${cad} minggu x ${jp} JP`, cad * jp + " JP"], ["Untuk tujuan pembelajaran", `${Math.max(0, k.efektif - cad)} minggu x ${jp} JP`, Math.max(0, k.efektif - cad) * jp + " JP"]])}<p>Angka JP adalah jam intrakurikuler. Jam kokurikuler dihitung terpisah.</p>${kaki(d)}`;
+            const k = kalender(S.semester), jp = jpm(), cad = jepit(S.cadangan, 0, 6, 1), jm = f => k.bulan.reduce((a, x) => a + x[f], 0), al = alur(S.semester), pakai = (al.jumlah + cad) * jp, ada = k.efektif * jp;
+            const isian = (b, f, maks, nama) => `<input type="number" min="0" max="${maks}" data-hb="${b.bln}|${f}" value="${b[f]}" aria-label="${nama} ${BLN[b.bln]}">`;
+            return `<div class="alat dua" style="display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"><label class="f">Hari sekolah<select data-s="hari">${pil([[5, "5 hari (Senin sampai Jumat)"], [6, "6 hari (Senin sampai Sabtu)"]], S.hari)}</select></label><label class="f">JP tiap minggu<input type="number" min="1" max="10" data-jpm value="${jp}"></label><label class="f">Minggu cadangan<input type="number" min="0" max="6" data-s="cadangan" value="${cad}"></label></div>
+            <div class="catatan alat"><strong>${k.efektif} minggu efektif x ${jp} JP = ${ada} JP.</strong> ATP dan cadangan memakai ${pakai} JP. ${pakai > ada ? `Kelebihan ${pakai - ada} JP, kurangi minggu di ATP.` : pakai < ada ? `Tersisa ${ada - pakai} JP.` : "Pas."}<br>${k.resmi ? "Angka awal mengikuti kalender pendidikan Sulawesi Selatan 2026/2027. Ubah jika sekolah Anda berbeda." : "Angka awal hanya perkiraan. Sesuaikan dengan kalender sekolah, terutama libur keagamaan."}</div>
+            ${kepala(d, "PERHITUNGAN MINGGU DAN HARI EFEKTIF", S.semester)}<table><tr><th>Bulan</th><th>Jumlah minggu</th><th>Minggu tidak efektif</th><th>Minggu efektif</th><th>Hari libur</th><th>Hari efektif</th><th>Keterangan</th></tr>${k.bulan.map(b => `<tr><td>${BLN[b.bln]}</td><td>${isian(b, "mk", 6, "Jumlah minggu")}</td><td>${isian(b, "mte", 6, "Minggu tidak efektif")}</td><td><strong>${b.me}</strong></td><td>${isian(b, "libur", 31, "Hari libur")}</td><td><strong>${b.hari}</strong></td><td><input type="text" data-hb="${b.bln}|ket" value="${esc(b.ket)}" aria-label="Keterangan ${BLN[b.bln]}"></td></tr>`).join("")}<tr><td><strong>Jumlah</strong></td><td><strong>${jm("mk")}</strong></td><td><strong>${jm("mte")}</strong></td><td><strong>${jm("me")}</strong></td><td><strong>${jm("libur")}</strong></td><td><strong>${jm("hari")}</strong></td><td>${ada} JP tersedia</td></tr></table>
+            <p>Hari libur adalah tanggal merah di dalam minggu efektif. Hari efektif = minggu efektif x ${S.hari} hari, dikurangi hari libur. JP yang dihitung adalah jam intrakurikuler.</p><div class="alat aksi"><button type="button" data-g="resetHari">Kembalikan angka awal</button></div>${kaki(d)}`;
         },
         prota(d) {
             const A = SEM.map(alur), t = A.reduce((a, x) => a + x.jumlah, 0) * jpm();
@@ -404,8 +418,8 @@ KETENTUAN
             a.baris.forEach(b => { for (let i = 0; i < b.minggu; i++) { const w = ef[p++]; if (w) isi[w.w] = b.id; } });
             const lebih = p > ef.length;
             const sel = (id) => k.M.map(x => x.efektif ? `<td class="mg${isi[x.w] === id ? " isi" : ""}">${isi[x.w] === id ? jp : ""}</td>` : `<td class="mg mati"></td>`).join("");
-            return `${lebih ? `<div class="catatan alat">Alur melebihi minggu efektif, jadi sebagian jam tidak tergambar. Atur ulang minggunya di menu ATP.</div>` : ""}${kepala(d, "PROGRAM SEMESTER", S.semester)}<table class="promes"><tr><th></th><th></th><th></th>${k.bulan.map(b => `<th class="mg" colspan="${b.m.length}">${b.m.length > 1 ? BLN[b.bln] : BLN[b.bln].slice(0, 3)}</th>`).join("")}</tr><tr><th>Kode</th><th>Materi</th><th>JP</th>${k.bulan.map(b => b.m.map((_, i) => `<th class="mg">${i + 1}</th>`).join("")).join("")}</tr>${a.baris.map(b => `<tr><td>${b.kode}</td><td>${esc(b.m[1])}</td><td>${b.jp}</td>${sel(b.id)}</tr>`).join("")}<tr><td></td><td>Cadangan</td><td>${a.cad * jp}</td>${k.M.map(x => { const c = x.efektif && ef.indexOf(x) >= p && ef.indexOf(x) < p + a.cad; return `<td class="mg${x.efektif ? c ? " isi" : "" : " mati"}">${c ? jp : ""}</td>`; }).join("")}</tr></table>
-            <p>Kolom abu-abu adalah minggu tidak efektif:</p>${daftar(k.M.filter(x => !x.efektif).map(x => `${pendek(x.w)} sampai ${pendek(geser(x.w, S.hari - 1))}: ${esc(x.ket)}`))}${kaki(d)}`;
+            return `${lebih ? `<div class="catatan alat">Alur melebihi minggu efektif, jadi sebagian jam tidak tergambar. Atur ulang minggunya di menu ATP.</div>` : ""}${kepala(d, "PROGRAM SEMESTER", S.semester)}<table class="promes"><tr><th></th><th></th><th></th>${k.bulan.filter(b => b.mk).map(b => `<th class="mg" colspan="${b.m.length}">${b.m.length > 1 ? BLN[b.bln] : BLN[b.bln].slice(0, 3)}</th>`).join("")}</tr><tr><th>Kode</th><th>Materi</th><th>JP</th>${k.bulan.map(b => b.m.map((_, i) => `<th class="mg">${i + 1}</th>`).join("")).join("")}</tr>${a.baris.map(b => `<tr><td>${b.kode}</td><td>${esc(b.m[1])}</td><td>${b.jp}</td>${sel(b.id)}</tr>`).join("")}<tr><td></td><td>Cadangan</td><td>${a.cad * jp}</td>${k.M.map(x => { const c = x.efektif && ef.indexOf(x) >= p && ef.indexOf(x) < p + a.cad; return `<td class="mg${x.efektif ? c ? " isi" : "" : " mati"}">${c ? jp : ""}</td>`; }).join("")}</tr></table>
+            <p>Kolom abu-abu adalah minggu tidak efektif:</p>${daftar(k.bulan.filter(b => b.mte).map(b => `${BLN[b.bln]}, minggu ke-${b.m.filter(x => !x.efektif).map(x => x.ke).join(", ")}${b.ket ? ": " + esc(b.ket) : ""}`))}${kaki(d)}`;
         }
     };
     /* ---------- kokurikuler ---------- */
@@ -509,7 +523,7 @@ KETENTUAN
     .mj label.langkah-hp{display:none;margin:0;width:100%}.side-collapsed + main .mj label.langkah-hp{display:block;max-width:360px}
     .mj .lanjut{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:18px}.mj .lanjut button{min-height:46px;padding:0 18px;border:1px solid #94a3b8;border-radius:10px;background:#fff;font-weight:600;font-size:15px;cursor:pointer}.mj .lanjut .utama{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
     @media(max-width:1023px){.mj label.langkah-hp{display:block}.mj .lanjut button{flex:1 1 200px}}
-    .mj .mingguan{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 14px}.mj .mingguan label{font-size:13px;font-weight:600;color:#334155}.mj .mingguan .mati{background:none}.mj .mingguan .mati input{background:#f1f5f9;border-color:#64748b}
+    .dok-modul td input[type=text]{min-height:38px;margin:0;padding:5px 8px;min-width:190px;font-size:14px}
     @media print{.dok-modul+.dok-modul{break-before:page}.dok-modul .mati,.dok-modul .isi{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
     @media(max-width:1023px){.mj{grid-template-columns:minmax(0,1fr)}}
     @media print{#printCardsArea .dok-modul{font-size:11pt}.dok-modul h2,.dok-modul h3,.dok-modul h4{break-after:avoid}.dok-modul tr,.dok-modul .gbr{break-inside:avoid}.dok-modul tr:first-child{break-after:avoid}.dok-modul th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
@@ -642,7 +656,7 @@ KETENTUAN
         box.querySelector(".lanjut").innerHTML = (sb ? `<button type="button" data-tab="${sb[0]}">Sebelumnya: ${sb[1]}</button>` : "<span></span>") + (sd ? `<button type="button" class="utama" data-tab="${sd[0]}">Lanjut: ${sd[1]}</button>` : "");
         document.dispatchEvent(new CustomEvent("langkah-ajar", { detail: LANGKAH[li][0] }));
         if (DOK[tab]) {
-            p.innerHTML = `<div class="aksi"><button type="button" class="utama" data-a="wordDok">Unduh Word</button><button type="button" data-a="cetakDok">Cetak</button><button type="button" data-a="semua">Unduh semua perangkat</button></div><p class="total">${{ hari: "Perubahan di sini langsung dipakai ATP, prota, dan promes.", prota: "Disusun otomatis dari ATP.", promes: "Disusun otomatis dari ATP dan minggu efektif.", tp: "Klik isi kolom Murid mampu untuk mengubahnya. Perubahan tersimpan otomatis." }[tab] || "Klik isi kolom untuk mengubahnya. Perubahan tersimpan otomatis."}</p><div class="kotak" id="lembarModul"><div class="dok-modul" data-dok>${DOK[tab](d)}</div></div>`;
+            p.innerHTML = `<div class="aksi"><button type="button" class="utama" data-a="wordDok">Unduh Word</button><button type="button" data-a="cetakDok">Cetak</button><button type="button" data-a="semua">Unduh semua perangkat</button></div><p class="total">${{ hari: "Ubah angkanya langsung di tabel. ATP, prota, dan promes ikut menyesuaikan.", prota: "Disusun otomatis dari ATP.", promes: "Disusun otomatis dari ATP dan minggu efektif.", tp: "Klik isi kolom Murid mampu untuk mengubahnya. Perubahan tersimpan otomatis." }[tab] || "Klik isi kolom untuk mengubahnya. Perubahan tersimpan otomatis."}</p><div class="kotak" id="lembarModul"><div class="dok-modul" data-dok>${DOK[tab](d)}</div></div>`;
         } else if (tab === "modul") {
             sunting = false; const sv = isiL(modulK());
             p.innerHTML = (sv ? `<div class="catatan">Ini modul yang sudah Anda ubah${sv.waktu ? " pada " + new Date(sv.waktu).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : ""}. <button type="button" class="pakai" data-g="ulang">Susun ulang dari awal</button></div>` : "") + (d.isi.umum && !sv ? `<div class="catatan"><strong>Isi umum.</strong> Bahan bacaan dan LKPD khusus untuk materi ini belum disusun. Lengkapi dengan tombol Lengkapi dengan AI, atau pilih materi bertanda "lengkap".</div>` : "") +
@@ -705,12 +719,12 @@ KETENTUAN
                 else { const urut = c === "dim" ? DIMENSI : Object.keys(PERAN); k[c] = urut.filter(x => (x === t.value ? t.checked : k[c].includes(x))); }
                 const sl = f ? `[data-ko="${f}"]` : `[data-kc="${c}"][value="${t.value}"]`; gambar(); simpan(); const n = box.querySelector(sl); if (n) n.focus(); return;
             }
-            if (t.dataset.m || t.dataset.h || t.dataset.w || t.dataset.jpm !== undefined) {
+            if (t.dataset.m || t.dataset.hb || t.dataset.jpm !== undefined) {
                 if (t.dataset.m) S.minggu[t.dataset.m] = jepit(t.value, 0, 20, 1);
                 else if (t.dataset.jpm !== undefined) S.jpm[S.key + S.kelas] = jepit(t.value, 1, 10, P.jp[S.key]);
-                else { const k = kalender(S.semester), u = S.he[k.kunci] = S.he[k.kunci] || {}; if (t.dataset.w) (u.off = u.off || {})[t.dataset.w] = t.value.trim(); else if (t.value) u[t.dataset.h] = t.value; else delete u[t.dataset.h]; const n = kalender(S.semester); if (!n.M.length) { delete u.mulai; delete u.akhir; openDialog({ title: "Tanggal Tidak Sesuai", message: "Hari terakhir harus sesudah hari pertama. Tanggal dikembalikan." }); } }
-                const sel = t.dataset.w ? `[data-w="${t.dataset.w}"]` : t.dataset.m ? `[data-m="${t.dataset.m}"]` : ""; simpan();
-                setTimeout(() => { const f = document.activeElement, a = f && f.dataset && (f.dataset.w ? `[data-w="${f.dataset.w}"]` : f.dataset.m ? `[data-m="${f.dataset.m}"]` : ""); gambar(); const n = (a || sel) && box.querySelector(a || sel); if (n && a) n.focus(); }, 120);
+                else { const k = kalender(S.semester), u = S.he[k.kunci] = S.he[k.kunci] || {}, [b, f] = t.dataset.hb.split("|"); u.b = u.b || {}; const x = u.b[b] = u.b[b] || {}; if (f === "ket") x.ket = t.value.trim(); else if (t.value === "") delete x[f]; else x[f] = jepit(t.value, 0, f === "libur" ? 31 : 6, 0); }
+                const kn = x => (x && x.dataset ? (x.dataset.hb ? `[data-hb="${x.dataset.hb}"]` : x.dataset.m ? `[data-m="${x.dataset.m}"]` : "") : ""); simpan();
+                setTimeout(() => { const a = kn(document.activeElement); gambar(); const n = a && box.querySelector(a); if (n) n.focus(); }, 120);
                 return;
             }
             if (!s && !q) return;
@@ -729,6 +743,7 @@ KETENTUAN
                 if (g === "ulang") { openDialog({ title: "Susun Ulang Modul?", message: "Perubahan yang Anda ketik di modul ini akan dihapus.", showCancel: true, confirmText: "Ya, susun ulang", onConfirm: () => { sunting = false; clearTimeout(tModul); ubah(modulK(), null); gambarForm(); gambar(); } }); return; }
                 if (g === "pakaiJp") { const p = box.querySelector("[data-s=pertemuan]"); p.value = b.dataset.n; p.dispatchEvent(new Event("change", { bubbles: true })); return; }
                 if (g === "naik" || g === "turun") { const u = alur(S.semester).baris.map(x => x.id), i = u.indexOf(id), k = i + (g === "naik" ? -1 : 1); [u[i], u[k]] = [u[k], u[i]]; S.urut[sl] = u; }
+                else if (g === "resetHari") { openDialog({ title: "Kembalikan Angka Awal?", message: "Perubahan pada tabel hari efektif semester ini akan dihapus.", showCancel: true, confirmText: "Ya, kembalikan", onConfirm: () => { delete S.he[kalender(S.semester).kunci]; gambar(); simpan(); } }); return; }
                 else if (g === "keTp") { pindah("tp"); return; }
                 else if (g === "hapusTambah") { openDialog({ title: "Hapus Tujuan Ini?", message: "Tujuan yang Anda tambahkan sendiri akan dihapus.", showCancel: true, confirmText: "Ya, hapus", onConfirm: () => { const k = slot(b.dataset.sem); S.tambah[k] = (S.tambah[k] || []).filter(m => m[0] !== id); ["tp", "kk", "buang", "minggu"].forEach(x => { delete S[x][id]; }); gambar(); simpan(); } }); return; }
                 else if (g === "kobuat") buatKo(+b.dataset.i);
