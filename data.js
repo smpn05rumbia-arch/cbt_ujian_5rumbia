@@ -6994,7 +6994,10 @@ window.ExamGuard = (function () {
     var HB_MS = 20000;      // interval detak sesi
     var el = function (id) { return document.getElementById(id); };
     var docEl = document.documentElement;
-    var fsOK = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+    // Aplikasi Android MATABE': layar dikunci oleh aplikasi, jadi layar penuh milik browser tidak dipakai.
+    var APP = window.MatabeApp && typeof window.MatabeApp.kunci === "function" ? window.MatabeApp : null;
+    var kunciTimer = null;
+    var fsOK = !APP && !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
 
     var count = 0, log = [], auto = false;
     var started = false, pending = false, locked = false, ignoreUntil = 0;
@@ -7016,6 +7019,7 @@ window.ExamGuard = (function () {
     /* ---------- Layar penuh ---------- */
     function inFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
     function enterFs() {
+        if (APP) return;
         try {
             var f = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
             if (f) {
@@ -7080,6 +7084,10 @@ window.ExamGuard = (function () {
             t.textContent = "Lanjutkan Ujian";
             m.textContent = "Ujian harus dikerjakan dalam mode layar penuh. Klik tombol di bawah untuk melanjutkan.";
             btn = "Masuk Layar Penuh & Lanjutkan";
+        } else if (kind === "kunci") {
+            t.textContent = "Kunci Layar Dulu";
+            m.textContent = "Ujian dikerjakan dengan layar terkunci pada aplikasi ini. Tekan tombol di bawah, lalu pilih OK atau Mengerti saat HP bertanya. Kunci terbuka sendiri setelah ujian dikumpulkan.";
+            btn = "Kunci Layar & Lanjutkan";
         } else {
             t.textContent = "Sesi Ujian Dipindahkan";
             m.textContent = "Ujian dengan NISN ini dibuka di tab atau perangkat lain, sehingga sesi di halaman ini dihentikan. Tutup halaman ini dan lanjutkan di sesi yang aktif.";
@@ -7135,6 +7143,19 @@ window.ExamGuard = (function () {
             }
         }
         pwNeeded = false;
+        if (APP && !APP.terkunci()) {
+            showOverlay("kunci");
+            APP.kunci();
+            clearInterval(kunciTimer);
+            kunciTimer = setInterval(function () { if (APP.terkunci()) lanjut(); }, 400);
+            return;
+        }
+        lanjut();
+    }
+
+    function lanjut() {
+        clearInterval(kunciTimer);
+        kunciTimer = null;
         if (fsOK && !inFs()) enterFs();
         pending = false;
         ignoreUntil = Date.now() + 1500;
@@ -7156,6 +7177,17 @@ window.ExamGuard = (function () {
                 : count >= LIMIT ? "bg-rose-600 border-rose-400 text-white"
                 : "bg-amber-400 border-amber-300 text-slate-900");
         b.textContent = "Pelanggaran " + count + "/" + LIMIT;
+    }
+
+    /* Dipanggil aplikasi Android saat siswa melepas kunci layar di tengah ujian. */
+    function lepasKunci() {
+        if (!active()) return;
+        var alasan = "Anda melepas kunci layar aplikasi ujian";
+        if (!pending) { violation(alasan, true, true); return; }
+        // Sudah tercatat sebagai satu pelanggaran (misalnya pindah aplikasi): cukup naikkan menjadi wajib PIN.
+        log.push({ t: Date.now(), r: alasan });
+        showOverlay("violation", alasan, true);
+        setTimeout(beat, 200);
     }
 
     /* ---------- Pelanggaran ---------- */
@@ -7284,7 +7316,9 @@ window.ExamGuard = (function () {
         clearInterval(hbTimer);
         hbTimer = setInterval(beat, HB_MS);
         setTimeout(beat, 300);
+        if (APP) APP.mulai();
         if (opts && opts.reload) return violation("Halaman ujian dimuat ulang atau ditutup sementara", true);
+        if (APP && !APP.terkunci()) { pending = true; showOverlay("kunci"); }
         if (fsOK && !inFs()) { pending = true; showOverlay("fullscreen"); }
         return false;
     }
@@ -7293,6 +7327,9 @@ window.ExamGuard = (function () {
         started = false;
         pending = false;
         pwNeeded = false;
+        clearInterval(kunciTimer);
+        kunciTimer = null;
+        if (APP) APP.selesai();
         clearInterval(hbTimer);
         hbTimer = null;
         document.body.classList.remove("exam-active");
@@ -7333,7 +7370,7 @@ window.ExamGuard = (function () {
         log: function () { return log.slice(); },
         wasAuto: function () { return auto; },
         isLocked: function () { return locked; },
-        enterFullscreen: enterFs, exitFullscreen: exitFs,
+        enterFullscreen: enterFs, exitFullscreen: exitFs, lepasKunci: lepasKunci,
         badge: badge, logHtml: logHtml
     };
 })();
