@@ -125,50 +125,178 @@
 
     /* ---------- prompt AI ---------- */
     const FORMAT = {
-        PG: ["PILIHAN GANDA", "1. Teks soal …\nA. …\nB. …\nC. …\nD. …\nKunci: B\nInfo: TP1; literasi; L2; konteks personal\nPembahasan: alasan singkat"],
-        PGK: ["PILIHAN GANDA KOMPLEKS", "11. Teks soal … (Jawaban lebih dari satu)\nA. …\nB. …\nC. …\nD. …\nKunci: A, C\nInfo: TP2; numerasi; L3; konteks sosial budaya\nPembahasan: …"],
-        BS: ["BENAR ATAU SALAH", "14. Satu pernyataan utuh dalam satu baris.\nKunci: Salah\nInfo: TP1; literasi; L1; konteks saintifik\nPembahasan: …"],
+        PG: ["PILIHAN GANDA", "1. Teks soal …\nA. …\nB. …\nC. …\nD. …\nKunci: B\n{info}\nPembahasan: alasan singkat"],
+        PGK: ["PILIHAN GANDA KOMPLEKS", "11. Teks soal …{pgk}\nA. …\nB. …\nC. …\nD. …\nKunci: A, C\n{info}\nPembahasan: …"],
+        BS: ["BENAR ATAU SALAH", "14. Satu pernyataan utuh dalam satu baris.\nKunci: Salah\n{info}\nPembahasan: …"],
         JODOH: ["MENJODOHKAN", ""],
-        ISIAN: ["ISIAN SINGKAT", "18. Pertanyaan dengan satu jawaban pasti (angka atau 1 sampai 3 kata).\nKunci: jawaban | tulisan lain yang juga benar\nInfo: TP2; numerasi; L2; konteks personal\nPembahasan: …"],
-        ESSAY: ["URAIAN", "20. Pertanyaan yang meminta alasan, bukti, atau cara kerja.\nKunci: pedoman penskoran dalam satu baris, rinci per skor\nSkor: 4\nInfo: TP3; literasi; L3; konteks sosial budaya"]
+        ISIAN: ["ISIAN SINGKAT", "18. Pertanyaan dengan satu jawaban pasti (angka atau 1 sampai 3 kata).\nKunci: jawaban | tulisan lain yang juga benar\n{info}\nPembahasan: …"],
+        ESSAY: ["URAIAN", "20. Pertanyaan yang meminta alasan, bukti, atau cara kerja.\nKunci: pedoman penskoran dalam satu baris, rinci per skor\nSkor: 4\n{info}\nPembahasan: …"]
     };
-    const contohJodoh = (a, b) => `| No. | Pernyataan | Pilihan |\n| --- | --- | --- |\n${Array.from({ length: Math.min(3, b - a + 1) }, (_, i) => `| ${a + i} | pernyataan | ${"ABC"[i]}. jawaban |`).join("\n")}\n| | | ${"ABCD"[Math.min(3, b - a + 1)]}. pengecoh |\nKunci: ${a}. B${b > a ? `, ${a + 1}. A` : ""}\nInfo: TP1; literasi; L1; konteks personal\n(satu tabel untuk semua nomor, urutan pilihan diacak, paling banyak 9 pilihan termasuk 1 pengecoh)`;
+    const JENIS = Object.keys(FORMAT), TINGKAT = ["mudah", "sedang", "sulit"], UNSUR = ["literasi", "numerasi", "materi"];
+    const RASIO_LV = [["40:40:20", "Lebih mudah"], ["30:40:30", "Seimbang"], ["20:40:40", "Lebih menantang"]];
+    const RASIO_UN = [["50:50:0", "Literasi dan numerasi seimbang"], ["70:30:0", "Lebih banyak literasi"], ["30:70:0", "Lebih banyak numerasi"], ["40:30:30", "Campuran dengan soal materi biasa"], ["60:10:30", "Cocok untuk mapel bahasa"]];
+    const UJIAN = ["Sumatif lingkup materi", "Sumatif tengah semester", "Sumatif akhir semester", "Formatif", "Remedial"];
+    const infoBaris = r => `TP${r.tp}; ${r.un}; ${r.lv}; konteks personal`;
+    const contohJodoh = (a, b, kisi) => `| No. | Pernyataan | Pilihan |\n| --- | --- | --- |\n${Array.from({ length: Math.min(3, b - a + 1) }, (_, i) => `| ${a + i} | pernyataan | ${"ABC"[i]}. jawaban |`).join("\n")}\n| | | ${"ABCD"[Math.min(3, b - a + 1)]}. pengecoh |\nKunci: ${a}. B${b > a ? `, ${a + 1}. A` : ""}\n${kisi.slice(a - 1, Math.min(b, a + 1)).map(r => `Info ${r.no}: ${infoBaris(r)}`).join("\n")}\n(satu tabel untuk semua nomor, satu baris Info untuk setiap nomor, urutan pilihan diacak, paling banyak 9 pilihan termasuk 1 pengecoh)`;
     function bagi(n, bobot) { const s = bobot.reduce((a, b) => a + b, 0), r = bobot.map(b => Math.floor(n * b / s)); let k = n - r.reduce((a, b) => a + b, 0); for (let i = 0; k > 0; i = (i + 1) % r.length) if (bobot[i]) { r[i]++; k--; } return r; }
 
-    function promptSoal(d) {
-        const o = d.soal, jenis = Object.keys(FORMAT).filter(k => o[k] > 0), N = jenis.reduce((a, k) => a + o[k], 0);
-        if (!N) return "Isi jumlah soal paling sedikit pada satu jenis soal.";
-        const lit = Math.round(N * o.lit / 100), num = N - lit, L = bagi(N, { mudah: [40, 40, 20], seimbang: [30, 40, 30], sulit: [20, 40, 40] }[o.tingkat]), nTP = d.isi.tujuan.length, perTP = bagi(N, Array(nTP).fill(1));
-        let no = 1; const nomor = {}; jenis.forEach(k => { nomor[k] = [no, no + o[k] - 1]; no += o[k]; });
-        const ringkas = d.isi.bacaan ? polos(d.isi.bacaan.replace("{gambar}", "").replace(/<\/(td|th)>/g, " | </$1>").replace(/<\/(tr|p|table)>/g, "\n</$1>")).replace(/ *\n\s*/g, "\n") : "";
-        const khusus = { pai: "- Jangan mengarang ayat, hadis, atau terjemahannya. Tulis rujukannya saja, misalnya Q.S. Al-Hujurat ayat 13, lalu beri tanda [PERIKSA].", makassar: "- Beri tanda [PERIKSA] pada setiap kata atau kalimat bahasa Makassar yang tidak Anda yakini benar.", binggris: "- Teks stimulus dan soal berbahasa Inggris setara A1 sampai A2. Kunci, info, dan pembahasan tetap berbahasa Indonesia.", pjok: "- Soal tentang cedera dan pertolongan pertama harus mengikuti prosedur yang aman dan lazim diajarkan di sekolah.", ipa: "- Gunakan satuan SI dan data percobaan yang masuk akal.", matematika: "- Semua soal memerlukan penalaran. Soal literasi berupa membaca informasi, tabel, atau argumen matematis." }[d.key] || "";
-        return `Anda adalah penulis soal asesmen berpengalaman untuk SMP di Indonesia dan memahami kerangka literasi dan numerasi pada Asesmen Nasional. Susun ${N} soal siap pakai berdasarkan data berikut.
+    const jumlahSoal = o => JENIS.reduce((a, k) => a + o[k], 0);
+    /* Samakan jumlah per tingkat dan per unsur dengan jumlah soal. Angka yang diketik sendiri dibiarkan sampai jumlah soal berubah. */
+    function rapikanSoal(o) {
+        const N = jumlahSoal(o);
+        [["lv", RASIO_LV], ["un", RASIO_UN]].forEach(([x, R]) => {
+            const kini = [0, 1, 2].map(i => jepit(o[x + i], 0, 208, 0)), preset = R.some(r => r[0] === o[x]);
+            if (!preset) o[x] = "sendiri";
+            const isi = preset ? bagi(N, o[x].split(":").map(Number)) : o.nS !== N && kini.some(Boolean) ? bagi(N, kini) : kini;
+            isi.forEach((v, i) => { o[x + i] = v; });
+        });
+        o.nS = N;
+        if (!["tidak", "rata", "nomor"].includes(o.gbr)) o.gbr = "tidak";
+        o.gJml = jepit(o.gJml, 1, 40, 3); o.gNo = String(o.gNo || "").slice(0, 200);
+        if (!["pendek", "sedang", "panjang"].includes(o.bacaan)) o.bacaan = "sedang";
+        if (!UJIAN.includes(o.uji)) o.uji = UJIAN[0];
+        if (!o.materi || typeof o.materi !== "object" || Array.isArray(o.materi)) o.materi = {};
+    }
+    /* Draf indikator. Guru bisa mengubahnya, sendiri atau dengan bantuan AI. */
+    const sidik = (r, t) => [r.k, t.m[0], t.tp.length, r.un, r.lv, r.gbr ? 1 : 0].join("|");
+    function indikator(r, t) {
+        const u = (S && S.ki && S.ki[kunciKisi()] || {})[r.no]; if (u && u[0] === sidik(r, t)) return u[1];
+        const M = t.m[1].replace(/^(?:Permainan (?:Invasi|Net|Lapangan)[^:]*|Atletik|Bela Diri|Senam[^:]*|Kesehatan[^:]*): /, "").trim(), i = TINGKAT.indexOf(r.lv);
+        const awal = r.gbr ? "Disajikan gambar" + (r.un === "literasi" ? " dan bacaan pendek" : r.un === "numerasi" ? " yang memuat data atau ukuran" : "") : { literasi: "Disajikan bacaan", numerasi: "Disajikan tabel atau data", materi: "Disajikan situasi singkat" }[r.un];
+        const inti = {
+            literasi: ["menemukan informasi tentang", "menyimpulkan isi bacaan tentang", "menilai pernyataan atau tindakan dengan bukti dari bacaan tentang"],
+            numerasi: ["membaca data tentang", "menghitung dan membandingkan data tentang", "menarik kesimpulan beserta alasannya dari data tentang"],
+            materi: ["mengenali bagian atau pengertian dalam", "menentukan cara yang tepat dalam", "menganalisis kesalahan dan memilih perbaikannya dalam"]
+        }[r.un][i];
+        const cara = { BS: "menentukan benar atau salahnya pernyataan setelah ", JODOH: "memasangkan pernyataan dengan jawabannya setelah " }[r.k] || "";
+        return `${awal}, murid dapat ${cara}${inti} ${M}.`;
+    }
 
+    /* Ketentuan tiap nomor: jenis, tujuan, unsur, tingkat, dan gambar. Dipakai di prompt dan ditampilkan ke guru. */
+    function kisi(o, T) {
+        const N = jumlahSoal(o), salah = [], baris = [], lv = [0, 1, 2].map(i => o["lv" + i]), un = [0, 1, 2].map(i => o["un" + i]), jml = a => a.reduce((x, y) => x + y, 0);
+        if (!T.length) salah.push("Pilih paling sedikit satu materi yang diujikan.");
+        if (!N) salah.push("Isi jumlah soal paling sedikit pada satu jenis soal.");
+        if (salah.length) return { N, baris, salah, gambar: [], T, kosong: [] };
+        const cek = (nama, a) => { const j = jml(a); if (j !== N) salah.push(`${nama} berjumlah ${j}, seharusnya ${N}. ${j < N ? "Tambah " + (N - j) : "Kurangi " + (j - N)}.`); };
+        cek("Mudah, sedang, dan sulit", lv); cek("Literasi, numerasi, dan materi biasa", un);
+        JENIS.forEach(k => { for (let i = 0; i < o[k]; i++) baris.push({ no: baris.length + 1, k, tp: 1, un: "", lv: "", gbr: false }); });
+        if (!salah.length) {
+            // Soal sulit diutamakan untuk uraian dan PG kompleks, soal mudah untuk benar-salah dan menjodohkan.
+            const berat = { BS: 0, JODOH: 0, PG: 1, ISIAN: 1, PGK: 2, ESSAY: 3 }, kelompok = [0, 1, 2, 3].map(w => baris.filter(r => berat[r.k] === w)), jatah = {}; let sisa = lv.slice();
+            const isi = (k, urut) => { const c = [0, 0, 0]; let n = k; urut.forEach(i => { const x = Math.min(n, sisa[i]); c[i] += x; sisa[i] -= x; n -= x; }); return c; };
+            const n = kelompok.map(g => g.length), jt = [];
+            jt[3] = isi(n[3], [2, 1, 0]); jt[0] = isi(n[0], [0, 1, 2]); jt[2] = isi(n[2], [2, 1, 0]); jt[1] = sisa;
+            // Selang-seling di dalam satu jenis supaya tingkat sulit tidak menumpuk di satu bagian.
+            const sebar = (rs, c, beri) => { const pakai = c.map(() => 0); rs.forEach((r, i) => { let b = -1, v = -Infinity; c.forEach((x, k) => { if (pakai[k] < x) { const d = x * (i + 1) / rs.length - pakai[k]; if (d > v + 1e-9) { v = d; b = k; } } }); pakai[b]++; beri(r, b); }); };
+            kelompok.forEach((g, w) => sebar(g, jt[w], (r, k) => { r.lv = TINGKAT[k]; }));
+            sebar(baris, un, (r, k) => { r.un = UNSUR[k]; });
+            // Kelompokkan unsur yang sama agar satu bacaan bisa dipakai beberapa nomor.
+            JENIS.forEach(k => { const g = baris.filter(r => r.k === k), u = g.map(r => r.un).sort((a, b) => UNSUR.indexOf(a) - UNSUR.indexOf(b)); g.forEach((r, i) => { r.un = u[i]; }); });
+            // Tujuan dibagi menurut JP, lalu nomor yang unsurnya sama diurutkan per tujuan supaya bisa berbagi satu bacaan.
+            sebar(baris, bagi(N, T.map(t => t.jp || 1)), (r, k) => { r.tp = k + 1; });
+            JENIS.forEach(k => UNSUR.forEach(u => { const g = baris.filter(r => r.k === k && r.un === u), t = g.map(r => r.tp).sort((a, b) => a - b); g.forEach((r, i) => { r.tp = t[i]; }); }));
+        }
+        const boleh = baris.filter(r => r.k !== "JODOH"); let gambar = [];
+        if (o.gbr === "rata") {
+            const n = Math.min(o.gJml, boleh.length), utama = boleh.filter(r => r.k !== "BS"), dari = utama.length >= n ? utama : boleh;
+            for (let i = 0; i < n; i++) gambar.push(dari[Math.floor((i + 0.5) * dari.length / n)].no);
+        } else if (o.gbr === "nomor") {
+            const minta = new Set(); (o.gNo.match(/\d+\s*(?:-|–|sampai|s\.?d\.?)\s*\d+|\d+/g) || []).forEach(x => { const [a, b] = x.match(/\d+/g).map(Number); for (let i = a; i <= Math.min(b || a, 300); i++) minta.add(i); });
+            const tak = [...minta].filter(x => x < 1 || x > N), jd = [...minta].filter(x => baris[x - 1] && baris[x - 1].k === "JODOH");
+            if (!minta.size) salah.push("Tulis nomor soal yang memerlukan gambar, misalnya 2, 5, 8-10.");
+            if (tak.length) salah.push(`Nomor ${tak.slice(0, 5).join(", ")} tidak ada. Soal hanya sampai nomor ${N}.`);
+            if (jd.length) salah.push(`Nomor ${jd.join(", ")} adalah soal menjodohkan, jadi tidak bisa diberi gambar.`);
+            gambar = [...minta].filter(x => !tak.includes(x) && !jd.includes(x)).sort((a, b) => a - b);
+        }
+        gambar.forEach(x => { baris[x - 1].gbr = true; });
+        baris.forEach(r => { r.ind = indikator(r, T[r.tp - 1]); });
+        return { N, baris, salah, gambar, T, kosong: T.map((_, i) => i + 1).filter(i => !baris.some(r => r.tp === i)) };
+    }
+    /* Bahasa Makassar: soalnya berbahasa Makassar. Aksara Lontara dibuat aplikasi dari huruf Latin, bukan oleh AI. */
+    const pakaiLontara = d => d.key === "makassar" && (d.soal.aksara === "lontara" || (d.soal.aksara !== "latin" && /lontara/i.test(tujuanUji().map(t => t.m[1] + t.m[3]).join(" "))));
+    const aturanMakassar = d => `
+BAHASA SOAL: BAHASA MAKASSAR (paling penting)
+- Tulis bacaan, pertanyaan, pernyataan, pilihan jawaban, isi tabel, dan jawaban isian dalam bahasa Makassar (Basa Mangkasara'), dialek Lakiung, memakai huruf Latin. Jangan menulis soal dalam bahasa Indonesia, dan jangan memakai bahasa Bugis.
+- Susun kalimatnya langsung dengan tata bahasa Makassar, bukan bahasa Indonesia yang diganti kata demi kata. Pakai imbuhan dan penanda orang yang wajar (-a', -ko, -ki', -i) serta akhiran penentu (-a, -ya, -ka).
+- Pilih kalimat pendek dan kosakata sehari-hari yang dikenal murid SMP. Untuk menyapa orang yang dihormati gunakan bentuk sopan katte dan -ki', bukan kau dan -ko.
+- Ejaan: hentian glotal ditulis dengan tanda petik lurus, misalnya balla', baji', appa'. Tulis ng dan ny seperti biasa. Pakai ejaan yang sama untuk kata yang sama di semua soal.
+- Kata Indonesia hanya boleh dipakai untuk nama orang, nama tempat, dan istilah yang memang tidak ada padanannya, misalnya komputer.
+- Rujukan kata tanya: apa (apa), nai (siapa), kemae (di mana), siapa (berapa), antekamma (bagaimana), angngapa (mengapa), ringapanna (kapan, sudah lewat), siapayya (kapan, akan datang).
+- Rujukan kata lain: anne (ini), anjo (itu), ri (di, pada), na (dan), siagang (dengan), punna (kalau), tena (tidak), ngaseng (semua), jai (banyak), maraeng (lain). Bilangan: se're, rua, tallu, appa', lima, annang, tuju, sangantuju, salapang, sampulo.
+- Awas kata yang tampak sama tetapi artinya berbeda: siapa berarti berapa, jarang berarti kuda.
+- Yang tetap berbahasa Indonesia hanya judul bagian (PILIHAN GANDA dan seterusnya), awal baris "Bacaan untuk soal nomor …:", serta baris Kunci untuk benar-salah, Info, Gambar, dan Pembahasan.
+- Awali setiap Pembahasan dengan arti soalnya dalam bahasa Indonesia, supaya guru bisa memeriksa. Contoh: Pembahasan: Arti: Di mana rumah Daeng Baso? Alasan: …
+- Jawaban isian ditulis dengan ejaan lain yang juga lazim, misalnya: Kunci: balla' | ballak
+- Jangan mengarang pappasang, kelong, paruntuk kana, atau rupama lalu menyebutnya warisan leluhur. Pakai yang benar-benar Anda kenal, atau buat teks baru tanpa menyebutnya tradisional.
+- Beri tanda [PERIKSA] tepat sesudah kata atau kalimat bahasa Makassar yang tidak Anda yakini benar.${pakaiLontara(d) ? `
+- Aksara Lontara: pada soal yang menguji membaca atau menulis aksara, tulis kata Latinnya di dalam tanda {lontara: …}, misalnya {lontara: sipakatau}. Aplikasi akan mengubahnya menjadi aksara Lontara. Jangan mengetik aksara Lontara sendiri.
+- Tanda {lontara: …} boleh dipakai di bacaan, soal, dan pilihan jawaban, tetapi tidak di kunci isian. Usahakan sepertiga sampai setengah jumlah soal memakainya.
+- Aksara Lontara tidak menuliskan konsonan penutup dan tanda glotal, sehingga balla' dan bala terlihat sama. Pastikan pilihan jawaban tetap berbeda sesudah diubah, dan jangan menulis bentuk Latinnya di soal jika itu membocorkan jawaban.` : ""}
+`;
+
+    function promptSoal(d) {
+        const o = d.soal, T = tujuanUji(), H = kisi(o, T), N = H.N, banyak = T.some(t => t.kode), mks = d.key === "makassar";
+        if (H.salah.length) return "Lengkapi dulu kisi-kisinya:\n" + H.salah.map(t => "- " + t).join("\n");
+        const jenis = JENIS.filter(k => o[k] > 0), nomor = {}, hit = f => H.baris.filter(f).length, un = i => o["un" + i], jodoh = o.JODOH > 0;
+        jenis.forEach(k => { const g = H.baris.filter(r => r.k === k); nomor[k] = [g[0].no, g[g.length - 1].no]; });
+        const kata = { pendek: "40 sampai 80", sedang: "80 sampai 150", panjang: "150 sampai 250" }[o.bacaan];
+        const satu = banyak ? null : ISI[T[0].m[0]] || {};
+        const ringkas = satu && satu.bacaan ? polos(satu.bacaan.replace("{gambar}", "").replace(/<\/(td|th)>/g, " | </$1>").replace(/<\/(tr|p|table)>/g, "\n</$1>")).replace(/ *\n\s*/g, "\n") : "";
+        const khusus = { pai: "- Jangan mengarang ayat, hadis, atau terjemahannya. Tulis rujukannya saja, misalnya Q.S. Al-Hujurat ayat 13, lalu beri tanda [PERIKSA].", binggris: "- Teks stimulus dan soal berbahasa Inggris setara A1 sampai A2. Kunci, info, dan pembahasan tetap berbahasa Indonesia.", pjok: "- Soal tentang cedera dan pertolongan pertama harus mengikuti prosedur yang aman dan lazim diajarkan di sekolah.", ipa: "- Gunakan satuan SI dan data percobaan yang masuk akal.", matematika: "- Semua soal memerlukan penalaran. Soal literasi berupa membaca informasi, tabel, atau argumen matematis." }[d.key] || "";
+        const bentuk = k => {
+            if (k === "JODOH") return contohJodoh(nomor[k][0], nomor[k][1], H.baris);
+            const r = H.baris[nomor[k][0] - 1], adaG = H.baris.some(x => x.k === k && x.gbr);
+            return FORMAT[k][1].replace(/^\d+/, r.no).replace("{pgk}", mks ? "" : " (Jawaban lebih dari satu)").replace("{info}", "Info: " + infoBaris(r) + (adaG ? "\nGambar: uraian gambar (hanya pada nomor yang ditandai)" : ""));
+        };
+        return `Anda adalah penulis soal asesmen berpengalaman untuk SMP di Indonesia dan memahami kerangka literasi dan numerasi pada Asesmen Nasional${mks ? ", sekaligus penutur dan guru bahasa Makassar" : ""}. Susun ${N} soal siap pakai berdasarkan kisi-kisi berikut.
+${mks ? aturanMakassar(d) : ""}
 DATA PEMBELAJARAN
 - Mata pelajaran: ${d.mapel.n}
 - Kelas dan semester: ${d.romawi} (Fase D), semester ${d.semester.toLowerCase()}
-- Materi: ${d.materi[1]}
-- Fokus: ${d.materi[3]}
-- Lingkup yang sudah diajarkan: ${d.pertemuan} pertemuan, masing-masing ${d.jp} x ${d.menit} menit. Jangan menanyakan hal di luar lingkup ini.
+${banyak ? `- Jenis asesmen: ${o.uji}, mencakup ${T.length} materi. Jangan menanyakan hal di luar materi ini.
+- Tujuan pembelajaran yang diujikan:
+${T.map((t, i) => `  TP${i + 1}: murid mampu ${t.tp}. Materi: ${t.m[1]}.`).join("\n")}` : `- Jenis asesmen: ${o.uji}
+- Materi: ${T[0].m[1]}
+- Fokus: ${T[0].m[3]}. Jangan menanyakan hal di luar lingkup ini.
 - Tujuan pembelajaran:
-${d.isi.tujuan.map((t, i) => `  TP${i + 1}: murid mampu ${polos(t)}.`).join("\n")}
+${T.map((t, i) => `  TP${i + 1}: murid mampu ${t.tp}.`).join("\n")}`}
 ${ringkas ? "\nBAHAN YANG DIPELAJARI MURID (jadikan rujukan utama)\n" + ringkas + "\n" : ""}
 KOMPOSISI WAJIB
 ${jenis.map(k => `- ${FORMAT[k][0]}: ${o[k]} soal (nomor ${nomor[k][0]}${o[k] > 1 ? " sampai " + nomor[k][1] : ""})`).join("\n")}
-- Sebaran tujuan: ${perTP.map((x, i) => `TP${i + 1} ${x} soal`).join(", ")}
-- Unsur literasi: ${lit} soal. Unsur numerasi: ${num} soal.
-- Tingkat berpikir: L1 mengetahui dan memahami ${L[0]} soal, L2 menerapkan ${L[1]} soal, L3 menalar ${L[2]} soal.
+- Tingkat kesulitan: ${TINGKAT.map((t, i) => `${t} ${o["lv" + i]} soal`).join(", ")}.
+- Unsur: ${UNSUR.map((t, i) => `${t}${i === 2 ? " biasa" : ""} ${un(i)} soal`).join(", ")}.
+- Soal bergambar: ${H.gambar.length ? `${H.gambar.length} soal, yaitu nomor ${H.gambar.join(", ")}` : "tidak ada"}.
 
+KISI-KISI (ikuti persis, setiap nomor harus sesuai indikatornya)
+| No. | Jenis | Tujuan | Unsur | Tingkat | Gambar | Indikator soal |
+| --- | --- | --- | --- | --- | --- | --- |
+${H.baris.map(r => `| ${r.no} | ${FORMAT[r.k][0].toLowerCase()} | TP${r.tp} | ${r.un} | ${r.lv} | ${r.gbr ? "ya" : "-"} | ${r.ind.replace(/\|/g, "/")} |`).join("\n")}
+
+ARTI TINGKAT KESULITAN
+- Mudah: menemukan, mengenali, atau menjelaskan satu hal yang sudah dipelajari. Kira-kira 8 dari 10 murid bisa menjawab.
+- Sedang: menerapkan pengetahuan pada situasi baru yang dekat dengan contoh di kelas, dengan 1 sampai 2 langkah berpikir.
+- Sulit: membandingkan, menalar, atau mengambil keputusan dari beberapa informasi. Sulit karena perlu bernalar, bukan karena kalimatnya rumit atau materinya belum diajarkan.
+${un(0) ? `
 KETENTUAN LITERASI
-- Murid harus membaca stimulus untuk bisa menjawab. Bentuknya bacaan 80 sampai 150 kata, percakapan, pengumuman, petunjuk, atau infografik dalam bentuk teks.
+- Murid harus membaca stimulus untuk bisa menjawab. Bentuknya bacaan ${kata} kata, percakapan, pengumuman, petunjuk, atau infografik dalam bentuk teks.
 - Sebar kemampuannya: menemukan informasi, menafsirkan dan menyimpulkan, serta menilai atau merefleksikan isi teks.
-- Satu stimulus dipakai untuk 2 sampai 3 soal. Jawaban tidak boleh bisa ditebak tanpa membaca.
-
+- Satu stimulus dipakai untuk 2 sampai 3 nomor literasi yang berurutan. Jawaban tidak boleh bisa ditebak tanpa membaca. Untuk nomor literasi yang berdiri sendiri, cukup stimulus pendek 30 sampai 60 kata.
+` : ""}${un(1) ? `
 KETENTUAN NUMERASI
 - Murid harus memakai angka, tabel, ukuran, perbandingan, persentase, peluang, atau pola yang benar-benar berkaitan dengan materi. Jangan menempelkan hitungan yang tidak ada hubungannya.
 - Sajikan data dalam tabel. Sebar kemampuannya: membaca data, menghitung untuk menyelesaikan masalah, serta menafsirkan dan menilai kesimpulan dari data.
 - Angka realistis dan setara kemampuan kelas ${d.romawi}. Hitung ulang setiap jawaban sebelum menulis kunci.
-
+` : ""}${un(2) ? `
+KETENTUAN SOAL MATERI BIASA
+- Langsung mengukur pengetahuan atau keterampilan pada materi, tanpa bacaan panjang dan tanpa hitungan. Situasi pendek 1 sampai 2 kalimat boleh dipakai.
+` : ""}${H.gambar.length ? `
+KETENTUAN GAMBAR
+- Hanya nomor ${H.gambar.join(", ")} yang memakai gambar. Nomor lain harus bisa dijawab tanpa gambar.
+- Jangan membuat atau menempelkan gambarnya. Tulis baris Gambar berisi uraian yang cukup rinci untuk digambar atau dicari guru: jenisnya (foto, ilustrasi, grafik, atau peta), isinya, jumlah dan letak benda, serta tulisan atau angka yang harus ada.
+- Gambar harus benar-benar diperlukan untuk menjawab, bukan hiasan. Teks soalnya menyebut gambar itu${mks ? " dalam bahasa Makassar" : ', misalnya "Perhatikan gambar berikut."'}. Uraian pada baris Gambar tidak terlihat oleh murid.
+- Pilih gambar yang mudah dibuat atau difoto di sekitar sekolah, tanpa wajah orang terkenal, tokoh kartun, atau merek.
+` : ""}
 KONTEKS
 - Dekat dengan kehidupan murid SMP di ${o.konteks || "daerah pedesaan Sulawesi Selatan"}. Sebar konteks personal, sosial budaya, dan saintifik.
 - Gunakan nama dan situasi yang beragam. Hindari merek dagang, SARA, kekerasan, politik praktis, dan stereotip.
@@ -178,14 +306,13 @@ MUTU BUTIR SOAL
 - Satu soal mengukur satu kemampuan. Kalimatnya jelas, baku, dan ringkas.
 - Pilihan jawaban setara panjang dan jenisnya. Pengecoh berasal dari kesalahan yang memang sering dibuat murid.
 - Jangan memakai "semua benar", "semua salah", atau kalimat negatif ganda. Letak kunci A, B, C, dan D tersebar merata.
-- Pilihan ganda tepat 4 pilihan. Pilihan ganda kompleks memiliki 2 atau 3 jawaban benar.
-- Soal L3 meminta alasan, perbandingan, atau keputusan berdasarkan bukti, bukan sekadar soal yang rumit.
-- Jangan membuat soal yang memerlukan gambar, karena gambar tidak bisa ikut disalin.
+- Pilihan ganda tepat 4 pilihan. Pilihan ganda kompleks memiliki 2 atau 3 jawaban benar.${H.gambar.length ? "" : "\n- Jangan membuat soal yang memerlukan gambar."}
 - Jika ada fakta, angka resmi, atau kutipan yang tidak Anda yakini, beri tanda [PERIKSA]. Jangan mengarang sumber.${khusus ? "\n" + khusus : ""}
 ${o.catatan ? "- Permintaan khusus guru: " + o.catatan + "\n" : ""}
 FORMAT JAWABAN (ikuti persis, karena hasilnya dibaca aplikasi)
 - Tulis seluruh soal di dalam SATU blok kode teks. Jangan menulis apa pun di dalamnya selain soal.
 - Penomoran berurutan dari 1 sampai ${N}, tidak diulang di setiap bagian. Tanpa huruf tebal, tanpa LaTeX. Tulis pecahan sebagai 3/4 dan pangkat sebagai m².
+- Baris Info setiap soal berisi tujuan, unsur, tingkat, dan konteks sesuai kisi-kisi.
 - Stimulus ditulis sebelum soalnya, diawali baris: Bacaan untuk soal nomor 1-2: Judul bacaan
 - Di dalam stimulus jangan memakai daftar bernomor atau berhuruf. Gunakan tanda hubung.
 - Tabel ditulis dengan tanda |, misalnya:
@@ -194,13 +321,42 @@ FORMAT JAWABAN (ikuti persis, karena hasilnya dibaca aplikasi)
 | Senin | 12 |
 - Judul bagian dan bentuk tiap soal:
 
-${jenis.map(k => FORMAT[k][0] + "\n" + (k === "JODOH" ? contohJodoh(...nomor[k]) : FORMAT[k][1].replace(/^\d+/, nomor[k][0]))).join("\n\n")}
+${jenis.map(k => FORMAT[k][0] + "\n" + bentuk(k)).join("\n\n")}
 
 PEMERIKSAAN AKHIR (lakukan sebelum menjawab, jangan ditulis)
 1. Kerjakan setiap soal sendiri dan cocokkan dengan kuncinya.
-2. Pastikan jumlah soal, sebaran TP, literasi, numerasi, dan tingkat berpikir sesuai komposisi.
+2. Cocokkan setiap nomor dengan kisi-kisi: jenis, tujuan, unsur, tingkat, gambar, dan indikatornya.
 3. Pastikan hanya ada satu jawaban benar pada pilihan ganda.
-4. Pastikan setiap soal memiliki baris Kunci dan Info.`;
+4. Pastikan setiap soal memiliki baris Kunci dan Info${H.gambar.length ? ", dan hanya nomor " + H.gambar.join(", ") + " yang memiliki baris Gambar" : ""}.${mks ? "\n5. Baca ulang setiap bacaan, soal, dan pilihan. Jika masih ada kalimat berbahasa Indonesia, ganti ke bahasa Makassar." : ""}`;
+    }
+
+    function promptIndikator(d) {
+        const T = tujuanUji(), H = kisi(d.soal, T);
+        return `Anda adalah penyusun kisi-kisi asesmen SMP. Tulis ulang indikator soal pada kisi-kisi berikut agar lebih khusus dan terukur.
+
+DATA
+- Mata pelajaran: ${d.mapel.n}, kelas ${d.romawi}, semester ${d.semester.toLowerCase()}
+- Jenis asesmen: ${d.soal.uji}
+- Lingkungan murid: ${d.soal.konteks || "daerah pedesaan Sulawesi Selatan"}
+- Tujuan pembelajaran:
+${T.map((t, i) => `  TP${i + 1}: murid mampu ${t.tp}. Materi: ${t.m[1]}. Fokus: ${t.m[3]}.`).join("\n")}
+
+KISI-KISI
+| No. | Jenis | Tujuan | Unsur | Tingkat | Gambar | Indikator sementara |
+| --- | --- | --- | --- | --- | --- | --- |
+${H.baris.map(r => `| ${r.no} | ${FORMAT[r.k][0].toLowerCase()} | TP${r.tp} | ${r.un} | ${r.lv} | ${r.gbr ? "ya" : "-"} | ${r.ind.replace(/\|/g, "/")} |`).join("\n")}
+
+KETENTUAN
+- Satu kalimat untuk setiap nomor, paling banyak 30 kata, berbahasa Indonesia baku. Polanya: Disajikan …, murid dapat ….
+- Sebutkan bentuk stimulusnya dan hal khusus yang diukur. Pakai satu kata kerja yang bisa diamati.
+- Mudah berarti menemukan atau menjelaskan, sedang berarti menerapkan, sulit berarti menalar atau menilai.
+- Nomor literasi berurutan dengan tujuan yang sama boleh memakai satu bacaan. Nomor numerasi harus memakai data atau hitungan yang berkaitan dengan materi.
+- Nomor bertanda gambar ya harus diawali "Disajikan gambar". Nomor lain tidak boleh memerlukan gambar.
+- Jangan mengubah nomor, jenis, tujuan, unsur, dan tingkat. Jangan menulis soalnya.
+
+FORMAT JAWABAN
+Tulis hanya daftar bernomor dari 1 sampai ${H.N}, satu baris untuk setiap nomor, tanpa judul dan tanpa penjelasan:
+1. Disajikan …, murid dapat ….`;
     }
 
     function promptModul(d) {
@@ -231,7 +387,8 @@ YANG HARUS DITULIS
 KETENTUAN
 - Isinya harus khusus untuk materi ini. Jangan memakai kalimat umum yang bisa dipakai untuk materi apa saja.
 - Gunakan contoh dari kehidupan setempat dan alat yang mudah didapat.
-- Tulis dalam bahasa Indonesia baku, kalimat pendek, tanpa pembuka dan penutup basa-basi.
+${d.key === "makassar" ? "- Bahan bacaan murid, contoh kalimat, dan soal pada LKPD ditulis dalam bahasa Makassar huruf Latin, bukan bahasa Indonesia. Sertakan artinya dalam bahasa Indonesia di bawahnya. Bagian lain berbahasa Indonesia. Beri tanda [PERIKSA] pada kalimat Makassar yang tidak Anda yakini." : "- Tulis dalam bahasa Indonesia baku."}
+- Kalimat pendek, tanpa pembuka dan penutup basa-basi.
 - Jika ada fakta atau rujukan yang tidak Anda yakini, beri tanda [PERIKSA]. Jangan mengarang sumber.`;
     }
 
@@ -381,7 +538,29 @@ KETENTUAN
     const kepala = (d, judul, sem) => `<h1>${judul}</h1>${tabel(null, [["Satuan pendidikan", esc(d.sekolah)], ["Mata pelajaran", esc(d.mapel.n)], ["Fase dan kelas", `Fase D, kelas ${d.romawi}${sem ? ", semester " + sem.toLowerCase() : ""}`], ["Tahun pelajaran", esc(d.tahun)]])}`;
     const sunt = (jenis, id, isi) => `<td contenteditable="true" class="sunt" data-e="${jenis}" data-id="${esc(id)}">${esc(isi)}</td>`;
     const besar = t => t.charAt(0).toUpperCase() + t.slice(1);
+    /* Materi yang diujikan. Satu materi memakai tujuan modulnya, beberapa materi memakai tujuan dari ATP. */
+    function materiUji() {
+        const B = alur(S.semester).baris, l = S.soal.materi && S.soal.materi[slot(S.semester)];
+        const ada = l ? l.filter(x => B.some(b => b.id === x)) : [];
+        return l && (ada.length || !l.length) ? ada : B.some(b => b.id === S.id) ? [S.id] : B.slice(0, 1).map(b => b.id);
+    }
+    function tujuanUji() {
+        const ids = materiUji(), B = alur(S.semester).baris.filter(b => ids.includes(b.id));
+        if (B.length === 1) return (ISI[B[0].id] || isiUmum(S.key, B[0].m)).tujuan.map(t => ({ tp: polos(t).replace(/\.$/, ""), m: B[0].m }));
+        return B.map(b => ({ tp: b.tp.replace(/\.$/, ""), m: b.m, kode: b.kode, jp: b.jp }));
+    }
+    const kunciKisi = () => slot(S.semester) + "|" + materiUji().join(",");
+    const namaJenis = k => FORMAT[k][0].charAt(0) + FORMAT[k][0].slice(1).toLowerCase();
     const DOK = {
+        kisi(d) {
+            const o = S.soal, T = tujuanUji(), H = kisi(o, T);
+            if (H.salah.length) return "";
+            const L = { mudah: "L1", sedang: "L2", sulit: "L3" }, pakai = JENIS.filter(k => o[k]), jml = f => H.baris.filter(f).length;
+            return `${kepala(d, "KISI-KISI SOAL", S.semester).replace("</table>", `<tr><td>Jenis asesmen</td><td>${esc(o.uji)}</td></tr><tr><td>Jumlah soal</td><td>${H.N} soal</td></tr></table>`)}
+            <table class="kisi"><tr><th>No. soal</th><th>Tujuan pembelajaran</th><th>Materi</th><th>Indikator soal</th><th>Unsur</th><th>Level</th><th>Bentuk soal</th></tr>${H.baris.map(r => { const t = T[r.tp - 1]; return `<tr><td>${r.no}</td><td>${t.kode ? `<strong>${t.kode}</strong> ` : ""}${esc(besar(t.tp))}</td><td>${esc(t.m[1])}</td>${sunt("ki", r.no, r.ind)}<td>${besar(r.un)}</td><td>${L[r.lv]}, ${r.lv}</td><td>${namaJenis(r.k)}${r.gbr ? ", bergambar" : ""}</td></tr>`; }).join("")}</table>
+            <h2>Rekap</h2><table><tr><th>Bentuk soal</th><th>Mudah (L1)</th><th>Sedang (L2)</th><th>Sulit (L3)</th><th>Jumlah</th></tr>${pakai.map(k => `<tr><td>${namaJenis(k)}</td>${TINGKAT.map(l => `<td>${jml(r => r.k === k && r.lv === l)}</td>`).join("")}<td>${o[k]}</td></tr>`).join("")}<tr><td><strong>Jumlah</strong></td>${TINGKAT.map(l => `<td><strong>${jml(r => r.lv === l)}</strong></td>`).join("")}<td><strong>${H.N}</strong></td></tr></table>
+            <p>Unsur: ${UNSUR.map((u, i) => `${u} ${o["un" + i]} soal`).join(", ")}. L1 pengetahuan dan pemahaman, L2 penerapan, L3 penalaran.</p>${kaki(d)}`;
+        },
         cp(d) {
             const c = P.cp[S.key], resmi = c.el.every((_, i) => S.cp[S.key + i]);
             return `${c.daerah ? `<div class="catatan alat">CP bahasa daerah ditetapkan pemerintah daerah atau sekolah. Teks di bawah hanya usulan. Ganti dengan rumusan yang berlaku.</div>` : c.r && !resmi ? `<div class="catatan alat">Teks di bawah adalah ringkasan, bukan salinan naskah resmi. Untuk dokumen resmi, klik kolomnya lalu tempel rumusan dari ${esc(c.sk)}.</div>` : ""}${kepala(d, "CAPAIAN PEMBELAJARAN")}<p><strong>Acuan:</strong> ${esc(c.sk)}</p><p>Capaian berikut dicapai pada akhir Fase D, yaitu akhir kelas IX.</p><table><tr><th>Elemen</th><th>Capaian pembelajaran</th></tr>${c.el.map((e, i) => `<tr><td><strong>${esc(e[0])}</strong></td>${sunt("cp", S.key + i, S.cp[S.key + i] || e[1])}</tr>`).join("")}</table>${kaki(d)}`;
@@ -476,7 +655,7 @@ KETENTUAN
     DOK.koku = dokKo;
     /* Urutan ini juga dipakai menu kiri (data.js). */
     const LANGKAH = window.LANGKAH_AJAR, posisi = () => LANGKAH.findIndex(l => l[0] === (tab === "pmodul" ? "modul" : tab));
-    const NAMADOK = { cp: "CP", tp: "TP", atp: "ATP", kktp: "KKTP", hari: "Hari efektif", prota: "Prota", promes: "Promes", koku: "Kokurikuler" }, LANSKAP = { atp: 1, kktp: 1, promes: 1 };
+    const NAMADOK = { cp: "CP", tp: "TP", atp: "ATP", kktp: "KKTP", hari: "Hari efektif", prota: "Prota", promes: "Promes", koku: "Kokurikuler", kisi: "Kisi-kisi soal" }, LANSKAP = { kisi: 1, atp: 1, kktp: 1, promes: 1 };
     /* Salinan bersih untuk Word dan cetak: alat dibuang, isian angka menjadi teks. */
     function bersihDok(el, nama) {
         const c = el.cloneNode(true);
@@ -495,6 +674,8 @@ KETENTUAN
     .mj label.f{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:12px}
     .mj input:not([type=radio]),.mj select,.mj textarea{display:block;width:100%;margin-top:5px;padding:9px 11px;min-height:42px;border:1px solid #94a3b8;border-radius:10px;background:#fff;font:inherit;font-size:15px;font-weight:500;color:#0f172a}
     .mj .dua{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+    .mj .tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}.mj [data-bila][hidden]{display:none}.mj .kisi{border-collapse:collapse;width:100%;font-size:14px}.mj .kisi th,.mj .kisi td{border:1px solid #cbd5e1;padding:5px 9px;text-align:left}.mj .kisi th{background:#e8eef8}.mj .aksi button:disabled{opacity:.5;cursor:not-allowed}
+    .mj .materi{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.mj .materi .cek{padding:8px 12px;line-height:1.35}.dok-modul .kisi td:first-child{text-align:center}
     .mj h2.jd{font-size:16px;font-weight:800;margin:4px 0 12px}
     .mj details{border-top:1px solid #e2e8f0;padding-top:12px;margin-top:4px}.mj summary{cursor:pointer;font-weight:700;font-size:14px;margin-bottom:12px}
     .mj .tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
@@ -606,10 +787,16 @@ KETENTUAN
     function awalS() {
         const cocok = PETA.find(p => p[0].test(activeTeacher.subject || "")), kini = new Date(), b = kini.getMonth(), th = kini.getFullYear() - (b < 6 ? 1 : 0);
         const tk = ((activeTeacher.allowedRombels || []).concat(getKnownRombels()).map(r => /^(IX|9)/i.test(r) ? "9" : /^(VIII|8)/i.test(r) ? "8" : /^(VII|7)/i.test(r) ? "7" : "").filter(Boolean))[0] || "7";
-        const dasar = { key: cocok ? cocok[1] : "", kelas: tk, semester: b < 6 ? "Genap" : "Ganjil", id: "", pertemuan: 2, jp: 2, menit: 40, siswa: 26, hari: 5, cadangan: 1, jpm: {}, urut: {}, buang: {}, minggu: {}, tp: {}, kk: {}, cp: {}, he: {}, tambah: {}, koku: {}, koId: "", tahun: th + "/" + (th + 1), nip: "", kepsek: "", nipKepsek: "", tempat: "", soal: { PG: 10, PGK: 3, BS: 3, JODOH: 0, ISIAN: 2, ESSAY: 2, lit: 50, tingkat: "seimbang", konteks: "daerah pedesaan Kabupaten Jeneponto, Sulawesi Selatan", catatan: "" } };
+        const dasar = { key: cocok ? cocok[1] : "", kelas: tk, semester: b < 6 ? "Genap" : "Ganjil", id: "", pertemuan: 2, jp: 2, menit: 40, siswa: 26, hari: 5, cadangan: 1, jpm: {}, urut: {}, buang: {}, minggu: {}, tp: {}, kk: {}, cp: {}, he: {}, tambah: {}, koku: {}, koId: "", tahun: th + "/" + (th + 1), nip: "", kepsek: "", nipKepsek: "", tempat: "", soal: { PG: 10, PGK: 3, BS: 3, JODOH: 0, ISIAN: 2, ESSAY: 2, konteks: "daerah pedesaan Kabupaten Jeneponto, Sulawesi Selatan", catatan: "" } };
         const lama = JSON.parse(JSON.stringify(isiL("atur|") || {}));
         const s = Object.assign(dasar, lama, { soal: Object.assign(dasar.soal, lama.soal) });
         if (cocok) s.key = cocok[1];
+        if (!s.soal.lv) { // pengaturan versi lama
+            const t = s.soal.tingkat, l = Number(s.soal.lit) || 50;
+            s.soal.lv = { mudah: "40:40:20", sulit: "20:40:40" }[t] || "30:40:30";
+            s.soal.un = l === 50 && ["makassar", "bindo", "binggris"].includes(s.key) ? "60:10:30" : l > 50 ? "70:30:0" : l < 50 ? "30:70:0" : "50:50:0";
+            delete s.soal.tingkat; delete s.soal.lit;
+        }
         s.guruId = activeTeacher.id;
         return s;
     }
@@ -618,8 +805,8 @@ KETENTUAN
         if (!K[S.key].m[S.kelas]) S.kelas = "7"; if (S.semester !== "Genap") S.semester = "Ganjil";
         const l = daftarMateri(S.semester); if (!l.some(m => m[0] === S.id)) S.id = l[0][0];
         S.pertemuan = jepit(S.pertemuan, 1, 12, 2); S.jp = jepit(S.jp, 1, 6, 2); S.menit = jepit(S.menit, 25, 60, 40); S.siswa = jepit(S.siswa, 1, 60, 26); S.hari = Number(S.hari) === 6 ? 6 : 5; S.cadangan = jepit(S.cadangan, 0, 6, 1); if (!/^\d{4}\/\d{4}$/.test(S.tahun)) { const a = parseInt(S.tahun, 10) || new Date().getFullYear(); S.tahun = a + "/" + (a + 1); }
-        ["jpm", "urut", "buang", "minggu", "tp", "kk", "cp", "he", "tambah", "koku"].forEach(k => { if (!S[k] || typeof S[k] !== "object") S[k] = {}; });
-        ["PG", "PGK", "BS", "ISIAN", "ESSAY"].forEach(k => { S.soal[k] = jepit(S.soal[k], 0, 40, 0); }); S.soal.JODOH = jepit(S.soal.JODOH, 0, 8, 0); S.soal.lit = jepit(S.soal.lit, 0, 100, 50); if (!["mudah", "seimbang", "sulit"].includes(S.soal.tingkat)) S.soal.tingkat = "seimbang";
+        ["jpm", "urut", "buang", "minggu", "tp", "kk", "cp", "he", "tambah", "koku", "ki"].forEach(k => { if (!S[k] || typeof S[k] !== "object") S[k] = {}; });
+        ["PG", "PGK", "BS", "ISIAN", "ESSAY"].forEach(k => { S.soal[k] = jepit(S.soal[k], 0, 40, 0); }); S.soal.JODOH = jepit(S.soal.JODOH, 0, 8, 0); rapikanSoal(S.soal);
     }
     function data() {
         rapikan();
@@ -643,11 +830,52 @@ KETENTUAN
         <p class="total" data-total></p>${petunjukJp()}
         <details>`}<summary>Identitas dan pengesahan</summary>${isian("nip", "NIP guru")}${isian("kepsek", "Nama kepala sekolah", `placeholder="${esc(SEK.kepsek || "")}"`)}${isian("nipKepsek", "NIP kepala sekolah", `placeholder="${esc(SEK.nip || "")}"`)}${isian("tempat", "Tempat dan tanggal", 'placeholder="Jeneponto, 5 Januari 2027"')}${isian("tahun", "Tahun pelajaran")}</details>`;
     }
-    const RENCANA = () => !!DOK[tab];
+    const RENCANA = () => !!DOK[tab] || tab === "soal";
     function petunjukJp() { const j = jpAtp(S.id), p = Math.max(1, Math.round(j / S.jp)); return j ? `<p class="total">ATP memberi ${j} JP untuk materi ini.${j !== S.pertemuan * S.jp ? ` <button type="button" class="pakai" data-g="pakaiJp" data-n="${p}">Pakai ${p} pertemuan</button>` : ""}</p>` : ""; }
-    const formSoal = () => `<div class="kotak" style="margin-bottom:14px"><h2 class="jd">Susunan soal</h2><div class="dua" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${[["PG", "Pilihan ganda"], ["PGK", "PG kompleks"], ["BS", "Benar atau salah"], ["JODOH", "Menjodohkan"], ["ISIAN", "Isian singkat"], ["ESSAY", "Uraian"]].map(j => isianQ(j[0], j[1], angka + ' min="0" max="40"')).join("")}</div>
-        <div class="dua"><label class="f">Literasi dan numerasi<select data-q="lit">${pil([[50, "Seimbang (50 : 50)"], [70, "Lebih banyak literasi (70 : 30)"], [30, "Lebih banyak numerasi (30 : 70)"], [85, "Sebagian besar literasi (85 : 15)"]], S.soal.lit)}</select></label><label class="f">Tingkat kesulitan<select data-q="tingkat">${pil([["mudah", "Lebih mudah"], ["seimbang", "Seimbang"], ["sulit", "Lebih menantang"]], S.soal.tingkat)}</select></label></div>
-        ${isianQ("konteks", "Lingkungan murid, untuk konteks soal")}${isianQ("catatan", "Permintaan khusus (boleh kosong)", 'placeholder="Misalnya: hanya TP1 dan TP2, atau untuk remedial"')}</div>`;
+    const formKisi = () => { const pilih = materiUji(), B = alur(S.semester).baris; return `<div class="kotak" style="margin-bottom:14px"><h2 class="jd">Susunan soal</h2>
+        <label class="f">Jenis asesmen<select data-q="uji">${pil(UJIAN.map(u => [u, u]), S.soal.uji)}</select></label>
+        <fieldset class="materi"><legend>Materi yang diujikan</legend>${B.map(b => `<label class="cek"><input type="checkbox" data-lm="${esc(b.id)}" ${pilih.includes(b.id) ? "checked" : ""}><span>${b.kode} ${esc(b.m[1])}</span></label>`).join("")}</fieldset><p class="total">${B.length > 1 ? `<button type="button" class="pakai" data-g="semuaMateri">Pilih semua materi</button> ` : ""}Daftar ini mengikuti ATP semester ${S.semester.toLowerCase()}.</p>
+        <div class="dua" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${JENIS.map(k => isianQ(k, { PG: "Pilihan ganda", PGK: "PG kompleks", BS: "Benar atau salah", JODOH: "Menjodohkan", ISIAN: "Isian singkat", ESSAY: "Uraian" }[k], angka + ' min="0" max="40"')).join("")}</div>
+        <p class="total" data-jumlah></p>
+        ${perbandingan("lv", "Tingkat kesulitan", RASIO_LV, ["Mudah", "Sedang", "Sulit"])}
+        ${perbandingan("un", "Literasi dan numerasi", RASIO_UN, ["Literasi", "Numerasi", "Materi biasa"])}
+        <div class="dua"><label class="f">Soal bergambar<select data-q="gbr">${pil([["tidak", "Tidak ada"], ["rata", "Ada, nomornya dibagi aplikasi"], ["nomor", "Ada, saya tentukan nomornya"]], S.soal.gbr)}</select></label><div data-bila="rata">${isianQ("gJml", "Jumlah soal bergambar", angka + ' min="1" max="40"')}</div><div data-bila="nomor">${isianQ("gNo", "Nomor soal bergambar", 'placeholder="Misalnya: 2, 5, 8-10"')}</div></div>
+        <p class="catatan" data-periksa role="status" hidden></p></div>`; };
+    const formSoal = () => `<div class="kotak" style="margin-bottom:14px"><h2 class="jd">Kisi-kisi yang dipakai</h2><p class="total" data-jumlah></p><p class="catatan" data-periksa role="status" hidden></p><div class="aksi"><button type="button" data-tab="kisi">Lihat atau ubah kisi-kisi</button></div>
+        <h2 class="jd">Cara menulis soal</h2><div class="dua"><label class="f">Panjang bacaan<select data-q="bacaan">${pil([["pendek", "Pendek (40 sampai 80 kata)"], ["sedang", "Sedang (80 sampai 150 kata)"], ["panjang", "Panjang (150 sampai 250 kata)"]], S.soal.bacaan)}</select></label>${S.key === "makassar" ? `<label class="f">Tulisan soal<select data-q="aksara">${pil([["latin", "Bahasa Makassar, huruf Latin"], ["lontara", "Huruf Latin dan aksara Lontara"]], pakaiLontara(data()) ? "lontara" : "latin")}</select></label>` : ""}</div>
+        ${isianQ("konteks", "Lingkungan murid, untuk konteks soal")}${isianQ("catatan", "Permintaan khusus (boleh kosong)", 'placeholder="Misalnya: untuk remedial"')}</div>`;
+
+    const perbandingan = (x, judul, R, nama) => `<label class="f" style="margin-bottom:6px">${judul}<select data-q="${x}">${pil(R.map(r => [r[0], r[1] + " (" + r[0].replace(/:/g, " : ") + ")"]).concat([["sendiri", "Atur sendiri jumlahnya"]]), S.soal[x])}</select></label><div class="tiga">${nama.map((n, i) => isianQ(x + i, n, angka + ' min="0" max="200"')).join("")}</div>`;
+    /* Perbarui angka, pemeriksaan, dan prompt tanpa menggambar ulang, supaya ketikan dan klik guru tidak terputus. */
+    function segarSoal() {
+        const d = data(), p = box.querySelector("[data-panel]"), T = tujuanUji(), H = kisi(S.soal, T), rusak = H.salah.length > 0;
+        p.querySelectorAll("[data-q]").forEach(e => { if (e.tagName === "SELECT" ? e.dataset.q !== "aksara" : e !== document.activeElement || e.type === "number") if (e.value !== String(S.soal[e.dataset.q])) e.value = S.soal[e.dataset.q]; });
+        p.querySelectorAll("[data-bila]").forEach(e => { e.hidden = e.dataset.bila !== S.soal.gbr; });
+        let n = 0; const m = [...new Set(T.map(t => t.m[1]))];
+        p.querySelector("[data-jumlah]").textContent = (H.N ? `Jumlah ${H.N} soal: ` + JENIS.filter(k => S.soal[k]).map(k => { const a = n + 1; n += S.soal[k]; return `nomor ${a}${n > a ? "-" + n : ""} ${FORMAT[k][0].toLowerCase()}`; }).join(", ") + "." : "") + (tab === "soal" && m.length ? ` Materi: ${m.length > 2 ? m.length + " materi" : m.join("; ")}. Mudah ${S.soal.lv0}, sedang ${S.soal.lv1}, sulit ${S.soal.lv2}. Literasi ${S.soal.un0}, numerasi ${S.soal.un1}, materi biasa ${S.soal.un2}.${H.gambar.length ? ` Bergambar: nomor ${H.gambar.join(", ")}.` : ""}` : "");
+        const c = p.querySelector("[data-periksa]"), pesan = rusak ? H.salah : H.kosong.length ? [`${H.kosong.length} tujuan belum mendapat soal karena jumlah soalnya sedikit.`] : [];
+        c.hidden = !pesan.length; c.innerHTML = pesan.map(esc).join("<br>");
+        if (tab === "kisi") {
+            p.querySelector("[data-hasilkisi]").hidden = rusak;
+            p.querySelector("[data-dok]").innerHTML = DOK.kisi(d);
+        } else {
+            p.querySelector("[data-a=salinSoal]").disabled = rusak;
+            p.querySelector("[data-teks]").textContent = promptSoal(d);
+        }
+    }
+    /* Indikator dari AI: "1. Disajikan …" atau baris tabel. */
+    function pakaiIndikator(teks) {
+        const H = kisi(S.soal, tujuanUji()), k = kunciKisi(), u = S.ki[k] || {}; let n = 0;
+        String(teks).split("\n").forEach(b => {
+            const x = b.replace(/\*\*|`/g, "").trim(), sel = /^\|/.test(x) ? x.replace(/^\||\|$/g, "").split("|").map(v => v.trim()) : null;
+            const m = sel ? /^\d+\.?$/.test(sel[0]) && [0, sel[0], sel[sel.length - 1]] : x.match(/^(\d{1,3})\s*[.)]\s*(.+)$/), r = m && H.baris[parseInt(m[1], 10) - 1];
+            if (!r || m[2].length < 15) return;
+            u[r.no] = [sidik(r, H.T[r.tp - 1]), m[2].slice(0, 400)]; n++;
+        });
+        if (n) simpanKi(k, u);
+        return [n, H.N];
+    }
+    function simpanKi(k, u) { delete S.ki[k]; S.ki[k] = u; Object.keys(S.ki).slice(0, -12).forEach(x => { delete S.ki[x]; }); }
 
     function gambarForm() { const sv = tab === "modul" && S.id && isiL(modulK()); if (sv) ["pertemuan", "jp", "menit"].forEach(k => { if (sv[k]) S[k] = sv[k]; }); box.querySelector("[data-form]").innerHTML = form(); const w = S.jp * S.menit, t = box.querySelector("[data-total]"); box.firstElementChild.classList.toggle("luas", RENCANA()); if (t) t.textContent = `Total ${S.pertemuan} x ${w} menit = ${S.pertemuan * w} menit.`; }
     function gambar() {
@@ -655,7 +883,12 @@ KETENTUAN
         const li = posisi(), sb = LANGKAH[li - 1], sd = LANGKAH[li + 1]; box.querySelector("[data-langkah]").value = LANGKAH[li][0];
         box.querySelector(".lanjut").innerHTML = (sb ? `<button type="button" data-tab="${sb[0]}">Sebelumnya: ${sb[1]}</button>` : "<span></span>") + (sd ? `<button type="button" class="utama" data-tab="${sd[0]}">Lanjut: ${sd[1]}</button>` : "");
         document.dispatchEvent(new CustomEvent("langkah-ajar", { detail: LANGKAH[li][0] }));
-        if (DOK[tab]) {
+        if (tab === "kisi") {
+            p.innerHTML = formKisi() + `<div data-hasilkisi><div class="aksi"><button type="button" class="utama" data-a="wordDok">Unduh Word</button><button type="button" data-a="cetakDok">Cetak</button></div><p class="total">Klik kolom indikator untuk mengubahnya. Perubahan tersimpan otomatis.</p>
+                <details class="kotak" style="margin:0 0 14px;padding:14px 18px"><summary>Perjelas indikator dengan AI</summary><p class="total">Indikator di tabel masih draf umum. Salin prompt ini ke ChatGPT, Gemini, atau Claude, lalu tempel jawabannya di bawah.</p><div class="aksi"><button type="button" data-a="salinInd">Salin prompt indikator</button></div><textarea data-ind style="min-height:110px" aria-label="Jawaban AI" placeholder="1. Disajikan …, murid dapat …"></textarea><div class="aksi" style="margin:12px 0 0"><button type="button" data-a="pakaiInd">Pakai indikator ini</button></div></details>
+                <div class="kotak" id="lembarModul"><div class="dok-modul" data-dok></div></div></div>`;
+            segarSoal();
+        } else if (DOK[tab]) {
             p.innerHTML = `<div class="aksi"><button type="button" class="utama" data-a="wordDok">Unduh Word</button><button type="button" data-a="cetakDok">Cetak</button><button type="button" data-a="semua">Unduh semua perangkat</button></div><p class="total">${{ hari: "Ubah angkanya langsung di tabel. ATP, prota, dan promes ikut menyesuaikan.", prota: "Disusun otomatis dari ATP.", promes: "Disusun otomatis dari ATP dan minggu efektif.", tp: "Klik isi kolom Murid mampu untuk mengubahnya. Perubahan tersimpan otomatis." }[tab] || "Klik isi kolom untuk mengubahnya. Perubahan tersimpan otomatis."}</p><div class="kotak" id="lembarModul"><div class="dok-modul" data-dok>${DOK[tab](d)}</div></div>`;
         } else if (tab === "modul") {
             sunting = false; const sv = isiL(modulK());
@@ -665,9 +898,9 @@ KETENTUAN
         } else if (tab === "pmodul") {
             p.innerHTML = `<div class="kotak"><p class="total">Salin prompt ini ke ChatGPT, Gemini, atau Claude untuk memperkaya modul. Periksa hasilnya sebelum dipakai.</p><div class="aksi"><button type="button" class="utama" data-a="salinModul">Salin prompt</button><button type="button" data-tab="modul">Kembali ke modul</button></div><pre data-teks>${esc(promptModul(d))}</pre></div>`;
         } else {
-            p.innerHTML = formSoal() + `<div class="kotak" style="margin-bottom:14px"><h2 class="jd">1. Salin prompt</h2><p class="total">Tempel ke ChatGPT, Gemini, atau Claude. Prompt ikut berubah mengikuti pengaturan di atas.</p><div class="aksi"><button type="button" class="utama" data-a="salinSoal">Salin prompt soal</button></div><pre data-teks style="max-height:260px">${esc(promptSoal(d))}</pre></div>
+            p.innerHTML = formSoal() + `<div class="kotak" style="margin-bottom:14px"><h2 class="jd">1. Salin prompt</h2><p class="total">Tempel ke ChatGPT, Gemini, atau Claude. Prompt sudah memuat kisi-kisi Anda.</p><div class="aksi"><button type="button" class="utama" data-a="salinSoal">Salin prompt soal</button></div><pre data-teks style="max-height:260px"></pre></div>
                 <div class="kotak"><h2 class="jd">2. Tempel hasilnya</h2><p class="total">Salin jawaban AI seluruhnya, lalu tempel di sini. Soal belum tersimpan sebelum Anda memeriksanya.</p><textarea data-hasil aria-label="Hasil dari AI" placeholder="PILIHAN GANDA&#10;Bacaan untuk soal nomor 1-2: …"></textarea><div class="aksi" style="margin-top:12px"><button type="button" class="utama" data-a="periksa">Periksa soal</button></div></div>`;
-            p.querySelector("[data-hasil]").value = hasil;
+            p.querySelector("[data-hasil]").value = hasil; segarSoal();
         }
     }
     function salin(t, b) {
@@ -705,7 +938,7 @@ KETENTUAN
         document.head.append(Object.assign(document.createElement("style"), { textContent: CSS }));
         box.innerHTML = `<div class="mj"><div class="tb" style="grid-column:1/-1;margin:0"><label class="f langkah-hp">Langkah kerja<select data-langkah>${LANGKAH.map((l, i) => `<option value="${l[0]}">${i + 1}. ${l[1]}</option>`).join("")}</select></label><p class="total" data-status role="status" style="margin:0"></p></div><div class="kotak" data-form></div><div style="min-width:0"><div data-panel></div><nav class="lanjut" aria-label="Pindah langkah"></nav></div></div>`;
         box.addEventListener("input", e => { if (e.target.matches("[data-hasil]")) hasil = e.target.value; const c = e.target.closest("[data-e]");
-            if (c) { const t = c.textContent.replace(/\s+/g, " ").trim(), id = c.dataset.id; if (c.dataset.e === "kk") { const [a, i] = id.split("|"), m = SEM.flatMap(daftarMateri).find(x => x[0] === a); S.kk[a] = kriteria(m).slice(); S.kk[a][i] = t; } else if (c.dataset.e === "ko") { const k = koAktif(), [f, i] = id.split("|"); if (k && t) { if (i !== undefined) k[f][i] = t; else k[f] = t; } } else if (t) S[c.dataset.e][id] = t; else delete S[c.dataset.e][id]; clearTimeout(tunggu); tunggu = setTimeout(simpan, 400); }
+            if (c) { const t = c.textContent.replace(/\s+/g, " ").trim(), id = c.dataset.id; if (c.dataset.e === "kk") { const [a, i] = id.split("|"), m = SEM.flatMap(daftarMateri).find(x => x[0] === a); S.kk[a] = kriteria(m).slice(); S.kk[a][i] = t; } else if (c.dataset.e === "ko") { const k = koAktif(), [f, i] = id.split("|"); if (k && t) { if (i !== undefined) k[f][i] = t; else k[f] = t; } } else if (c.dataset.e === "ki") { const H = kisi(S.soal, tujuanUji()), r = H.baris[id - 1], k = kunciKisi(), u = S.ki[k] || {}; if (r) { if (t) u[id] = [sidik(r, H.T[r.tp - 1]), t.slice(0, 400)]; else delete u[id]; simpanKi(k, u); } } else if (t) S[c.dataset.e][id] = t; else delete S[c.dataset.e][id]; clearTimeout(tunggu); tunggu = setTimeout(simpan, 400); }
             else if (tab === "modul" && e.target.closest(".dok-modul")) { sunting = true; clearTimeout(tModul); tModul = setTimeout(simpanModul, 900); } });
         box.addEventListener("focusout", e => { if (e.target.matches && e.target.matches("[data-e]")) { clearTimeout(tunggu); simpan(); if (!e.target.textContent.trim()) gambar(); } });
         box.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-e]")) { e.preventDefault(); e.target.blur(); } });
@@ -727,8 +960,17 @@ KETENTUAN
                 setTimeout(() => { const a = kn(document.activeElement); gambar(); const n = a && box.querySelector(a); if (n) n.focus(); }, 120);
                 return;
             }
+            if (t.dataset.lm) {
+                const l = new Set(materiUji()); if (t.checked) l.add(t.dataset.lm); else l.delete(t.dataset.lm);
+                S.soal.materi[slot(S.semester)] = alur(S.semester).baris.map(b => b.id).filter(x => l.has(x)); segarSoal(); simpan(); return;
+            }
             if (!s && !q) return;
-            const terap = () => { if (s) S[s] = t.value; else S.soal[q] = t.value; if (s) { gambarForm(); if (["nip", "kepsek", "nipKepsek", "tempat", "tahun"].includes(s)) box.querySelector("details").open = true; } gambar(); simpan(); };
+            const terap = () => { S[s] = t.value; { gambarForm(); if (["nip", "kepsek", "nipKepsek", "tempat", "tahun"].includes(s)) box.querySelector("details").open = true; } gambar(); simpan(); };
+            if (q) {
+                S.soal[q] = t.value;
+                if (/^(lv|un)\d$/.test(q)) S.soal[q.slice(0, 2)] = "sendiri";
+                segarSoal(); simpan(); return;
+            }
             simpanModul();
             if (tab === "modul" && s && !["kelas", "semester", "id", "key"].includes(s) && isiL(modulK())) { gambarForm(); openDialog({ title: "Susun Ulang Modul?", message: "Modul ini sudah Anda ubah. Jika pengaturannya diganti, modul disusun ulang dan perubahan itu hilang.", showCancel: true, confirmText: "Ya, susun ulang", onConfirm: () => { ubah(modulK(), null); terap(); } }); }
             else terap();
@@ -748,15 +990,22 @@ KETENTUAN
                 else if (g === "hapusTambah") { openDialog({ title: "Hapus Tujuan Ini?", message: "Tujuan yang Anda tambahkan sendiri akan dihapus.", showCancel: true, confirmText: "Ya, hapus", onConfirm: () => { const k = slot(b.dataset.sem); S.tambah[k] = (S.tambah[k] || []).filter(m => m[0] !== id); ["tp", "kk", "buang", "minggu"].forEach(x => { delete S[x][id]; }); gambar(); simpan(); } }); return; }
                 else if (g === "kobuat") buatKo(+b.dataset.i);
                 else if (g === "kohapus") { const k = koAktif(); openDialog({ title: "Hapus Kegiatan?", message: `Kegiatan "${k.judul}" akan dihapus.`, showCancel: true, confirmText: "Ya, hapus", onConfirm: () => { S.koku[slotKo()] = daftarKo().filter(x => x.id !== k.id); gambar(); simpan(); } }); return; }
+                else if (g === "semuaMateri") S.soal.materi[sl] = alur(S.semester).baris.map(b => b.id);
                 else if (g === "rata") daftarMateri(S.semester).forEach(m => { delete S.minggu[m[0]]; });
                 else if (g === "tambah") { formTambah(slot(b.dataset.sem), b.parentElement); return; }
                 gambar(); simpan(); return;
             }
             if (tab === "koku" && !koAktif() && (a === "wordDok" || a === "cetakDok")) { openDialog({ title: "Belum Ada Kegiatan", message: "Pilih contoh kegiatan kokurikuler dulu." }); return; }
             if (a === "word") word(b); else if (a === "wordDok") unduh(b, [bersihDok(box.querySelector("[data-dok]"), tab)], NAMADOK[tab]);
-            else if (a === "semua") unduh(b, LANGKAH.map(l => l[0]).filter(k => DOK[k]).filter(k => k !== "koku" || koAktif()).map(dokBaru), "Perangkat Ajar"); else if (a === "cetakDok") cetak(bersihDok(box.querySelector("[data-dok]"), tab)); else if (a === "cetak") cetak(null);
+            else if (a === "semua") unduh(b, LANGKAH.map(l => l[0]).filter(k => DOK[k]).filter(k => k !== "koku" || koAktif()).filter(k => k !== "kisi" || !kisi(S.soal, tujuanUji()).salah.length).map(dokBaru), "Perangkat Ajar"); else if (a === "cetakDok") cetak(bersihDok(box.querySelector("[data-dok]"), tab)); else if (a === "cetak") cetak(null);
             else if (a === "salinSoal" || a === "salinModul") salin(box.querySelector("[data-teks]").textContent, b);
-            else if (a === "periksa") ImporSoal.bukaTeks(hasil, "Soal dari AI");
+            else if (a === "salinInd") salin(promptIndikator(data()), b);
+            else if (a === "pakaiInd") {
+                const [n, N] = pakaiIndikator(box.querySelector("[data-ind]").value);
+                if (n) { simpan(); gambar(); }
+                openDialog({ title: n ? "Indikator Dipasang" : "Indikator Tidak Terbaca", message: n ? `${n} dari ${N} indikator dipasang. Periksa isinya di tabel kisi-kisi.` : "Tempel jawaban AI yang bernomor, misalnya: 1. Disajikan bacaan, murid dapat menemukan …" });
+            }
+            else if (a === "periksa") { const o = S.soal, H = kisi(o, tujuanUji()); ImporSoal.bukaTeks(hasil, "Soal dari AI", { bahasa: S.key, minta: H.salah.length ? null : { soal: H.N, mudah: o.lv0, sedang: o.lv1, sulit: o.lv2, literasi: o.un0, numerasi: o.un1, bergambar: H.gambar.length } }); }
         });
     }
     window.ModulAjar = {
@@ -774,6 +1023,6 @@ KETENTUAN
             segar(); box.firstElementChild.style.visibility = "";
             if (!cepat) sinkron.then(b => { if (b && milikku(p) && !sunting && !box.contains(document.activeElement)) segar(); });
         },
-        uji: { L: () => L, kirim, alur, kalender, dokBaru, buka: t => { tab = t; gambarForm(); gambar(); }, S: () => S, jadwal, data, promptSoal, promptModul, docx, set: o => { Object.assign(S, o); gambarForm(); gambar(); } }
+        uji: { L: () => L, kirim, alur, kalender, dokBaru, buka: t => { tab = t; gambarForm(); gambar(); }, S: () => S, jadwal, data, promptSoal, promptIndikator, tujuanUji, kisi, promptModul, docx, set: o => { Object.assign(S, o); gambarForm(); gambar(); } }
     };
 })();

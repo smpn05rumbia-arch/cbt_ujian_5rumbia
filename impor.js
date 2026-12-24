@@ -30,7 +30,8 @@
     const RE_UNTUK = /\(?\s*(?:teks\s+|bacaan\s+)?untuk\s+(?:menjawab\s+)?soal\s*(?:nomor|no\.?)?\s*(\d+)(?:\s*(?:-|–|—|s\.?\s?d\.?|sampai(?:\s+dengan)?|dan|&)\s*(\d+))?\s*\)?\s*[.:]?/i;
 
     const RE_STIMULUS = /^(?:bacaan|teks|stimulus|wacana|data|tabel|infografik|percakapan)\b.{0,40}?\buntuk\s+(?:menjawab\s+)?soal\b/i;
-    const RE_INFO = /^(?:info(?:rmasi)?|tag)\s*:\s*(?=.*(?:literasi|numerasi|\bTP\s*\d))(.+)$/i;
+    const RE_INFO = /^(?:info(?:rmasi)?|tag)(?:\s+(?:nomor\s+|no\.?\s*)?(\d{1,3}))?\s*:\s*(?=.*(?:literasi|numerasi|\bTP\s*\d))(.+)$/i;
+    const RE_GAMBAR = /^(?:perlu\s+|uraian\s+|deskripsi\s+)?gambar\s*:\s*(.+)$/i;
     const RE_BAHAS = /^pembahasan\s*:\s*(.*)$/i;
     const RE_SKOR = /^(?:skor|bobot)(?:\s+maksimal)?\s*[:=]\s*(\d+(?:[.,]\d+)?)\.?$/i;
 
@@ -448,7 +449,9 @@
             }
             const milik = cur ? [cur] : jodohAkhir || [];
             const inf = t.match(RE_INFO), bh = t.match(RE_BAHAS), sk = t.match(RE_SKOR);
-            if (milik.length && inf) { milik.forEach(q => { q.info = inf[1]; }); ladang = ""; return; }
+            if (milik.length && inf) { milik.forEach(q => { if (!inf[1] || +inf[1] === q.no) q.info = inf[2]; }); ladang = ""; return; }
+            const gb = ai && cur && !tunda.length && t.match(RE_GAMBAR);
+            if (gb) { if (!/^(?:tidak(?:\s+(?:ada|perlu))?|tanpa\s+gambar|[-–—])\s*\.?$/i.test(gb[1])) cur.perluGbr = gb[1]; ladang = ""; return; }
             if (milik.length && bh) { milik.forEach(q => { q.bahas = bh[1]; }); ladang = "bahas"; if (cur) cur.tutup = true; return; }
             if (milik.length && sk) { milik.forEach(q => { q.bobot = parseFloat(sk[1].replace(",", ".")); }); ladang = ""; return; }
             const kb = t.match(RE_KUNCI_BARIS);
@@ -621,6 +624,24 @@
         return p.length < j.length ? p : j;
     }
 
+    /* ---------- bahasa Makassar ---------- */
+    const bahasaIndonesia = t => (t.replace(/^.*untuk\s+soal.*$/gim, "").toLowerCase().match(/\b(yang|adalah|dengan|untuk|dari|tidak|pada|berikut|apakah|manakah|dalam|tersebut|karena|oleh|akan|dan|atau|ini|itu|tentang|berdasarkan|mengapa|bagaimana)\b/g) || []).length >= 3;
+    const LON = { k: "ᨀ", g: "ᨁ", ng: "ᨂ", p: "ᨄ", b: "ᨅ", m: "ᨆ", t: "ᨈ", d: "ᨉ", n: "ᨊ", c: "ᨌ", j: "ᨍ", ny: "ᨎ", y: "ᨐ", r: "ᨑ", l: "ᨒ", w: "ᨓ", s: "ᨔ", h: "ᨖ" }, VOK = { a: "", i: "\u1A17", u: "\u1A18", e: "\u1A19", o: "\u1A1A" };
+    /* Latin Makassar ke aksara Lontara. Konsonan penutup dan hentian glotal memang tidak ditulis dalam aksara ini. */
+    function keLontara(t) {
+        return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’‘ʼ`-]/g, "").replace(/[a-z]+/g, kata => {
+            let o = "", awal = "", i = 0;
+            while (i < kata.length) {
+                const h = kata[i];
+                if (h in VOK) { o += (awal ? LON[awal] : "ᨕ") + VOK[h]; awal = ""; i++; continue; }
+                const dua = kata.substr(i, 2), k = dua === "ng" || dua === "ny" ? dua : h;
+                if (!LON[k]) return kata + " [PERIKSA]";
+                awal = k; i += k.length;
+            }
+            return o || kata + " [PERIKSA]";
+        }).replace(/\s*[.,;]+/g, "᨞").trim();
+    }
+
     /* ---------- pemeriksaan ---------- */
     function periksa(q) {
         const s = [], w = [];
@@ -644,7 +665,9 @@
             if (!q.kiri[0].kunci) s.push("Pasangan belum ada. Pilih jawaban yang benar.");
             if (q.pool.length > 9) w.push("Pilihan lebih dari 9. Hanya 9 yang ditampilkan ke siswa.");
         }
-        if (/\b(gambar|grafik|diagram|bagan|peta)\s+(\d+|di atas|berikut|di bawah|tersebut)/i.test(q.t) && !q.image) w.push("Soal menyebut gambar, tetapi gambarnya tidak ditemukan. Tambahkan lewat tombol gambar.");
+        if (q.perluGbr) s.push("Soal ini memerlukan gambar. Tambahkan gambarnya, atau tekan Tanpa gambar jika soalnya tetap bisa dijawab.");
+        if (S && S.bahasa === "makassar" && bahasaIndonesia([q.t].concat(q.opsi).join(" "))) w.push("Soal ini tampaknya masih berbahasa Indonesia. Ganti ke bahasa Makassar, atau minta AI memperbaikinya.");
+        else if (!q.perluGbr && /\b(gambar|grafik|diagram|bagan|peta)\s+(\d+|di atas|berikut|di bawah|tersebut)/i.test(q.t) && !q.image) w.push("Soal menyebut gambar, tetapi gambarnya tidak ditemukan. Tambahkan lewat tombol gambar.");
         if (q.tanda.has("rumus")) w.push("Rumus diubah menjadi teks. Periksa penulisannya.");
         if (q.tanda.has("gambar")) w.push("Ada gambar yang formatnya tidak didukung. Tambahkan sebagai JPG atau PNG.");
         return { s, w };
@@ -688,6 +711,7 @@
     #imporSoal .alat input[type=text]{flex:1 1 220px}
     @media(max-width:640px){#imporSoal .dorong,#imporSoal .dorong .btn{width:100%;justify-content:center;margin:0}#imporSoal .atas .kanan{margin-left:0}}
     #imporSoal .info-soal{margin:0;font-size:14px;color:#334155;white-space:pre-line}#imporSoal .info-soal summary{cursor:pointer;font-weight:600}
+    #imporSoal .beda{margin:0;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;border-radius:12px;padding:11px 14px;font-size:14px}#imporSoal .beda[hidden]{display:none}
     #questionText{white-space:pre-line}
     #examQuestionImage{max-height:min(70vh,560px)}`;
 
@@ -713,13 +737,21 @@
             ${c.s.length + c.w.length ? `<ul class="pesan">${c.s.map(x => `<li class="s">${esc(x)}</li>`).join("")}${c.w.map(x => `<li class="w">${esc(x)}</li>`).join("")}</ul>` : ""}
             <textarea rows="${Math.min(9, 2 + Math.floor(q.t.length / 95) + (q.t.match(/\n/g) || []).length)}" data-a="teks" aria-label="Pertanyaan">${esc(q.t)}</textarea>
             ${q.info ? `<p class="info-soal">${esc(q.info)}</p>` : ""}
-            <div class="gbr">${q.image ? `<img src="${q.image}" alt="Gambar soal">` : ""}<label class="btn kecil">${q.image ? "Ganti gambar" : "Tambah gambar"}<input type="file" accept="image/*" data-a="gambar" hidden></label>${q.image ? `<button type="button" class="btn kecil" data-a="hapusGambar">Hapus gambar</button>` : ""}</div>
+            ${q.perluGbr ? `<div class="info-soal"><strong>Gambar yang diperlukan:</strong> ${esc(q.perluGbr)}</div>` : ""}
+            <div class="gbr">${q.image ? `<img src="${q.image}" alt="Gambar soal">` : ""}<label class="btn kecil">${q.image && !q.perluGbr ? "Ganti gambar" : "Tambah gambar"}<input type="file" accept="image/*" data-a="gambar" hidden></label>${q.image ? `<button type="button" class="btn kecil" data-a="hapusGambar">Hapus gambar</button>` : ""}${q.perluGbr ? `<button type="button" class="btn kecil" data-a="salinGambar">Salin perintah gambar</button><button type="button" class="btn kecil" data-a="tanpaGambar">Tanpa gambar</button>` : ""}</div>
             ${badan}${q.bahas ? `<details class="info-soal"><summary>Pembahasan (tidak ikut disimpan)</summary>${esc(q.bahas)}</details>` : ""}</section>`;
     }
     function ringkas() {
         const p = S.soal.filter(q => q.pakai), b = p.filter(q => q.salah).length, k = [...S.rombel];
         el.querySelector(".ringkas").textContent = `${S.nama}: ${S.soal.length} butir terbaca, ${p.length} dipilih` + (b ? `, ${b} harus diperbaiki.` : ". Semua sudah lengkap.");
         if (p.some(q => q.info)) el.querySelector(".ringkas").textContent += ` Literasi ${p.filter(q => /literasi/i.test(q.info || "")).length}, numerasi ${p.filter(q => /numerasi/i.test(q.info || "")).length}.`;
+        const beda = el.querySelector(".beda"); beda.hidden = true;
+        if (p.some(q => q.info)) {
+            const n = r => p.filter(q => r.test(q.info || "")).length, ada = { soal: p.length, mudah: n(/\bmudah\b/i), sedang: n(/\bsedang\b/i), sulit: n(/\bsulit\b/i), literasi: n(/literasi/i), numerasi: n(/numerasi/i), bergambar: p.filter(q => q.perluGbr || q.gbrLama).length };
+            if (ada.mudah + ada.sedang + ada.sulit) el.querySelector(".ringkas").textContent += ` Mudah ${ada.mudah}, sedang ${ada.sedang}, sulit ${ada.sulit}.`;
+            const L = S.minta ? Object.keys(ada).filter(k => ada[k] !== S.minta[k]).map(k => `${k} ${ada[k]} (diminta ${S.minta[k]})`) : [];
+            if (L.length) { beda.hidden = false; beda.textContent = "Tidak sama dengan pengaturan Anda: " + L.join(", ") + ". Boleh tetap dipakai, atau minta AI memperbaikinya."; }
+        }
         const t = el.querySelector("[data-a=simpan]");
         t.disabled = !p.length || b > 0 || !k.length;
         t.textContent = `Tambahkan ${p.length} soal`;
@@ -731,7 +763,7 @@
     function buatLayar() {
         el = document.createElement("div"); el.id = "imporSoal"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Periksa soal");
         el.innerHTML = `<header><h2>Periksa soal</h2><span class="ringkas"></span><label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" data-a="saring">Hanya yang harus diperbaiki</label></header>
-            <div class="isi"><div class="lajur"><div class="alat"><strong>Kunci terpisah?</strong><input type="text" data-a="kunciCepat" placeholder="Tempel di sini, contoh: 1C 2A 3B" aria-label="Kunci jawaban"><button type="button" class="btn kecil" data-a="pakaiCepat">Pakai</button><label class="btn kecil">Ambil dari berkas<input type="file" accept=".docx,.pdf" data-a="berkasKunci" hidden></label></div><div class="daftar lajur" style="width:100%"></div></div></div>
+            <div class="isi"><div class="lajur"><div class="alat"><strong>Kunci terpisah?</strong><input type="text" data-a="kunciCepat" placeholder="Tempel di sini, contoh: 1C 2A 3B" aria-label="Kunci jawaban"><button type="button" class="btn kecil" data-a="pakaiCepat">Pakai</button><label class="btn kecil">Ambil dari berkas<input type="file" accept=".docx,.pdf" data-a="berkasKunci" hidden></label></div><p class="beda" hidden></p><div class="daftar lajur" style="width:100%"></div></div></div>
             <footer><div class="kelas"></div><span class="info" style="font-size:14px;color:#92400e"></span><div class="dorong"><button type="button" class="btn" data-a="batal">Batal</button><button type="button" class="btn utama" data-a="simpan"></button></div></footer>`;
         document.body.appendChild(el);
         const idx = e => { const k = e.target.closest(".kartu"); return k ? +k.dataset.i : -1; };
@@ -754,7 +786,7 @@
             else if (a === "kunci") { q.tebakan = false; if (q.type === "PGK") { const s = new Set(q.kunci.split("|").filter(Boolean)); t.checked ? s.add(t.dataset.h) : s.delete(t.dataset.h); q.kunci = [...s].sort().join("|"); } else q.kunci = t.dataset.h; }
             else if (a === "tipe") { q.type = t.value; q.kunci = ""; q.tebakan = false; }
             else if (a === "pasang") q.kiri[+t.dataset.k].kunci = t.value;
-            else if (a === "gambar") { if (!t.files[0]) return; try { q.image = await compressImageFile(t.files[0], 720, 0.82); } catch (err) { openDialog({ title: "Gambar Gagal Dimuat", message: err.message }); } }
+            else if (a === "gambar") { if (!t.files[0]) return; try { const g = await compressImageFile(t.files[0], 720, 0.82); q.image = q.perluGbr && q.image ? await satukan([{ k: "img", src: q.image }, { k: "img", src: g }]) : g; if (q.perluGbr) { q.gbrLama = q.perluGbr; q.perluGbr = ""; } } catch (err) { openDialog({ title: "Gambar Gagal Dimuat", message: err.message }); } }
             else if (!["teks", "opsi", "teksKunci", "bobot"].includes(a)) return;
             // Tunggu sebentar supaya klik ke tombol lain tidak hilang karena kartu digambar ulang.
             setTimeout(() => { if (!S) return; const f = document.activeElement, d = f && f.closest && f.closest(`.kartu[data-i="${i}"]`) && f !== t ? `[data-a="${f.dataset.a}"]` + (f.dataset.k ? `[data-k="${f.dataset.k}"]` : "") + (f.dataset.h ? `[data-h="${f.dataset.h}"]` : "") : ""; segarkan(i); if (d) { const n = el.querySelector(`.kartu[data-i="${i}"] ${d}`); if (n) n.focus(); } }, 150);
@@ -764,7 +796,13 @@
             if (a === "batal") openDialog({ title: "Batalkan Impor?", message: "Hasil pembacaan dan perbaikan di layar ini tidak disimpan.", showCancel: true, confirmText: "Ya, batalkan", onConfirm: tutup });
             else if (a === "simpan") simpan();
             else if (a === "pakaiCepat") terapkanKunci(bacaKunci([{ k: "p", t: el.querySelector("[data-a=kunciCepat]").value }]));
-            else if (a === "hapusGambar") { q.image = ""; segarkan(i); }
+            else if (a === "hapusGambar") { q.image = ""; if (q.gbrLama) { q.perluGbr = q.gbrLama; q.gbrLama = ""; } segarkan(i); }
+            else if (a === "tanpaGambar") { q.perluGbr = ""; segarkan(i); }
+            else if (a === "salinGambar") {
+                const t = `Buat satu gambar untuk soal ujian SMP.\nIsi gambar: ${q.perluGbr}\nGaya: ilustrasi sederhana dan jelas, garis tegas, latar putih, tetap terbaca di layar HP. Jangan menambahkan tulisan selain yang disebut di atas. Tanpa logo, merek, atau tokoh kartun. Jangan menampilkan jawaban soal.`;
+                const ok = () => { b.textContent = "Tersalin"; setTimeout(() => { b.textContent = "Salin perintah gambar"; }, 1800); }, manual = () => { const x = document.createElement("textarea"); x.value = t; x.style.position = "fixed"; el.append(x); x.select(); try { if (document.execCommand("copy")) ok(); } finally { x.remove(); } };
+                navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(ok, manual) : manual();
+            }
             else if (a === "buangOpsi") {
                 const k = +b.dataset.k, h = String.fromCharCode(65 + k); q.opsi.splice(k, 1);
                 const g = {}; Object.keys(q.opsiGbr).forEach(n => { if (+n !== k) g[+n > k ? n - 1 : n] = q.opsiGbr[n]; }); q.opsiGbr = g;
@@ -800,15 +838,16 @@
         if (n.endsWith(".pdf")) return bacaPdf(await f.arrayBuffer());
         throw new Error("Gunakan berkas .docx atau .pdf. Berkas .doc lama: buka di Word, pilih Simpan Sebagai, lalu pilih .docx.");
     }
-    async function tampilkan(soal, nama) {
+    async function tampilkan(soal, nama, ops) {
+        if (soal.some(q => q.gbr.some(g => g.k === "tbl" && /[\u1A00-\u1A1F]/.test(JSON.stringify(g.rows))))) { try { await document.fonts.load("24px 'Plus Jakarta Sans'", "ᨀ"); } catch (e) { /* pakai huruf bawaan perangkat */ } }
         for (const q of soal) {
             q.image = q.gbr.length ? await satukan(q.gbr) : ""; if (q.gbr.length && !q.image) q.tanda.add("gambar");
             for (const k in q.opsiGbr) q.opsiGbr[k] = await satukan([{ k: "img", src: q.opsiGbr[k] }]);
             q.pakai = true;
         }
-        soal.forEach(q => { q.salah = periksa(q).s.length > 0; });
         const rombel = getKnownRombels(), izin = (activeTeacher.allowedRombels || []).map(normalizeRombelValue);
-        S = { soal, nama, guru: activeTeacher.id, saring: false, rombel: new Set(rombel.length === 1 ? rombel : []) };
+        S = { bahasa: ops && ops.bahasa, minta: ops && ops.minta, soal, nama, guru: activeTeacher.id, saring: false, rombel: new Set(rombel.length === 1 ? rombel : []) };
+        soal.forEach(q => { q.salah = periksa(q).s.length > 0; });
         if (!el) buatLayar();
         el.querySelector("[data-a=saring]").checked = false; el.querySelector("[data-a=kunciCepat]").value = "";
         el.querySelector(".kelas").innerHTML = "<strong>Untuk kelas</strong>" + (rombel.length ? rombel.map(r => `<label><input type="checkbox" data-a="kelas" value="${esc(r)}" ${S.rombel.has(r) ? "checked" : ""}>${esc(r)}${izin.length && !izin.includes(r) ? " (belum diizinkan ikut)" : ""}</label>`).join("") : "Belum ada data kelas. Minta admin mengisinya dulu.");
@@ -827,6 +866,7 @@
     /* ---------- teks yang ditempel, misalnya jawaban AI ---------- */
     function bacaTeks(teks) {
         let t = String(teks || "").replace(/\r\n?/g, "\n");
+        t = t.replace(/\{\s*lontara['’]?\s*:\s*([^{}\n]*)\}/gi, (_, a) => keLontara(a));
         const pagar = [...t.matchAll(/^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm)].map(m => m[1]).filter(x => /^\W*\d{1,3}[.)|\s]/m.test(x));
         if (pagar.length) t = pagar.join("\n\n");
         const BIN = { times: "×", cdot: "·", div: "÷", leq: "≤", le: "≤", geq: "≥", ge: "≥", neq: "≠", approx: "≈", pi: "π", circ: "°", rightarrow: "→", to: "→", pm: "±" };
@@ -853,12 +893,12 @@
         }
         return out;
     }
-    async function bukaTeks(teks, nama) {
+    async function bukaTeks(teks, nama, ops) {
         if (!activeTeacher) return;
         try {
             const soal = susun(bacaTeks(teks), true);
             if (!soal.length) throw new Error("Tidak ada soal yang dikenali. Salin seluruh jawaban AI, termasuk judul bagian seperti PILIHAN GANDA dan nomor soalnya.");
-            await tampilkan(soal, nama || "Teks tempel");
+            await tampilkan(soal, nama || "Teks tempel", ops);
         } catch (e) { console.error(e); openDialog({ title: "Soal Tidak Terbaca", message: e.message || "Terjadi kesalahan saat membaca teks." }); }
     }
 
@@ -869,5 +909,5 @@
         if (f && /\.(docx?|pdf)$/i.test(f.name)) { ev.target.value = ""; buka(f); return; }
         return lama(ev);
     };
-    window.ImporSoal = { buka, bukaTeks, uji: { bacaTeks, baca, susun, bacaKunci, pakaiKunci, periksa, layar: () => S } };
+    window.ImporSoal = { buka, bukaTeks, uji: { keLontara, bacaTeks, baca, susun, bacaKunci, pakaiKunci, periksa, layar: () => S } };
 })();

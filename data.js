@@ -948,7 +948,7 @@ Minimum version required to store current data is: `+i+`.
         }
 
         function normalizeFillText(v) {
-            return String(v == null ? "" : v).normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ").replace(/[.\s]+$/, "");
+            return String(v == null ? "" : v).replace(/[\u2018\u2019\u02BC\u02BB\u02B9`\u00B4]/g, "'").normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ").replace(/[.\s]+$/, "");
         }
 
         function fillNumber(v) {
@@ -8734,7 +8734,7 @@ window.BackupManager = (function () {
 /* ===== Menu Perangkat Ajar (guru). Berkasnya baru dimuat saat menu dibuka. ===== */
 (function () {
     "use strict";
-    var $ = function (id) { return document.getElementById(id); }, V = "7", janji = null, tuju = "";
+    var $ = function (id) { return document.getElementById(id); }, V = "9", janji = null, tuju = "";
     var nav = document.querySelector('nav[aria-label="Menu Guru"]'), akhir = $("teacherPanel-monitor");
     if (!nav || !akhir) return;
     var btn = document.createElement("button");
@@ -8742,7 +8742,7 @@ window.BackupManager = (function () {
     btn.setAttribute("onclick", "switchTeacherTab('modul')");
     btn.innerHTML = '<svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10.5 5.4 8.3 5 5 5v13c3.3 0 5.5.4 7 1.5 1.5-1.1 3.700-1.5 7-1.5V5c-3.3 0-5.5.4-7 1.5zm0 0v13"/></svg><span class="pjg">Perangkat ajar</span><span class="pdk">Ajar</span>';
     nav.insertBefore(btn, nav.querySelector(".nav-sep"));
-    var LANGKAH = window.LANGKAH_AJAR = [["cp", "CP"], ["tp", "TP"], ["hari", "Hari efektif"], ["atp", "ATP"], ["kktp", "KKTP"], ["prota", "Prota"], ["promes", "Promes"], ["modul", "Modul ajar"], ["koku", "Kokurikuler"], ["soal", "Buat soal dengan AI"]];
+    var LANGKAH = window.LANGKAH_AJAR = [["cp", "CP"], ["tp", "TP"], ["hari", "Hari efektif"], ["atp", "ATP"], ["kktp", "KKTP"], ["prota", "Prota"], ["promes", "Promes"], ["modul", "Modul ajar"], ["koku", "Kokurikuler"], ["kisi", "Kisi-kisi soal"], ["soal", "Buat soal dengan AI"]];
     var sub = document.createElement("div"); sub.className = "sub-ajar"; sub.hidden = true; sub.setAttribute("role", "group"); sub.setAttribute("aria-label", "Langkah perangkat ajar");
     sub.innerHTML = LANGKAH.map(function (l, i) { return '<button type="button" data-tab="' + l[0] + '"><i>' + (i + 1) + "</i>" + l[1] + "</button>"; }).join("");
     btn.after(sub);
