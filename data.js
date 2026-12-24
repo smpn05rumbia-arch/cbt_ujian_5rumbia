@@ -8647,6 +8647,22 @@ window.BackupManager = (function () {
     return { refresh: refresh, download: download, previewFile: previewFile, restore: restore };
 })();
 
+/* ===== Tombol ambil siswa dari LONTARA (admin > Data siswa) ===== */
+(function () {
+    "use strict";
+    var inp = document.getElementById("studentFileInput"), kartu = inp && inp.closest(".bg-white.rounded-2xl"); if (!kartu) return;
+    var k = document.createElement("div"); k.className = kartu.className;
+    k.innerHTML = '<h3 class="font-heading text-sm font-bold text-slate-900 mb-3">Samakan dengan LONTARA</h3><p class="text-xs text-slate-500 leading-relaxed">Ambil daftar siswa aktif dari Buku Induk LONTARA, lalu bandingkan sebelum disimpan. SILIMA memakai sumber yang sama.</p><button type="button" class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer shadow-sm transition">Ambil dari LONTARA</button>';
+    kartu.before(k);
+    k.querySelector("button").onclick = function () {
+        if (window.Lontara) { Lontara.mulai(); return; }
+        var b = this, s = document.createElement("script"); b.disabled = true; s.src = "aset/lontara.js?v=1";
+        s.onload = function () { b.disabled = false; Lontara.mulai(); };
+        s.onerror = function () { b.disabled = false; s.remove(); openDialog({ title: "Gagal Dimuat", message: "Periksa koneksi internet, lalu coba lagi." }); };
+        document.head.append(s);
+    };
+})();
+
 /* ===== Menu Perangkat Ajar (guru). Berkasnya baru dimuat saat menu dibuka. ===== */
 (function () {
     "use strict";
