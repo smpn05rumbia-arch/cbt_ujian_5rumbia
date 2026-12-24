@@ -1,5 +1,5 @@
 /* =========================================================================
-   MATABE' - DATA, PENYIMPANAN LOKAL, SINKRONISASI SUPABASE & LOGIKA UJIAN
+   MAPPATABE' - DATA, PENYIMPANAN LOKAL, SINKRONISASI SUPABASE & LOGIKA UJIAN
    SMP Negeri Satap 5 Rumbia | © 2026 appank159
    ========================================================================= */
 
@@ -1127,7 +1127,7 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("resultSchoolName").textContent = examConfig.schoolName;
 
             document.getElementById("examTitleSchool").textContent = "di " + examConfig.schoolName;
-            document.title = "MATABE' - Manajemen Asesmen Terintegrasi Berbasis Elektronik " + examConfig.schoolName;
+            document.title = "MAPPATABE' - Manajemen Perangkat Pembelajaran dan Asesmen Berbasis Elektronik " + examConfig.schoolName;
             document.getElementById("examHeaderTitle").textContent = examConfig.title;
 
             document.getElementById("examSubjectDisplay").textContent = "Mata Pelajaran: " + examConfig.subject;
@@ -4295,7 +4295,7 @@ Minimum version required to store current data is: `+i+`.
                 if (!pa || !terakhir.length) return;
                 pa.dataset.akun = "1";
                 const qr = renderQrSvgForCard(alamat());
-                pa.innerHTML = '<div class="kp-grid">' + terakhir.map(x => '<div class="kp-card ka-kartu"><div class="ka-atas"><img src="logo.png?v=1" alt=""><div><b>MATABE\'</b><span>' + escapeHtml(examConfig.schoolName) + '</span></div></div>' +
+                pa.innerHTML = '<div class="kp-grid">' + terakhir.map(x => '<div class="kp-card ka-kartu"><div class="ka-atas"><img src="logo.png?v=1" alt=""><div><b>MAPPATABE\'</b><span>' + escapeHtml(examConfig.schoolName) + '</span></div></div>' +
                     '<div class="kp-body"><div class="kp-info"><div class="kp-name">' + escapeHtml(x.nama) + '</div><div class="kp-meta">' + escapeHtml(x.ket) + '</div><div class="kp-label">Nama pengguna</div><div class="ka-isi">' + escapeHtml(x.pengguna) +
                     '</div><div class="kp-label">Kata sandi</div><div class="ka-isi">' + escapeHtml(x.sandi) + '</div></div><div class="kp-qr-wrap">' + qr + '<div class="kp-qr-cap">Halaman masuk</div></div></div>' +
                     '<div class="kp-foot">' + escapeHtml(alamat().replace(/^https?:\/\//, "")) + "<br>Rahasia. Jika hilang, minta kartu baru ke operator.</div></div>").join("") + "</div>";
@@ -4304,7 +4304,7 @@ Minimum version required to store current data is: `+i+`.
             }
             function salin(i, btn) {
                 const x = terakhir[i]; if (!x) return;
-                const t = "Akun MATABE' untuk " + x.nama + " (" + x.ket + ")\n\nNama pengguna: " + x.pengguna + "\nKata sandi: " + x.sandi + "\nHalaman masuk: " + alamat() + "\n\nJangan dibagikan ke orang lain. Kata sandi bisa diganti lewat menu Ganti kata sandi.";
+                const t = "Akun MAPPATABE' untuk " + x.nama + " (" + x.ket + ")\n\nNama pengguna: " + x.pengguna + "\nKata sandi: " + x.sandi + "\nHalaman masuk: " + alamat() + "\n\nJangan dibagikan ke orang lain. Kata sandi bisa diganti lewat menu Ganti kata sandi.";
                 const ok = () => { btn.textContent = "Tersalin"; setTimeout(() => { btn.textContent = "Salin pesan"; }, 2000); };
                 const manual = () => { const a = document.createElement("textarea"); a.value = t; $("akunHasilModal").appendChild(a); a.select(); try { document.execCommand("copy") ? ok() : 0; } finally { a.remove(); } };
                 navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(ok, manual) : manual();
@@ -4313,7 +4313,7 @@ Minimum version required to store current data is: `+i+`.
                 const q = v => { const t = String(v == null ? "" : v).replace(/^([=+\-@])/, "'$1"); return '"' + t.replace(/"/g, '""') + '"'; };
                 const isi = "\ufeffnama,mapel_atau_ruang,nama_pengguna,kata_sandi\n" + terakhir.map(x => [x.nama, x.ket, x.pengguna, x.sandi].map(q).join(",")).join("\n") + "\n";
                 const url = URL.createObjectURL(new Blob([isi], { type: "text/csv;charset=utf-8;" })), a = document.createElement("a");
-                a.href = url; a.download = "akun_matabe.csv"; document.body.appendChild(a); a.click(); a.remove();
+                a.href = url; a.download = "akun_mappatabe.csv"; document.body.appendChild(a); a.click(); a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
             }
             return { refresh, cell, reset, kartu, pilih, hitungKartu, tutupKartu, buatKartu, salin, open, openSelf, close, submit, remove, createAll, togglePass: lihat, random: isiAcak, print, csv, closeResult };
@@ -7045,7 +7045,7 @@ window.ExamGuard = (function () {
     var HB_MS = 20000;      // interval detak sesi
     var el = function (id) { return document.getElementById(id); };
     var docEl = document.documentElement;
-    // Aplikasi Android MATABE': layar dikunci oleh aplikasi, jadi layar penuh milik browser tidak dipakai.
+    // Aplikasi Android MAPPATABE': layar dikunci oleh aplikasi, jadi layar penuh milik browser tidak dipakai.
     var APP = window.MatabeApp && typeof window.MatabeApp.kunci === "function" ? window.MatabeApp : null;
     var kunciTimer = null;
     var fsOK = !APP && !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
@@ -8554,7 +8554,7 @@ window.BackupManager = (function () {
             try {
                 var data = JSON.parse(String(ev.target.result || ""));
                 if (!data || data.app !== "MATABE_CBT_SMPN5_RUMBIA" || !data.raw || typeof data.raw !== "object") {
-                    throw new Error("Format file bukan backup MATABE'.");
+                    throw new Error("Format file bukan backup MAPPATABE'.");
                 }
                 if (!Object.keys(data.raw).length) {
                     throw new Error("File backup kosong.");
@@ -8650,7 +8650,7 @@ window.BackupManager = (function () {
 /* ===== Menu Perangkat Ajar (guru). Berkasnya baru dimuat saat menu dibuka. ===== */
 (function () {
     "use strict";
-    var $ = function (id) { return document.getElementById(id); }, V = "2", janji = null;
+    var $ = function (id) { return document.getElementById(id); }, V = "4", janji = null;
     var nav = document.querySelector('nav[aria-label="Menu Guru"]'), akhir = $("teacherPanel-monitor");
     if (!nav || !akhir) return;
     var btn = document.createElement("button");

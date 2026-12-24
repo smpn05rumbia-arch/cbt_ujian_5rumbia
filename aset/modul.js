@@ -34,11 +34,11 @@
             prasyarat: "Isi pengetahuan atau keterampilan yang sudah harus dikuasai murid.", kesiapan: ["Kesiapan murid dipetakan melalui tanya jawab atau 3 sampai 5 soal singkat pada pertemuan pertama."],
             karakter: ["Materi menekankan " + p[4] + ", dengan fokus pada " + f + "."], dimensi: [["Penalaran kritis", "memberi alasan dan bukti untuk pendapatnya"], ["Kolaborasi", "membagi tugas dan membantu kawan sekelompok"]],
             pemantik: ["Di mana kamu menemukan " + esc(m[1]) + " dalam kehidupan sehari-hari?"],
-            kerangka: [["Praktik pedagogis", "Murid mengamati masalah nyata, bekerja dalam kelompok, lalu menyajikan hasil"], ["Lingkungan pembelajaran", p[1]], ["Kemitraan pembelajaran", "Tutor sebaya, dan orang tua atau warga yang relevan dengan materi"], ["Pemanfaatan digital", "Sesuai sarana. Kuis akhir dikerjakan di MATABE'"]],
+            kerangka: [["Praktik pedagogis", "Murid mengamati masalah nyata, bekerja dalam kelompok, lalu menyajikan hasil"], ["Lingkungan pembelajaran", p[1]], ["Kemitraan pembelajaran", "Tutor sebaya, dan orang tua atau warga yang relevan dengan materi"], ["Pemanfaatan digital", "Sesuai sarana. Kuis akhir dikerjakan di MAPPATABE'"]],
             lintas: [], alat: p[3].charAt(0).toUpperCase() + p[3].slice(1) + ".",
             awal: ["Doa, presensi, dan menanyakan kabar murid (berkesadaran). Guru menyampaikan tujuan dan pertanyaan pemantik, lalu memeriksa pengetahuan awal.", "Doa, presensi, dan mengulas hasil pertemuan sebelumnya melalui tanya jawab singkat. Guru menyampaikan tujuan hari ini (berkesadaran)."],
             refleksi: ["Murid menuliskan satu hal yang dipahami dan satu hal yang masih membingungkan (bermakna).", "Kelompok menilai cara kerjanya dan menyebutkan perbaikan. Murid mengisi refleksi 3-2-1."],
-            tutup: ["Simpulan oleh murid, tugas tindak lanjut, dan doa.", "Simpulan, penghargaan atas usaha murid, doa, dan informasi kuis di MATABE'."],
+            tutup: ["Simpulan oleh murid, tugas tindak lanjut, dan doa.", "Simpulan, penghargaan atas usaha murid, doa, dan informasi kuis di MAPPATABE'."],
             kegiatan: [
                 { f: "Memahami", m: 15, p: 1, tp: 1, t: "Murid mengamati " + p[0] + " yang berkaitan dengan " + j + ", lalu menyusun pertanyaan." },
                 { f: "Memahami", m: 15, p: 1, tp: 1, t: "Guru dan murid membahas konsep utama. Murid menjelaskannya kembali dengan contoh sendiri." },
@@ -51,7 +51,7 @@
                 { f: "Mengaplikasi", m: 25, p: 6, tp: 2, t: "Murid menerapkan materi pada masalah baru dari lingkungan sekitar." },
                 { f: "Mengaplikasi", m: 25, p: 7, tp: 2, t: "Remedial dan pengayaan sesuai hasil asesmen." }],
             dif: [["Perlu bimbingan", "Contoh lebih konkret", "Langkah dipecah, didampingi guru", "Tugas dengan bantuan"], ["Sesuai tujuan", "Materi sesuai tujuan", "Bekerja dalam kelompok", "Tugas utama"], ["Mahir", "Masalah yang lebih menantang", "Bekerja mandiri atau menjadi tutor sebaya", "Tugas pengembangan"]],
-            hambatan: [], aman: [], asesmen: [["Awal", "Tanya jawab atau 3 sampai 5 soal singkat", "Memetakan kesiapan murid"], ["Proses", "Pengamatan dan catatan guru", "Memberi umpan balik"], ["Akhir", "Penilaian hasil kerja dan kuis MATABE'", "Menilai ketercapaian tujuan"]],
+            hambatan: [], aman: [], asesmen: [["Awal", "Tanya jawab atau 3 sampai 5 soal singkat", "Memetakan kesiapan murid"], ["Proses", "Pengamatan dan catatan guru", "Memberi umpan balik"], ["Akhir", "Penilaian hasil kerja dan kuis MAPPATABE'", "Menilai ketercapaian tujuan"]],
             rubrik: [["Pemahaman (TP1)", "Belum dapat menjelaskan", "Menjelaskan sebagian", "Menjelaskan dengan benar", "Menjelaskan dan memberi contoh baru"], ["Penerapan (TP2)", "Perlu dibimbing di setiap langkah", "Benar di sebagian langkah", "Benar secara mandiri", "Benar dan dapat membantu kawan"], ["Penyajian (TP3)", "Belum selesai", "Selesai, belum runtut", "Runtut dan jelas", "Runtut, jelas, dan disertai bukti"], ["Kerja sama", "Belum terlibat", "Terlibat jika diminta", "Aktif membantu", "Mengatur dan mengajak kawan"]],
             remedial: [["TP1", "Penjelasan ulang dengan contoh konkret", "3 pertanyaan lisan"], ["TP2", "Latihan bersama tutor sebaya", "1 tugas serupa"], ["TP3", "Memperbaiki hasil kerja dengan panduan", "Hasil perbaikan"]],
             pengayaan: "Murid menyelesaikan masalah baru dan menjelaskan caranya kepada kawan.",
@@ -452,12 +452,84 @@ KETENTUAN
 
     const PETA = [[/pjok|jasmani|olahraga/i, "pjok"], [/matematika/i, "matematika"], [/pengetahuan sosial|\bips\b/i, "ips"], [/pengetahuan alam|\bipa\b/i, "ipa"], [/bahasa indonesia|\bb\.? ?indo/i, "bindo"], [/bahasa inggris|\bb\.? ?ing/i, "binggris"], [/koding|artifisial|\bkka\b/i, "kka"], [/informatika|\btik\b/i, "informatika"], [/makassar|mangkasar|bahasa daerah|muatan lokal|mulok/i, "makassar"], [/pancasila|ppkn|pkn|kewarganegaraan/i, "pancasila"], [/seni|prakarya/i, "seni"], [/agama islam|\bpai\b|budi pekerti/i, "pai"]];
     let tunggu = 0, S = null, box = null, tab = "cp", hasil = "", sunting = false;
-    const simpanKunci = () => "matabe_modul_v1_" + activeTeacher.id;
+    /* ---------- simpan ke akun guru. Salinan di perangkat dipakai saat internet putus. ---------- */
+    let L = {}, SEK = {}, pemilik = "", tKirim = 0, sibuk = false, belumPasang = false, konflik = null, tModul = 0, urutUbah = 1;
+    const kunciL = () => "matabe_perangkat_v2_" + pemilik, isiL = k => (L[k] ? L[k].d : null) || null, modulK = () => "modul|" + S.id;
+    const tulisL = () => { try { localStorage.setItem(kunciL(), JSON.stringify(L)); return true; } catch (e) { return false; } };
+    function muatL() {
+        pemilik = activeTeacher.id; L = {}; SEK = {}; konflik = null; belumPasang = false; clearTimeout(tKirim); clearTimeout(tModul);
+        try { L = JSON.parse(localStorage.getItem(kunciL()) || "null") || {}; if (!L["atur|"]) { const lama = JSON.parse(localStorage.getItem("matabe_modul_v1_" + pemilik) || "null"); if (lama) L["atur|"] = { d: lama, versi: 0, kotor: urutUbah++ }; } } catch (e) { L = {}; }
+    }
+    function status(t, tombol) { const e = box && box.querySelector("[data-status]"); if (e) e.innerHTML = esc(t) + (tombol ? ` <button type="button" class="pakai" data-g="${tombol[0]}">${tombol[1]}</button>` : ""); }
+    function ubah(k, d) {
+        L[k] = { d, versi: L[k] ? L[k].versi : 0, kotor: urutUbah++ + Date.now() };
+        const lokal = tulisL();
+        if (belumPasang) { status(lokal ? "Tersimpan di perangkat ini saja. Penyimpanan akun belum dipasang." : "Belum tersimpan. Unduh Word agar tidak hilang."); return; }
+        if (konflik) { status("Ada versi lain dari perangkat berbeda, jadi perubahan di sini belum tersimpan ke akun.", ["punyaku", "Pakai yang di layar ini"]); return; }
+        status("Menyimpan…"); clearTimeout(tKirim); tKirim = setTimeout(kirim, 1200);
+    }
+    const milikku = p => pemilik === p && activeTeacher && activeTeacher.id === p;
+    function gagal(e) {
+        const m = String((e && e.message) || e);
+        if (/PGRST202|^404/.test(m)) { belumPasang = true; status("Tersimpan di perangkat ini saja. Penyimpanan akun belum dipasang."); return; }
+        if (/^401|^403|Login guru|sesi/i.test(m)) { status("Tersimpan di perangkat ini. Masuk ulang agar tersimpan ke akun."); return; }
+        if (/terlalu besar|batas/.test(m)) { status("Belum tersimpan ke akun karena datanya terlalu besar. Unduh Word sebagai cadangan."); return; }
+        status("Tersimpan di perangkat ini. Pengiriman ke akun dicoba lagi otomatis."); clearTimeout(tKirim); tKirim = setTimeout(kirim, 15000);
+    }
+    async function kirim() {
+        if (sibuk || konflik || belumPasang) return;
+        const p = pemilik; if (!milikku(p)) return;
+        sibuk = true;
+        try {
+            for (;;) {
+                const k = Object.keys(L).find(x => L[x].kotor); if (!k) break;
+                const o = L[k], tanda = o.kotor, i = k.indexOf("|");
+                const r = await sbRpc("matabe_perangkat_simpan", { p_jenis: k.slice(0, i), p_kunci: k.slice(i + 1), p_data: o.d, p_versi: o.versi });
+                if (!milikku(p)) return;
+                if (r && r.konflik) { tanya(k, r); return; }
+                const kini = L[k]; kini.versi = r.versi; if (kini.kotor === tanda) { kini.kotor = 0; if (!kini.d) delete L[k]; }
+                tulisL();
+            }
+            status("Tersimpan di akun Anda.");
+        } catch (e) { if (milikku(p)) gagal(e); }
+        finally { sibuk = false; if (pemilik !== p) kirim(); }
+    }
+    function tanya(k, r) {
+        konflik = { k, r }; status("Ada versi lain dari perangkat berbeda, jadi perubahan di sini belum tersimpan ke akun.", ["punyaku", "Pakai yang di layar ini"]);
+        openDialog({ title: "Data Sudah Diubah di Perangkat Lain", message: (k === "atur|" ? "Perencanaan" : "Modul ini") + " sudah diubah dari HP atau laptop lain. Muat versi terbaru? Perubahan yang belum tersimpan di layar ini akan diganti.", showCancel: true, confirmText: "Muat versi terbaru", onConfirm: () => { if (!konflik || konflik.r !== r) return; terima(k, r); konflik = null; segar(); kirim(); } });
+    }
+    const terima = (k, r) => { if (r.data) L[k] = { d: r.data, versi: r.versi, kotor: 0 }; else delete L[k]; tulisL(); };
+    function segar() { const t = tab; S = awalS(); tab = t; sunting = false; rapikan(); gambarForm(); gambar(); }
+    async function ambilAkun() {
+        const p = pemilik; let berubah = false, r;
+        try { r = await sbRpc("matabe_perangkat_ambil"); } catch (e) { if (milikku(p)) gagal(e); return false; }
+        if (!milikku(p) || !r) return false;
+        if (JSON.stringify(SEK) !== JSON.stringify(r.sekolah || {})) { SEK = r.sekolah || {}; berubah = true; }
+        belumPasang = false;
+        const ada = {};
+        for (const x of r.isi || []) { const k = x.jenis + "|" + x.kunci; ada[k] = 1; if (!L[k] || (!L[k].kotor && L[k].versi !== x.versi)) { terima(k, x); berubah = true; } }
+        Object.keys(L).forEach(k => { if (!ada[k] && !L[k].kotor) { delete L[k]; berubah = true; } else if (!ada[k]) L[k].versi = 0; });
+        tulisL(); status("Tersimpan di akun Anda."); if (!konflik) kirim();
+        return berubah;
+    }
+    /* Isi modul berasal dari ketikan guru sendiri, tetapi tetap dibersihkan sebelum ditampilkan. */
+    function aman(h) {
+        const d = new DOMParser().parseFromString(String(h || ""), "text/html");
+        d.querySelectorAll("script,style,iframe,object,embed,link,meta,base,form,input,button,textarea,select,foreignObject,animate,set,use,a,img,video,audio").forEach(e => (e.localName === "a" ? e.replaceWith(...e.childNodes) : e.remove()));
+        d.querySelectorAll("*").forEach(e => [...e.attributes].forEach(a => { if (/^on|href$|^src|^style$/i.test(a.name)) e.removeAttribute(a.name); }));
+        return d.body.innerHTML;
+    }
+    function simpanModul() {
+        clearTimeout(tModul); if (!sunting || tab !== "modul") return;
+        const e = box.querySelector(".dok-modul"); if (!e) return; sunting = false;
+        ubah(modulK(), { html: aman(e.innerHTML), pertemuan: S.pertemuan, jp: S.jp, menit: S.menit, waktu: new Date().toISOString() });
+    }
+
     function awalS() {
         const cocok = PETA.find(p => p[0].test(activeTeacher.subject || "")), kini = new Date(), b = kini.getMonth(), th = kini.getFullYear() - (b < 6 ? 1 : 0);
         const tk = ((activeTeacher.allowedRombels || []).concat(getKnownRombels()).map(r => /^(IX|9)/i.test(r) ? "9" : /^(VIII|8)/i.test(r) ? "8" : /^(VII|7)/i.test(r) ? "7" : "").filter(Boolean))[0] || "7";
         const dasar = { key: cocok ? cocok[1] : "", kelas: tk, semester: b < 6 ? "Genap" : "Ganjil", id: "", pertemuan: 2, jp: 2, menit: 40, siswa: 26, hari: 5, cadangan: 1, jpm: {}, urut: {}, buang: {}, minggu: {}, tp: {}, kk: {}, cp: {}, he: {}, tambah: {}, tahun: th + "/" + (th + 1), nip: "", kepsek: "", nipKepsek: "", tempat: "", soal: { PG: 10, PGK: 3, BS: 3, JODOH: 0, ISIAN: 2, ESSAY: 2, lit: 50, tingkat: "seimbang", konteks: "daerah pedesaan Kabupaten Jeneponto, Sulawesi Selatan", catatan: "" } };
-        let lama = {}; try { lama = JSON.parse(localStorage.getItem(simpanKunci()) || "{}") || {}; } catch (e) { /* dipakai nilai awal */ }
+        const lama = JSON.parse(JSON.stringify(isiL("atur|") || {}));
         const s = Object.assign(dasar, lama, { soal: Object.assign(dasar.soal, lama.soal) });
         if (cocok) s.key = cocok[1];
         s.guruId = activeTeacher.id;
@@ -477,9 +549,9 @@ KETENTUAN
         const C = P.cp[S.key].el, kata = t => new Set(t.toLowerCase().replace(/pengukuran/g, "ukur").match(/[a-z']{4,}/g) || []), punya = kata(materi[2]);
         const cocokEl = C.map((e, i) => [e[0], S.cp[S.key + i] || e[1]]).filter(e => [...kata(e[0])].some(k => punya.has(k)));
         isi.cp = ((cocokEl.length ? cocokEl : C)).map(e => [e[0], esc(e[1])]);
-        return Object.assign({}, S, { mapel, materi, isi, romawi: { 7: "VII", 8: "VIII", 9: "IX" }[S.kelas], guru: activeTeacher.name, sekolah: examConfig.schoolName, jad: jadwal(isi, S.pertemuan, S.jp * S.menit) });
+        return Object.assign({}, S, { mapel, materi, isi, romawi: { 7: "VII", 8: "VIII", 9: "IX" }[S.kelas], kepsek: S.kepsek || SEK.kepsek || "", nipKepsek: S.nipKepsek || SEK.nip || "", guru: activeTeacher.name, sekolah: examConfig.schoolName, jad: jadwal(isi, S.pertemuan, S.jp * S.menit) });
     }
-    const simpan = () => { try { const c = Object.assign({}, S); delete c.guruId; localStorage.setItem(simpanKunci(), JSON.stringify(c)); } catch (e) { /* tidak wajib tersimpan */ } };
+    const simpan = () => { const c = JSON.parse(JSON.stringify(S)); delete c.guruId; ubah("atur|", c); };
     const pil = (o, v) => o.map(([a, b]) => `<option value="${esc(a)}"${String(a) === String(v) ? " selected" : ""}>${esc(b)}</option>`).join("");
     const isian = (n, l, a) => `<label class="f">${l}<input data-s="${n}" value="${esc(S[n])}" ${a || ""}></label>`, isianQ = (n, l, a) => `<label class="f">${l}<input data-q="${n}" value="${esc(S.soal[n])}" ${a || ""}></label>`, angka = 'type="number" inputmode="numeric"';
 
@@ -491,7 +563,7 @@ KETENTUAN
         ${RENCANA() ? "" : `<label class="f">Materi<select data-s="id">${pil(l.map((m, i) => [m[0], (i + 1) + ". " + m[1] + (ISI[m[0]] ? " (lengkap)" : "")]), S.id)}</select></label>`}
         ${RENCANA() ? `<details>` : `<div class="dua">${isian("pertemuan", "Jumlah pertemuan", angka + ' min="1" max="12"')}${isian("jp", "JP tiap pertemuan", angka + ' min="1" max="6"')}${isian("menit", "Menit tiap JP", angka + ' min="25" max="60"')}${isian("siswa", "Jumlah murid", angka + ' min="1" max="60"')}</div>
         <p class="total" data-total></p>${petunjukJp()}
-        <details>`}<summary>Identitas dan pengesahan</summary>${isian("nip", "NIP guru")}${isian("kepsek", "Nama kepala sekolah")}${isian("nipKepsek", "NIP kepala sekolah")}${isian("tempat", "Tempat dan tanggal", 'placeholder="Jeneponto, 5 Januari 2027"')}${isian("tahun", "Tahun pelajaran")}</details>`;
+        <details>`}<summary>Identitas dan pengesahan</summary>${isian("nip", "NIP guru")}${isian("kepsek", "Nama kepala sekolah", `placeholder="${esc(SEK.kepsek || "")}"`)}${isian("nipKepsek", "NIP kepala sekolah", `placeholder="${esc(SEK.nip || "")}"`)}${isian("tempat", "Tempat dan tanggal", 'placeholder="Jeneponto, 5 Januari 2027"')}${isian("tahun", "Tahun pelajaran")}</details>`;
     }
     const RENCANA = () => !!DOK[tab];
     function petunjukJp() { const j = jpAtp(S.id), p = Math.max(1, Math.round(j / S.jp)); return j ? `<p class="total">ATP memberi ${j} JP untuk materi ini.${j !== S.pertemuan * S.jp ? ` <button type="button" class="pakai" data-g="pakaiJp" data-n="${p}">Pakai ${p} pertemuan</button>` : ""}</p>` : ""; }
@@ -499,17 +571,17 @@ KETENTUAN
         <div class="dua"><label class="f">Literasi dan numerasi<select data-q="lit">${pil([[50, "Seimbang (50 : 50)"], [70, "Lebih banyak literasi (70 : 30)"], [30, "Lebih banyak numerasi (30 : 70)"], [85, "Sebagian besar literasi (85 : 15)"]], S.soal.lit)}</select></label><label class="f">Tingkat kesulitan<select data-q="tingkat">${pil([["mudah", "Lebih mudah"], ["seimbang", "Seimbang"], ["sulit", "Lebih menantang"]], S.soal.tingkat)}</select></label></div>
         ${isianQ("konteks", "Lingkungan murid, untuk konteks soal")}${isianQ("catatan", "Permintaan khusus (boleh kosong)", 'placeholder="Misalnya: hanya TP1 dan TP2, atau untuk remedial"')}</div>`;
 
-    function gambarForm() { box.querySelector("[data-form]").innerHTML = form(); const w = S.jp * S.menit, t = box.querySelector("[data-total]"); box.firstElementChild.classList.toggle("luas", RENCANA()); if (t) t.textContent = `Total ${S.pertemuan} x ${w} menit = ${S.pertemuan * w} menit.`; }
+    function gambarForm() { const sv = tab === "modul" && S.id && isiL(modulK()); if (sv) ["pertemuan", "jp", "menit"].forEach(k => { if (sv[k]) S[k] = sv[k]; }); box.querySelector("[data-form]").innerHTML = form(); const w = S.jp * S.menit, t = box.querySelector("[data-total]"); box.firstElementChild.classList.toggle("luas", RENCANA()); if (t) t.textContent = `Total ${S.pertemuan} x ${w} menit = ${S.pertemuan * w} menit.`; }
     function gambar() {
         const d = data(), p = box.querySelector("[data-panel]");
         box.querySelectorAll("[data-tab]").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-pressed", b.dataset.tab === tab); });
         if (DOK[tab]) {
-            p.innerHTML = `<div class="aksi"><button type="button" class="utama" data-a="wordDok">Unduh Word</button><button type="button" data-a="cetakDok">Cetak</button><button type="button" data-a="semua">Unduh semua perangkat</button></div><p class="total">${{ hari: "Perubahan di sini langsung dipakai ATP, prota, dan promes.", prota: "Disusun otomatis dari ATP.", promes: "Disusun otomatis dari ATP dan minggu efektif." }[tab] || "Klik isi kolom untuk mengubahnya. Perubahan tersimpan di perangkat ini."}</p><div class="kotak" id="lembarModul"><div class="dok-modul" data-dok>${DOK[tab](d)}</div></div>`;
+            p.innerHTML = `<div class="aksi"><button type="button" class="utama" data-a="wordDok">Unduh Word</button><button type="button" data-a="cetakDok">Cetak</button><button type="button" data-a="semua">Unduh semua perangkat</button></div><p class="total">${{ hari: "Perubahan di sini langsung dipakai ATP, prota, dan promes.", prota: "Disusun otomatis dari ATP.", promes: "Disusun otomatis dari ATP dan minggu efektif." }[tab] || "Klik isi kolom untuk mengubahnya. Perubahan tersimpan otomatis."}</p><div class="kotak" id="lembarModul"><div class="dok-modul" data-dok>${DOK[tab](d)}</div></div>`;
         } else if (tab === "modul") {
-            sunting = false;
-            p.innerHTML = (d.isi.umum ? `<div class="catatan"><strong>Isi umum.</strong> Bahan bacaan dan LKPD khusus untuk materi ini belum disusun. Lengkapi dengan tab Prompt modul, atau pilih materi bertanda "lengkap".</div>` : "") +
-                (d.jad.kurang.length ? `<div class="catatan">Waktunya belum cukup untuk ${d.jad.kurang.map(t => "TP" + t).join(" dan ")}. Tambah pertemuan atau JP, atau hapus tujuan itu dari modul.</div>` : "") +
-                `<div class="aksi"><button type="button" class="utama" data-a="word">Unduh Word</button><button type="button" data-a="cetak">Cetak</button></div><p class="total">Klik teks mana pun untuk mengubahnya sebelum mengunduh. Perubahan hilang jika pengaturan diganti.</p><div class="kotak" id="lembarModul"><div class="dok-modul" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Isi modul ajar">${modul(d)}</div></div>`;
+            sunting = false; const sv = isiL(modulK());
+            p.innerHTML = (sv ? `<div class="catatan">Ini modul yang sudah Anda ubah${sv.waktu ? " pada " + new Date(sv.waktu).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : ""}. <button type="button" class="pakai" data-g="ulang">Susun ulang dari awal</button></div>` : "") + (d.isi.umum && !sv ? `<div class="catatan"><strong>Isi umum.</strong> Bahan bacaan dan LKPD khusus untuk materi ini belum disusun. Lengkapi dengan tab Prompt modul, atau pilih materi bertanda "lengkap".</div>` : "") +
+                (d.jad.kurang.length && !sv ? `<div class="catatan">Waktunya belum cukup untuk ${d.jad.kurang.map(t => "TP" + t).join(" dan ")}. Tambah pertemuan atau JP, atau hapus tujuan itu dari modul.</div>` : "") +
+                `<div class="aksi"><button type="button" class="utama" data-a="word">Unduh Word</button><button type="button" data-a="cetak">Cetak</button></div><p class="total">Klik teks mana pun untuk mengubahnya. Perubahan tersimpan otomatis.</p><div class="kotak" id="lembarModul"><div class="dok-modul" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Isi modul ajar">${sv ? aman(sv.html) : modul(d)}</div></div>`;
         } else if (tab === "pmodul") {
             p.innerHTML = `<div class="kotak"><p class="total">Salin prompt ini ke ChatGPT, Gemini, atau Claude untuk memperkaya modul. Periksa hasilnya sebelum dipakai.</p><div class="aksi"><button type="button" class="utama" data-a="salinModul">Salin prompt</button></div><pre data-teks>${esc(promptModul(d))}</pre></div>`;
         } else {
@@ -548,10 +620,10 @@ KETENTUAN
     function pasang(el) {
         box = el;
         document.head.append(Object.assign(document.createElement("style"), { textContent: CSS }));
-        box.innerHTML = `<div class="mj"><div class="tb" style="grid-column:1/-1;margin:0"><div class="grup" role="group" aria-label="Perencanaan"><span>Perencanaan</span>${Object.keys(NAMADOK).map(k => `<button type="button" data-tab="${k}">${NAMADOK[k]}</button>`).join("")}</div><div class="grup" role="group" aria-label="Pembelajaran"><span>Pembelajaran</span><button type="button" data-tab="modul">Modul ajar</button><button type="button" data-tab="soal">Buat soal dengan AI</button><button type="button" data-tab="pmodul">Prompt modul</button></div></div><div class="kotak" data-form></div><div style="min-width:0"><div data-panel></div></div></div>`;
+        box.innerHTML = `<div class="mj"><div class="tb" style="grid-column:1/-1;margin:0"><div class="grup" role="group" aria-label="Perencanaan"><span>Perencanaan</span>${Object.keys(NAMADOK).map(k => `<button type="button" data-tab="${k}">${NAMADOK[k]}</button>`).join("")}</div><div class="grup" role="group" aria-label="Pembelajaran"><span>Pembelajaran</span><button type="button" data-tab="modul">Modul ajar</button><button type="button" data-tab="soal">Buat soal dengan AI</button><button type="button" data-tab="pmodul">Prompt modul</button></div><p class="total" data-status role="status" style="margin:0"></p></div><div class="kotak" data-form></div><div style="min-width:0"><div data-panel></div></div></div>`;
         box.addEventListener("input", e => { if (e.target.matches("[data-hasil]")) hasil = e.target.value; const c = e.target.closest("[data-e]");
             if (c) { const t = c.textContent.replace(/\s+/g, " ").trim(), id = c.dataset.id; if (c.dataset.e === "kk") { const [a, i] = id.split("|"), m = SEM.flatMap(daftarMateri).find(x => x[0] === a); S.kk[a] = kriteria(m).slice(); S.kk[a][i] = t; } else if (t) S[c.dataset.e][id] = t; else delete S[c.dataset.e][id]; clearTimeout(tunggu); tunggu = setTimeout(simpan, 400); }
-            else if (tab === "modul" && e.target.closest(".dok-modul")) sunting = true; });
+            else if (tab === "modul" && e.target.closest(".dok-modul")) { sunting = true; clearTimeout(tModul); tModul = setTimeout(simpanModul, 900); } });
         box.addEventListener("focusout", e => { if (e.target.matches && e.target.matches("[data-e]")) { clearTimeout(tunggu); simpan(); if (!e.target.textContent.trim()) gambar(); } });
         box.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-e]")) { e.preventDefault(); e.target.blur(); } });
         box.addEventListener("paste", e => { if (!e.target.closest || !e.target.closest("[contenteditable]")) return; e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(e.target.closest("[data-e]") ? /\s+/g : /\r/g, e.target.closest("[data-e]") ? " " : "")); });
@@ -567,7 +639,8 @@ KETENTUAN
             }
             if (!s && !q) return;
             const terap = () => { if (s) S[s] = t.value; else S.soal[q] = t.value; if (s) { gambarForm(); if (["nip", "kepsek", "nipKepsek", "tempat", "tahun"].includes(s)) box.querySelector("details").open = true; } gambar(); simpan(); };
-            if (sunting && tab === "modul") { gambarForm(); openDialog({ title: "Ganti Pengaturan?", message: "Modul akan disusun ulang, dan perubahan yang Anda ketik di lembar modul akan hilang.", showCancel: true, confirmText: "Ya, susun ulang", onConfirm: terap }); }
+            simpanModul();
+            if (tab === "modul" && s && !["kelas", "semester", "id", "key"].includes(s) && isiL(modulK())) { gambarForm(); openDialog({ title: "Susun Ulang Modul?", message: "Modul ini sudah Anda ubah. Jika pengaturannya diganti, modul disusun ulang dan perubahan itu hilang.", showCancel: true, confirmText: "Ya, susun ulang", onConfirm: () => { ubah(modulK(), null); terap(); } }); }
             else terap();
         });
         box.addEventListener("click", e => {
@@ -575,12 +648,14 @@ KETENTUAN
             if (b.dataset.tab) {
                 if (b.dataset.tab === tab) return;
                 const ke = () => { tab = b.dataset.tab; gambarForm(); gambar(); };
-                if (sunting && tab === "modul") openDialog({ title: "Tinggalkan Lembar Modul?", message: "Unduh dulu jika ingin menyimpan perubahan yang Anda ketik.", showCancel: true, confirmText: "Tinggalkan", onConfirm: ke }); else ke();
+                simpanModul(); ke();
                 return;
             }
             const a = b.dataset.a, g = b.dataset.g, id = b.dataset.id;
             if (g) {
                 const sl = slot(S.semester);
+                if (g === "punyaku") { if (konflik) { L[konflik.k].versi = konflik.r.versi; konflik = null; status("Menyimpan…"); kirim(); } return; }
+                if (g === "ulang") { openDialog({ title: "Susun Ulang Modul?", message: "Perubahan yang Anda ketik di modul ini akan dihapus.", showCancel: true, confirmText: "Ya, susun ulang", onConfirm: () => { sunting = false; clearTimeout(tModul); ubah(modulK(), null); gambarForm(); gambar(); } }); return; }
                 if (g === "pakaiJp") { const p = box.querySelector("[data-s=pertemuan]"); p.value = b.dataset.n; p.dispatchEvent(new Event("change", { bubbles: true })); return; }
                 if (g === "naik" || g === "turun") { const u = alur(S.semester).baris.map(x => x.id), i = u.indexOf(id), k = i + (g === "naik" ? -1 : 1); [u[i], u[k]] = [u[k], u[i]]; S.urut[sl] = u; }
                 else if (g === "lepas") S.buang[id] = 1; else if (g === "kembali") delete S.buang[id];
@@ -595,7 +670,18 @@ KETENTUAN
         });
     }
     window.ModulAjar = {
-        tampil(el) { if (!activeTeacher) return; if (!box) pasang(el); if (!S || S.guruId !== activeTeacher.id) { S = awalS(); hasil = ""; tab = "cp"; rapikan(); gambarForm(); gambar(); } },
-        uji: { alur, kalender, dokBaru, buka: t => { tab = t; gambarForm(); gambar(); }, S: () => S, jadwal, data, promptSoal, promptModul, docx, set: o => { Object.assign(S, o); gambarForm(); gambar(); } }
+        async tampil(el) {
+            if (!activeTeacher) return; if (!box) pasang(el);
+            const baru = pemilik !== activeTeacher.id || !S;
+            if (baru) { muatL(); hasil = ""; tab = "cp"; sunting = false; box.firstElementChild.style.visibility = "hidden"; }
+            const p = activeTeacher.id, sinkron = ambilAkun();
+            if (!baru) { if (await sinkron && milikku(p) && !sunting && !box.contains(document.activeElement)) segar(); return; }
+            // Tunggu data akun sebentar supaya guru tidak mengubah salinan lama. Jika lambat, pakai salinan perangkat dulu.
+            const cepat = await Promise.race([sinkron.then(() => true), new Promise(k => setTimeout(() => k(false), 6000))]);
+            if (!milikku(p)) return;
+            segar(); box.firstElementChild.style.visibility = "";
+            if (!cepat) sinkron.then(b => { if (b && milikku(p) && !sunting && !box.contains(document.activeElement)) segar(); });
+        },
+        uji: { L: () => L, kirim, alur, kalender, dokBaru, buka: t => { tab = t; gambarForm(); gambar(); }, S: () => S, jadwal, data, promptSoal, promptModul, docx, set: o => { Object.assign(S, o); gambarForm(); gambar(); } }
     };
 })();
