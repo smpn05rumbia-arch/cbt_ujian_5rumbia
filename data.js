@@ -4100,10 +4100,12 @@ Minimum version required to store current data is: `+i+`.
                     (a.terakhir ? "Masuk " + escapeHtml(formatDateTimeId(a.terakhir)) : "Belum pernah masuk") + '</span><button type="button" onclick="Akun.reset(\'' + peran + "', '" + escapeHtml(ref) + '\')" title="Untuk yang lupa kata sandi atau kartunya hilang" class="block mt-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-900 whitespace-nowrap">Sandi baru</button>';
             }
 
-            // Mudah dibaca dan diketik: kata-4 angka-kata, misalnya "kebun-4827-perahu".
-            const KATA = "angin awan bambu batik bukit bulan bunga cahaya cemara danau daun delima durian elang embun fajar gajah garam gelas gunung hujan hutan ikan intan jagung jambu jati jendela jeruk kapal kapas kayu kebun kelapa kemiri kertas kijang kopi kuda lampu langit laut lebah lemari lilin madu mangga matahari melati meja merpati mutiara nanas ombak padi pagar pahat pandan pantai papan pasir pelangi pena perahu permata pintu pisang pohon pulau rembulan rotan rumput rusa sagu sawah semut senja sepeda sirih sungai surya tebu telaga tembaga teratai tikar topi tugu ubi udara ular wortel zamrud".split(" ");
+            // 4 huruf dan 4 angka, misalnya "kmpt4827". Tanpa huruf atau angka yang mirip (l, o, 0, 1).
             function angka(n) { const b = new Uint32Array(1), maks = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(b); while (b[0] >= maks); return b[0] % n; }
-            function acak() { return KATA[angka(KATA.length)] + "-" + String(1000 + angka(9000)) + "-" + KATA[angka(KATA.length)]; }
+            function acak() {
+                const ambil = (dari, n) => Array.from({ length: n }, () => dari[angka(dari.length)]).join("");
+                return ambil("bcdfghjkmnpqrstvwxyz", 4) + ambil("23456789", 4);
+            }
             const SINGKAT = [[/agama islam/, "pai"], [/agama kristen/, "pak"], [/bahasa indonesia/, "bindo"], [/bahasa inggris/, "bing"], [/bahasa (daerah|makassar)/, "bdaerah"], [/pancasila|kewarganegaraan|ppkn|pkn/, "ppkn"], [/jasmani|pjok/, "pjok"], [/seni/, "seni"], [/ilmu pengetahuan alam/, "ipa"], [/ilmu pengetahuan sosial/, "ips"], [/bimbingan/, "bk"]];
             function usul(peran, o, terpakai) {
                 const teks = String(peran === "guru" ? o.subject : (o.room || o.name)).toLowerCase().normalize("NFKD"), s = peran === "guru" && SINGKAT.find(x => x[0].test(teks));
