@@ -193,10 +193,12 @@ Minimum version required to store current data is: `+i+`.
         }
 
         async function sbReq(path, opts = {}) {
+            // Mapel aktif dicatat sebelum menunggu apa pun, supaya data tidak pernah terkirim atas nama mapel lain.
+            const me0 = sbMe(), mapelAktif = me0 && me0.peran === "guru" && me0.utama && me0.ref !== me0.utama ? { "x-mapel": me0.ref } : {};
             await sbEnsureFreshToken();
             const doFetch = () => fetch(SB_URL + "/rest/v1/" + path, {
                 ...opts,
-                headers: sbAuthHeaders({ "Content-Type": "application/json", ...(opts.headers || {}) })
+                headers: sbAuthHeaders({ "Content-Type": "application/json", ...mapelAktif, ...(opts.headers || {}) })
             });
             let r = await doFetch();
             if (r.status === 401 && sbAuthState) {
@@ -312,6 +314,7 @@ Minimum version required to store current data is: `+i+`.
                 sbStaffReset();
                 throw new Error("Akun ini belum terhubung ke guru atau proktor. Hubungi admin.");
             }
+            me.utama = me.ref;
             sbAuthState.me = me;
             try { sessionStorage.setItem(SB_AUTH_STORAGE_KEY, JSON.stringify(sbAuthState)); } catch (e) {}
             if (!(await sbLoadStaff())) {
@@ -320,6 +323,22 @@ Minimum version required to store current data is: `+i+`.
                 throw new Error("Data tidak dapat dimuat (" + msg + "). Coba lagi.");
             }
             return me;
+        }
+
+        /* Guru dengan beberapa mapel: pindah mapel tanpa login ulang. Halaman dimuat ulang supaya data mapel lama tidak tersisa. */
+        async function sbGantiMapel(ref) {
+            const me = sbMe(), lama = me && me.ref;
+            if (!me || me.peran !== "guru" || ref === lama || !(me.mapel || []).some(m => m.ref === ref)) return;
+            openDialog({ title: "Membuka Mapel", message: "Mohon tunggu…" });
+            if (!(await sbFlush())) { openDialog({ title: "Belum Bisa Pindah Mapel", message: "Sebagian perubahan belum tersimpan ke server. Periksa koneksi internet, lalu coba lagi." }); return; }
+            const kini = sbMe(); if (!kini || kini.ref !== lama) return;
+            const guru = activeTeacher; activeTeacher = null; kini.ref = ref;
+            let cek = null; try { cek = await sbRpc("matabe_saya"); } catch (e) { console.error("Pindah mapel gagal:", e); }
+            if (!sbAuthState) { location.reload(); return; }
+            if (!cek || cek.aktif !== ref) { kini.ref = lama; activeTeacher = guru; openDialog({ title: "Belum Bisa Pindah Mapel", message: cek ? "Mapel ini tidak lagi terhubung ke akun Anda. Keluar, lalu masuk ulang." : "Server tidak terjangkau. Coba lagi." }); return; }
+            kini.mapel = cek.mapel; sessionStorage.setItem(SB_AUTH_STORAGE_KEY, JSON.stringify(sbAuthState));
+            sbPurgeLocal(); if (window.GradebookSync) GradebookSync.drop();
+            location.reload();
         }
 
         // Unduh data sesuai peran. Proktor hanya menerima data ruangnya.
@@ -1389,6 +1408,14 @@ Minimum version required to store current data is: `+i+`.
             }
         }
 
+        function gambarPilihMapel() {
+            const me = sbMe() || {}, l = me.mapel || [], main = document.querySelector("#viewTeacher main > div");
+            let w = document.getElementById("pilihMapel");
+            if (l.length < 2) { if (w) w.remove(); return; }
+            if (!w) { w = document.createElement("div"); w.id = "pilihMapel"; w.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px"; w.setAttribute("role", "group"); w.setAttribute("aria-label", "Mapel yang dibuka"); main.prepend(w); w.addEventListener("click", e => { const b = e.target.closest("button"); if (b) sbGantiMapel(b.dataset.ref); }); }
+            w.innerHTML = '<span style="font-size:14px;font-weight:600;color:#475569">Mapel:</span>' + l.map(m => { const on = m.ref === me.ref; return `<button type="button" data-ref="${escapeHtml(m.ref)}" aria-pressed="${on}" style="min-height:44px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:700;border:1px solid ${on ? "#0f1e3d" : "#94a3b8"};background:${on ? "#0f1e3d" : "#fff"};color:${on ? "#fff" : "#0f172a"}">${escapeHtml(normalizeSubjectName(m.mapel))}</button>`; }).join("");
+        }
+
         function enterTeacherPortal(found, tab) {
             activeTeacher = found;
             teacherRombelFilter = "ALL";
@@ -1399,6 +1426,7 @@ Minimum version required to store current data is: `+i+`.
             document.getElementById("teacherHeaderSubjectBadge").textContent = "Guru " + subj;
             document.querySelectorAll(".js-guru").forEach(e => { e.textContent = activeTeacher.name; });
             document.getElementById("teacherInfoSubjectLabel").textContent = subj;
+            gambarPilihMapel();
 
             syncRombelSuggestions();
             renderTeacherExamSettings();
@@ -4082,6 +4110,29 @@ Minimum version required to store current data is: `+i+`.
                 } catch (e) { console.error("Daftar akun gagal dimuat:", e); }
                 gambar();
             }
+            const intiNama = v => String(v || "").split(",")[0].toUpperCase().replace(/\b(DRS|DRA|DR|IR|PROF|HJ|H)\b\.?/g, " ").replace(/[^A-Z ]/g, " ").replace(/\s+/g, " ").trim();
+            // Mapel lain dari guru yang sama yang sudah punya login sendiri. Yang urutannya lebih awal menjadi login utama.
+            function kembar(ref) {
+                const o = orang("guru", ref); if (!o || !intiNama(o.name)) return null;
+                const l = teachers.filter(t => t.id !== ref && intiNama(t.name) === intiNama(o.name) && cari("guru", t.id) && !cari("guru", t.id).induk);
+                if (!l.length) return null;
+                return cari("guru", ref) && teachers.indexOf(l[0]) > teachers.indexOf(o) ? null : l[0];
+            }
+            function hubung(ref, induk, judul, isi) {
+                openDialog({ title: judul, message: isi, showCancel: true, confirmText: "Ya, lanjutkan", onConfirm: async () => {
+                    openDialog({ title: "Menyimpan", message: "Mohon tunggu…" });
+                    try {
+                        if (!(await sbFlush())) throw new Error("Data belum tersimpan ke server. Periksa koneksi internet, lalu coba lagi.");
+                        await sbRpc("matabe_akun_hubung", { p_ref: ref, p_induk: induk }); await refresh();
+                        openDialog({ title: induk ? "Login Disatukan" : "Login Dipisahkan", message: induk ? "Guru memakai satu nama pengguna dan bisa memilih mapel setelah masuk. Jika sedang masuk, minta keluar lalu masuk lagi." : "Mapel ini sekarang belum punya akun login. Buat akunnya bila diperlukan." });
+                    } catch (e) { openDialog({ title: "Belum Berhasil", message: /PGRST202|^404/.test(String(e && e.message)) ? "Jalankan tahap6_multi_mapel.sql di Supabase lebih dulu." : pesan(e) }); }
+                } });
+            }
+            function satukan(ref, induk) {
+                const o = orang("guru", ref), u = orang("guru", induk), a = cari("guru", ref); if (!o || !u) return;
+                hubung(ref, induk, "Satukan Login?", o.name + " akan membuka " + o.subject + " dan " + u.subject + " dengan nama pengguna " + cari("guru", induk).nama_pengguna + "." + (a ? " Akun " + a.nama_pengguna + " dihapus dan tidak bisa dipakai lagi." : "") + " Soal, token, dan nilai tetap terpisah.");
+            }
+            function pisah(ref) { const o = orang("guru", ref); if (o) hubung(ref, "", "Pisahkan Login?", o.subject + " tidak lagi bisa dibuka dari akun ini. Soal dan nilainya tidak dihapus."); }
             function gambar() {
                 renderTeachersTable();
                 if (window.renderAdminProctors) renderAdminProctors();
@@ -4095,9 +4146,11 @@ Minimum version required to store current data is: `+i+`.
             function cell(peran, ref) {
                 if (!daftar) return '<span class="text-slate-400">…</span>';
                 const a = cari(peran, ref);
-                if (!a) return '<span class="px-2 py-0.5 rounded-md border text-[11px] font-bold bg-amber-50 border-amber-200 text-amber-800">Belum ada akun</span>';
+                const calon = peran === "guru" && !(a && a.induk) ? kembar(ref) : null, satu = calon ? '<button type="button" onclick="Akun.satukan(\'' + escapeHtml(ref) + "', '" + escapeHtml(calon.id) + '\')" class="block mt-1.5 px-2.5 py-1.5 rounded-lg border border-blue-300 bg-white hover:bg-blue-50 text-[11px] font-bold text-blue-800">Satukan login</button>' : "";
+                if (a && a.induk) return '<span class="font-semibold text-slate-800 block">' + escapeHtml(a.nama_pengguna) + '</span><span class="text-[11px] text-slate-500">Satu login dengan ' + escapeHtml((orang("guru", a.induk) || {}).subject || "mapel lain") + '</span><button type="button" onclick="Akun.pisah(\'' + escapeHtml(ref) + '\')" class="block mt-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700">Pisahkan</button>';
+                if (!a) return '<span class="px-2 py-0.5 rounded-md border text-[11px] font-bold bg-amber-50 border-amber-200 text-amber-800">Belum ada akun</span>' + satu;
                 return '<span class="font-semibold text-slate-800 block">' + escapeHtml(a.nama_pengguna) + '</span><span class="text-[11px] text-slate-500">' +
-                    (a.terakhir ? "Masuk " + escapeHtml(formatDateTimeId(a.terakhir)) : "Belum pernah masuk") + '</span><button type="button" onclick="Akun.reset(\'' + peran + "', '" + escapeHtml(ref) + '\')" title="Untuk yang lupa kata sandi atau kartunya hilang" class="block mt-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-900 whitespace-nowrap">Sandi baru</button>';
+                    (a.terakhir ? "Masuk " + escapeHtml(formatDateTimeId(a.terakhir)) : "Belum pernah masuk") + '</span><button type="button" onclick="Akun.reset(\'' + peran + "', '" + escapeHtml(ref) + '\')" title="Untuk yang lupa kata sandi atau kartunya hilang" class="block mt-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-900 whitespace-nowrap">Sandi baru</button>' + satu;
             }
 
             // 4 huruf dan 4 angka, misalnya "kmpt4827". Tanpa huruf atau angka yang mirip (l, o, 0, 1).
@@ -4140,6 +4193,7 @@ Minimum version required to store current data is: `+i+`.
                 $("pinModal").classList.add("flex");
             }
             function open(peran, ref) {
+                if ((cari(peran, ref) || {}).induk) ref = cari(peran, ref).induk;
                 const o = orang(peran, ref);
                 if (!o) return;
                 const a = cari(peran, ref);
@@ -4196,9 +4250,9 @@ Minimum version required to store current data is: `+i+`.
             }
 
             async function remove(peran, ref) {
-                if (!cari(peran, ref)) return;
+                const a = cari(peran, ref); if (!a) return;
                 delete daftar[kunci(peran, ref)];
-                try { await sbRpc("matabe_akun_hapus", { p_peran: peran, p_ref: ref }); }
+                try { await (a.induk ? sbRpc("matabe_akun_hubung", { p_ref: ref, p_induk: "" }) : sbRpc("matabe_akun_hapus", { p_peran: peran, p_ref: ref })); if (!a.induk) refresh(); }
                 catch (e) { openDialog({ title: "Akun Belum Terhapus", message: "Data dihapus, tetapi akun loginnya belum: " + pesan(e) }); }
             }
 
@@ -4244,7 +4298,7 @@ Minimum version required to store current data is: `+i+`.
             }
 
             /* ---- kartu login untuk beberapa akun sekaligus ---- */
-            function semuaOrang() { return teachers.map(o => ["guru", o]).concat(proctors.map(o => ["proktor", o])); }
+            function semuaOrang() { return teachers.filter(o => !(cari("guru", o.id) || {}).induk).map(o => ["guru", o]).concat(proctors.map(o => ["proktor", o])); }
             function kartu() {
                 if (!daftar) { openDialog({ title: "Daftar Akun Belum Dimuat", message: "Periksa koneksi internet, lalu muat ulang halaman." }); return; }
                 $("kartuAkunBody").innerHTML = semuaOrang().map(([p, o], i) => {
@@ -4316,7 +4370,7 @@ Minimum version required to store current data is: `+i+`.
                 a.href = url; a.download = "akun_mappatabe.csv"; document.body.appendChild(a); a.click(); a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
             }
-            return { refresh, cell, reset, kartu, pilih, hitungKartu, tutupKartu, buatKartu, salin, open, openSelf, close, submit, remove, createAll, togglePass: lihat, random: isiAcak, print, csv, closeResult };
+            return { satukan, pisah, refresh, cell, reset, kartu, pilih, hitungKartu, tutupKartu, buatKartu, salin, open, openSelf, close, submit, remove, createAll, togglePass: lihat, random: isiAcak, print, csv, closeResult };
         })();
 
         document.addEventListener("keydown", function (e) {
@@ -8654,13 +8708,18 @@ window.BackupManager = (function () {
     var k = document.createElement("div"); k.className = kartu.className;
     k.innerHTML = '<h3 class="font-heading text-sm font-bold text-slate-900 mb-3">Samakan dengan LONTARA</h3><p class="text-xs text-slate-500 leading-relaxed">Ambil daftar siswa aktif dari Buku Induk LONTARA, lalu bandingkan sebelum disimpan. SILIMA memakai sumber yang sama.</p><button type="button" class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer shadow-sm transition">Ambil dari LONTARA</button>';
     kartu.before(k);
-    k.querySelector("button").onclick = function () {
-        if (window.Lontara) { Lontara.mulai(); return; }
-        var b = this, s = document.createElement("script"); b.disabled = true; s.src = "aset/lontara.js?v=1";
-        s.onload = function () { b.disabled = false; Lontara.mulai(); };
+    function buka(b, mode) {
+        if (window.Lontara) { Lontara.mulai(mode); return; }
+        var s = document.createElement("script"); b.disabled = true; s.src = "aset/lontara.js?v=2";
+        s.onload = function () { b.disabled = false; Lontara.mulai(mode); };
         s.onerror = function () { b.disabled = false; s.remove(); openDialog({ title: "Gagal Dimuat", message: "Periksa koneksi internet, lalu coba lagi." }); };
         document.head.append(s);
-    };
+    }
+    k.querySelector("button").onclick = function () { buka(this, "siswa"); };
+    var pg = document.getElementById("adminPanel-teachers"), kg = pg && pg.querySelector(".bg-white.rounded-2xl"); if (!kg) return;
+    var d = document.createElement("div"); d.className = "mb-5 pb-5 border-b border-slate-200";
+    d.innerHTML = '<h3 class="font-heading text-sm font-bold text-slate-900 mb-3">Cocokkan dengan LONTARA</h3><p class="text-xs text-slate-500 leading-relaxed">Periksa guru, mapel, dan kelasnya memakai data pembelajaran LONTARA. Mapel yang sudah punya guru di sini tidak diganti.</p><button type="button" class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer shadow-sm transition">Ambil dari LONTARA</button>';
+    kg.prepend(d); d.querySelector("button").onclick = function () { buka(this, "guru"); };
 })();
 
 /* ===== Menu Perangkat Ajar (guru). Berkasnya baru dimuat saat menu dibuka. ===== */
