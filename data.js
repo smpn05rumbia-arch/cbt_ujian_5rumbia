@@ -6984,13 +6984,13 @@ Minimum version required to store current data is: `+i+`.
 
 /* =========================================================================
    MODUL PENJAGA UJIAN
-   - Deteksi pindah tab / jendela / keluar layar penuh (batas 3 pelanggaran, lebih dari itu auto-kumpul)
+   - Deteksi pindah tab / jendela / keluar layar penuh (3 kali peringatan, mulai yang ke-4 ujian dihentikan dan perlu PIN proktor; hitungan tidak direset)
    - Blok salin, tempel, klik kanan, dan pintasan DevTools / cetak selama ujian
    - Satu sesi aktif per siswa (antar tab di browser yang sama + antar perangkat via Supabase)
    ========================================================================= */
 window.ExamGuard = (function () {
     "use strict";
-    var LIMIT = 3;          // pelanggaran yang ditoleransi; yang ke-4 mengumpulkan ujian otomatis
+    var LIMIT = 3;          // peringatan yang ditoleransi; mulai yang ke-4 ujian dihentikan sampai proktor memasukkan PIN
     var HB_MS = 20000;      // interval detak sesi
     var el = function (id) { return document.getElementById(id); };
     var docEl = document.documentElement;
@@ -7064,9 +7064,17 @@ window.ExamGuard = (function () {
             '<input type="password" id="guardPw" autocomplete="off" placeholder="Minta proktor memasukkan PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm tracking-widest focus:bg-white focus:border-blue-600 outline-none">' +
             '<p id="guardPwErr" class="hidden mt-1.5 text-xs font-semibold text-rose-600"></p></div>' +
             '<button type="button" id="guardBtn" class="mt-5 w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition"></button>' +
+            '<button type="button" id="guardKumpul" class="hidden mt-3 w-full py-3 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold"></button>' +
             '</div>';
         document.body.appendChild(o);
         el("guardBtn").addEventListener("click", resume);
+        // Dipakai bila proktor tidak mengizinkan siswa melanjutkan. Perlu ditekan dua kali.
+        el("guardKumpul").addEventListener("click", function () {
+            if (unlocking || examFinished) return;
+            if (!this.dataset.yakin) { this.dataset.yakin = "1"; this.textContent = "Tekan sekali lagi untuk mengakhiri ujian"; return; }
+            log.push({ t: Date.now(), r: "Ujian diakhiri dari layar terkunci" });
+            finishExam(true);
+        });
         el("guardPw").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); resume(); } });
     }
 
@@ -7078,8 +7086,8 @@ window.ExamGuard = (function () {
             t.textContent = "Peringatan: Pelanggaran ke-" + count + " dari " + LIMIT;
             m.textContent = reason + ". Dilarang meninggalkan halaman ujian. Waktu ujian tetap berjalan.";
             meta = count >= LIMIT
-                ? "Ini batas terakhir. Pelanggaran berikutnya akan mengumpulkan ujian Anda secara otomatis."
-                : "Sisa toleransi: " + (LIMIT - count) + " kali. Lebih dari " + LIMIT + " pelanggaran, ujian dikumpulkan otomatis.";
+                ? "Ini peringatan terakhir. Pada pelanggaran berikutnya ujian dihentikan dan hanya bisa dilanjutkan dengan PIN proktor."
+                : "Sisa toleransi: " + (LIMIT - count) + " kali. Setelah itu ujian dihentikan dan perlu PIN proktor.";
         } else if (kind === "fullscreen") {
             t.textContent = "Lanjutkan Ujian";
             m.textContent = "Ujian harus dikerjakan dalam mode layar penuh. Klik tombol di bawah untuk melanjutkan.";
@@ -7102,9 +7110,16 @@ window.ExamGuard = (function () {
         pw.classList.toggle("hidden", !pwNeeded);
         pwErr.classList.add("hidden");
         pwIn.value = "";
+        var k = el("guardKumpul");
+        k.classList.toggle("hidden", !pwNeeded);
+        k.textContent = "Kumpulkan jawaban sekarang";
+        k.dataset.yakin = "";
         if (pwNeeded) {
-            m.textContent = reason + ". Layar ujian DIKUNCI. Panggil pengawas atau guru untuk memasukkan PIN sebelum Anda bisa melanjutkan. Waktu ujian tetap berjalan.";
-            b.textContent = "Buka Kunci & Lanjutkan";
+            t.textContent = "Ujian Dihentikan: Pelanggaran ke-" + count;
+            m.textContent = reason + ". Panggil proktor. Ujian hanya bisa dilanjutkan dengan PIN proktor, dan waktu tetap berjalan.";
+            x.textContent = "Jawaban Anda tetap tersimpan. Jumlah pelanggaran tidak dihapus, jadi pelanggaran berikutnya langsung menghentikan ujian lagi.";
+            x.classList.remove("hidden");
+            b.textContent = "Lanjutkan Ujian";
         }
         var o = el("guardOverlay");
         o.classList.remove("hidden");
@@ -7183,15 +7198,14 @@ window.ExamGuard = (function () {
     function lepasKunci() {
         if (!active()) return;
         var alasan = "Anda melepas kunci layar aplikasi ujian";
-        if (!pending) { violation(alasan, true, true); return; }
-        // Sudah tercatat sebagai satu pelanggaran (misalnya pindah aplikasi): cukup naikkan menjadi wajib PIN.
+        if (!pending) { violation(alasan, true); return; }
+        // Sudah dihitung sebagai satu pelanggaran (misalnya pindah aplikasi): cukup dicatat. Layar dikunci lagi saat siswa melanjutkan.
         log.push({ t: Date.now(), r: alasan });
-        showOverlay("violation", alasan, true);
         setTimeout(beat, 200);
     }
 
     /* ---------- Pelanggaran ---------- */
-    function violation(reason, force, needPw) {
+    function violation(reason, force) {
         if (!active() || pending) return false;
         if (!force && Date.now() < ignoreUntil) return false;
         count++;
@@ -7199,17 +7213,8 @@ window.ExamGuard = (function () {
         updateBadge();
         saveExamSession();
         setTimeout(beat, 200);
-        if (count > LIMIT) {
-            auto = true;
-            finishExam(true);
-            openDialog({
-                title: "Ujian Dikumpulkan Otomatis",
-                message: "Anda melakukan pelanggaran sebanyak " + count + " kali (batas " + LIMIT + " kali), sehingga jawaban Anda dikumpulkan otomatis. Hubungi guru atau pengawas jika ada kendala."
-            });
-            return true;
-        }
         pending = true;
-        showOverlay("violation", reason, needPw);
+        showOverlay("violation", reason, count > LIMIT);
         return false;
     }
 
@@ -7220,7 +7225,7 @@ window.ExamGuard = (function () {
         violation("Jendela ujian kehilangan fokus (membuka jendela atau aplikasi lain)");
     });
     function onFsChange() {
-        if (!inFs()) violation("Anda keluar dari mode layar penuh", false, true);
+        if (!inFs()) violation("Anda keluar dari mode layar penuh");
     }
     document.addEventListener("fullscreenchange", onFsChange);
     document.addEventListener("webkitfullscreenchange", onFsChange);
@@ -7318,6 +7323,12 @@ window.ExamGuard = (function () {
         setTimeout(beat, 300);
         if (APP) APP.mulai();
         if (opts && opts.reload) return violation("Halaman ujian dimuat ulang atau ditutup sementara", true);
+        if (count > LIMIT) {
+            // Masuk lagi (misalnya dari HP lain) sesudah batas terlampaui: tetap perlu PIN, hitungan tidak ditambah.
+            pending = true;
+            showOverlay("violation", "Batas pelanggaran sudah terlampaui sebelumnya", true);
+            return false;
+        }
         if (APP && !APP.terkunci()) { pending = true; showOverlay("kunci"); }
         if (fsOK && !inFs()) { pending = true; showOverlay("fullscreen"); }
         return false;
@@ -7966,7 +7977,7 @@ window.Monitor = (function () {
     var D = null, sub = "kop", timer = null;
 
     var SOP_DEF = {
-        peserta: "Peserta hadir 15 menit sebelum ujian dimulai dan duduk sesuai ruang & nomor yang ditentukan.\nPeserta membawa kartu peserta dan perangkat yang sudah diisi daya penuh.\nPeserta login dengan NISN dan token yang diberikan proktor/pengawas; token tidak boleh dibagikan.\nSelama ujian layar harus tetap penuh; dilarang membuka tab/aplikasi lain, menekan tombol Esc, atau berpindah layar.\nPelanggaran lebih dari 3 kali menyebabkan ujian otomatis dikumpulkan.\nJika layar terkunci karena tidak sengaja, peserta mengangkat tangan dan menunggu proktor memasukkan PIN buka-kunci.\nDilarang bekerja sama, menyontek, atau memotret/menyalin soal.\nPeserta menekan tombol Kumpulkan setelah selesai dan menunggu izin pengawas sebelum meninggalkan ruang.",
+        peserta: "Peserta hadir 15 menit sebelum ujian dimulai dan duduk sesuai ruang & nomor yang ditentukan.\nPeserta membawa kartu peserta dan perangkat yang sudah diisi daya penuh.\nPeserta login dengan NISN dan token yang diberikan proktor/pengawas; token tidak boleh dibagikan.\nSelama ujian layar harus tetap penuh; dilarang membuka tab/aplikasi lain, menekan tombol Esc, atau berpindah layar.\nPelanggaran lebih dari 3 kali menyebabkan ujian dihentikan dan hanya dapat dilanjutkan dengan PIN proktor; jumlah pelanggaran tidak dihapus.\nJika ujian dihentikan, peserta mengangkat tangan dan menunggu proktor memasukkan PIN buka-kunci.\nDilarang bekerja sama, menyontek, atau memotret/menyalin soal.\nPeserta menekan tombol Kumpulkan setelah selesai dan menunggu izin pengawas sebelum meninggalkan ruang.",
         pengawas: "Pengawas/proktor tiba 30 menit sebelum ujian, memeriksa perangkat dan kehadiran peserta.\nPengawas membagikan token ujian pada saat ujian dimulai, bukan sebelumnya.\nPengawas memantau layar Monitor Pengerjaan dan mencatat peserta yang bermasalah.\nPIN buka-kunci hanya dimasukkan oleh proktor setelah memastikan penyebab layar terkunci; PIN tidak diberitahukan kepada peserta.\nPengawas mengisi daftar hadir dan berita acara pelaksanaan ujian.\nPengawas tidak membantu menjawab soal atau meninggalkan ruang tanpa digantikan.",
         teknis: "Cek koneksi internet dan perangkat sebelum ujian; sediakan perangkat cadangan.\nJika koneksi putus, peserta login ulang di perangkat yang sama; jawaban sebelumnya tetap tersimpan.\nJika perangkat rusak, proktor memindahkan peserta ke perangkat cadangan dan mencatat di berita acara.\nPerpanjangan waktu hanya atas persetujuan ketua panitia dan dicatat di berita acara.\nSetelah ujian, proktor memastikan seluruh peserta berstatus Selesai di Monitor Pengerjaan sebelum ruang ditutup."
     };

@@ -534,11 +534,11 @@
                 </section>
 
                 <section class="rules-warn">
-                    <h4 class="rules-h">Jika Anda keluar dari layar penuh</h4>
+                    <h4 class="rules-h">Jika ujian dihentikan</h4>
                     <ol class="rules-steps">
-                        <li><span class="rules-no">1</span><span>Layar ujian langsung <strong>terkunci</strong> dan kejadian ini dihitung sebagai satu pelanggaran.</span></li>
-                        <li><span class="rules-no">2</span><span>Angkat tangan dan panggil pengawas atau guru. <strong>Hanya pengawas</strong> yang bisa memasukkan PIN untuk membuka kunci.</span></li>
-                        <li><span class="rules-no">3</span><span>Setelah kunci terbuka, ujian dilanjutkan kembali dalam layar penuh dan jawaban Anda tetap tersimpan.</span></li>
+                        <li><span class="rules-no">1</span><span>Mulai pelanggaran ke-4, layar ujian <strong>dihentikan</strong>. Jawaban Anda tetap tersimpan.</span></li>
+                        <li><span class="rules-no">2</span><span>Angkat tangan dan panggil pengawas atau guru. <strong>Hanya pengawas</strong> yang bisa memasukkan PIN untuk melanjutkan.</span></li>
+                        <li><span class="rules-no">3</span><span>Hitungan pelanggaran tidak dihapus. Jika melanggar lagi, ujian langsung dihentikan lagi.</span></li>
                     </ol>
                 </section>
 
@@ -548,7 +548,7 @@
                     <div class="rules-meter" aria-hidden="true">
                         <span class="m ok">1</span><span class="m ok">2</span><span class="m ok">3</span><span class="m stop">4</span>
                     </div>
-                    <p class="text-sm text-slate-600 leading-relaxed">Pelanggaran 1 sampai 3 berupa peringatan. Pada pelanggaran ke-4, jawaban Anda <strong>dikumpulkan otomatis</strong> dan ujian berakhir.</p>
+                    <p class="text-sm text-slate-600 leading-relaxed">Pelanggaran 1 sampai 3 berupa peringatan. Pada pelanggaran ke-4, ujian <strong>dihentikan</strong> dan hanya bisa dilanjutkan dengan PIN proktor.</p>
                 </section>
 
                 <section>
@@ -1950,7 +1950,7 @@
             if (document.activeElement === b) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
         }
     </script>
-    <script src="data.js?v=7"></script>
-    <script src="impor.js?v=7"></script>
+    <script src="data.js?v=8"></script>
+    <script src="impor.js?v=8"></script>
 </body>
 </html>
