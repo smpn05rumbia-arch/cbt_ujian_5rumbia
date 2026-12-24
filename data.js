@@ -8666,7 +8666,7 @@ window.BackupManager = (function () {
 /* ===== Menu Perangkat Ajar (guru). Berkasnya baru dimuat saat menu dibuka. ===== */
 (function () {
     "use strict";
-    var $ = function (id) { return document.getElementById(id); }, V = "5", janji = null;
+    var $ = function (id) { return document.getElementById(id); }, V = "6", janji = null, tuju = "";
     var nav = document.querySelector('nav[aria-label="Menu Guru"]'), akhir = $("teacherPanel-monitor");
     if (!nav || !akhir) return;
     var btn = document.createElement("button");
@@ -8674,6 +8674,16 @@ window.BackupManager = (function () {
     btn.setAttribute("onclick", "switchTeacherTab('modul')");
     btn.innerHTML = '<svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10.5 5.4 8.3 5 5 5v13c3.3 0 5.5.4 7 1.5 1.5-1.1 3.700-1.5 7-1.5V5c-3.3 0-5.5.4-7 1.5zm0 0v13"/></svg><span class="pjg">Perangkat ajar</span><span class="pdk">Ajar</span>';
     nav.insertBefore(btn, nav.querySelector(".nav-sep"));
+    var LANGKAH = window.LANGKAH_AJAR = [["cp", "CP"], ["tp", "TP"], ["hari", "Hari efektif"], ["atp", "ATP"], ["kktp", "KKTP"], ["prota", "Prota"], ["promes", "Promes"], ["modul", "Modul ajar"], ["koku", "Kokurikuler"], ["soal", "Buat soal dengan AI"]];
+    var sub = document.createElement("div"); sub.className = "sub-ajar"; sub.hidden = true; sub.setAttribute("role", "group"); sub.setAttribute("aria-label", "Langkah perangkat ajar");
+    sub.innerHTML = LANGKAH.map(function (l, i) { return '<button type="button" data-tab="' + l[0] + '"><i>' + (i + 1) + "</i>" + l[1] + "</button>"; }).join("");
+    btn.after(sub);
+    sub.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (window.ModulAjar) ModulAjar.buka(b.dataset.tab); else { tuju = b.dataset.tab; tandai(tuju); } });
+    function tandai(k) { sub.querySelectorAll("button").forEach(function (b) { if (b.dataset.tab === k) { b.setAttribute("aria-current", "step"); if (!sub.hidden && b.offsetParent) b.scrollIntoView({ block: "nearest" }); } else b.removeAttribute("aria-current"); }); }
+    document.addEventListener("langkah-ajar", function (e) { tandai(e.detail); });
+    var gaya = document.createElement("style");
+    gaya.textContent = ".sub-ajar{display:none}@media(min-width:1024px){.sub-ajar:not([hidden]){display:grid;gap:2px;margin:2px 0 6px 22px;padding-left:10px;border-left:1px solid #34456d}.side-collapsed .sub-ajar{display:none!important}.sub-ajar button{display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 10px;border:0;border-radius:8px;background:transparent;color:#cbd5e1;font-size:14px;font-weight:500;text-align:left;cursor:pointer}.sub-ajar button:not([aria-current]):hover{background:rgba(255,255,255,.08);color:#fff}.sub-ajar i{font-style:normal;font-size:13px;font-weight:700;min-width:18px;text-align:right;color:#94a3b8}.sub-ajar [aria-current]{background:#1d4ed8;color:#fff;font-weight:700}.sub-ajar [aria-current] i{color:#fff}}";
+    document.head.append(gaya);
     var panel = document.createElement("div"), isi = document.createElement("div");
     panel.id = "teacherPanel-modul"; panel.className = "hidden"; panel.append(isi); akhir.after(panel);
 
@@ -8691,10 +8701,10 @@ window.BackupManager = (function () {
     window.switchTeacherTab = function (tab) {
         asli.apply(this, arguments);
         btn.className = tab === "modul" ? "nav-item active" : "nav-item";
-        panel.classList.toggle("hidden", tab !== "modul");
+        panel.classList.toggle("hidden", tab !== "modul"); sub.hidden = tab !== "modul";
         if (tab !== "modul") return;
         if (!window.ModulAjar) isi.textContent = "Memuat perangkat ajar…";
-        muat().then(function () { if (isi.textContent === "Memuat perangkat ajar…") isi.textContent = ""; ModulAjar.tampil(isi); })
+        muat().then(function () { if (isi.textContent === "Memuat perangkat ajar…") isi.textContent = ""; ModulAjar.tampil(isi, tuju); tuju = ""; })
             .catch(function (e) { console.error(e); isi.textContent = "Perangkat ajar gagal dimuat. Periksa koneksi internet, lalu buka menu ini lagi."; });
     };
 })();

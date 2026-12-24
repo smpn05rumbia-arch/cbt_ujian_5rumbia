@@ -119,7 +119,7 @@
             `<h2>4. Asesmen</h2>${tabel(["Waktu", "Teknik", "Dipakai untuk"], s.asesmen)}<h3>Rubrik</h3>${tabel(["Kriteria", "1: Perlu bimbingan", "2: Berkembang", "3: Cakap", "4: Mahir"], s.rubrik)}<p>Nilai = jumlah skor dibagi ${s.rubrik.length * 4}, lalu dikalikan 100.</p><h3>Ketercapaian dan tindak lanjut</h3>${tabel(["Nilai", "Arti", "Tindak lanjut"], INTERVAL)}<p>Batas nilai ini contoh. Sesuaikan dengan kesepakatan sekolah.</p><h3>Remedial dan pengayaan</h3>${tabel(["Tujuan yang belum tercapai", "Kegiatan", "Dinilai ulang dengan"], s.remedial)}<p><strong>Pengayaan:</strong> ${s.pengayaan}</p>` +
             `<h3>Refleksi guru</h3>${daftar(["Apakah semua murid mendapat kesempatan belajar yang cukup?", "Bagian mana yang waktunya kurang atau berlebih?", "Siapa yang perlu didampingi pada pertemuan berikutnya?"], "ol")}<h3>Jurnal mengajar</h3>${tabel(["Tanggal", "Pertemuan", "Hadir", "Tercapai", "Kendala dan tindak lanjut"], w.pertemuan.map(p => ["", p.no, "", "", ""]))}` +
             `<table class="ttd"><tr><td>Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>${titik(d.kepsek)}</strong><br>NIP ${titik(d.nipKepsek)}</td><td>${titik(d.tempat)}<br>Guru ${esc(d.mapel.s)}<br><br><br><br><strong>${titik(d.guru)}</strong><br>NIP ${titik(d.nip)}</td></tr></table>` +
-            `<h2>Lampiran 1. Bahan bacaan murid</h2>${s.bacaan ? s.bacaan.replace("{gambar}", s.gambar ? `<div class="gbr">${GBR[s.gambar]()}</div>` : "") : "<p>Belum tersedia untuk materi ini. Gunakan tab <strong>Prompt modul</strong> untuk menyusunnya, lalu tempel di sini setelah diperiksa.</p>"}` +
+            `<h2>Lampiran 1. Bahan bacaan murid</h2>${s.bacaan ? s.bacaan.replace("{gambar}", s.gambar ? `<div class="gbr">${GBR[s.gambar]()}</div>` : "") : "<p>Belum tersedia untuk materi ini. Susun dengan bantuan AI, lalu tempel di sini setelah diperiksa.</p>"}` +
             `<h2>Lampiran 2. LKPD</h2><p>Nama atau kelompok: ........................................ Kelas: ............</p>${s.lkpd}<h4>Refleksi 3-2-1</h4>${daftar(["3 hal yang saya pelajari: ........................................", "2 hal yang membantu saya belajar: ........................................", "1 hal yang akan saya perbaiki: ........................................"])}`;
     }
 
@@ -381,8 +381,8 @@ KETENTUAN
         },
         atp(d) {
             const a = alur(S.semester), n = a.baris.length;
-            return `${a.jumlah > a.ada ? `<div class="catatan alat">Alur ini memerlukan ${a.jumlah} minggu, sedangkan yang tersedia ${a.ada} minggu. Kurangi minggunya, atau hilangkan centang materi yang tidak diajarkan di tab TP.</div>` : a.jumlah < a.ada ? `<div class="catatan alat">Masih ada ${a.ada - a.jumlah} minggu efektif yang belum terpakai.</div>` : ""}${kepala(d, "ALUR TUJUAN PEMBELAJARAN", S.semester)}<table><tr><th>Kode</th><th>Materi</th><th>Tujuan pembelajaran</th><th>Dimensi profil lulusan</th><th>Asesmen</th><th>Minggu</th><th>JP</th><th class="alat">Urutan</th></tr>${a.baris.map((b, i) => `<tr><td>${b.kode}</td><td><strong>${esc(b.m[1])}</strong><br>${esc(b.m[2])}</td>${sunt("tp", b.id, b.tp)}<td>${DIM[S.key].join(", ")}</td><td>${S.key === "pjok" && !/^Kesehatan/.test(b.m[1]) ? "Unjuk kerja dan pengamatan" : "Tes tertulis dan penilaian hasil kerja"}</td><td><input type="number" min="0" max="20" data-m="${esc(b.id)}" value="${b.minggu}" aria-label="Minggu untuk ${esc(b.m[1])}"></td><td>${b.jp}</td><td class="alat atur"><button type="button" data-g="naik" data-id="${esc(b.id)}" ${i ? "" : "disabled"} aria-label="Naikkan">↑</button><button type="button" data-g="turun" data-id="${esc(b.id)}" ${i < n - 1 ? "" : "disabled"} aria-label="Turunkan">↓</button></td></tr>`).join("")}<tr><td></td><td><strong>Jumlah</strong></td><td></td><td></td><td></td><td><strong>${a.jumlah}</strong></td><td><strong>${a.jumlah * jpm()}</strong></td><td class="alat"></td></tr></table><p>Cadangan ${a.cad} minggu untuk remedial, pengayaan, atau hari libur yang mengenai jadwal.</p>
-            <div class="alat aksi"><button type="button" data-g="keTp">Pilih tujuan untuk ATP</button><button type="button" data-g="rata">Bagi ulang minggu otomatis</button></div>${a.buang.length ? `<p class="alat">${a.buang.length} tujuan tidak dipakai. Lihat di tab TP.</p>` : ""}${kaki(d)}`;
+            return `${a.jumlah > a.ada ? `<div class="catatan alat">Alur ini memerlukan ${a.jumlah} minggu, sedangkan yang tersedia ${a.ada} minggu. Kurangi minggunya, atau hilangkan centang materi yang tidak diajarkan di menu TP.</div>` : a.jumlah < a.ada ? `<div class="catatan alat">Masih ada ${a.ada - a.jumlah} minggu efektif yang belum terpakai.</div>` : ""}${kepala(d, "ALUR TUJUAN PEMBELAJARAN", S.semester)}<table><tr><th>Kode</th><th>Materi</th><th>Tujuan pembelajaran</th><th>Dimensi profil lulusan</th><th>Asesmen</th><th>Minggu</th><th>JP</th><th class="alat">Urutan</th></tr>${a.baris.map((b, i) => `<tr><td>${b.kode}</td><td><strong>${esc(b.m[1])}</strong><br>${esc(b.m[2])}</td>${sunt("tp", b.id, b.tp)}<td>${DIM[S.key].join(", ")}</td><td>${S.key === "pjok" && !/^Kesehatan/.test(b.m[1]) ? "Unjuk kerja dan pengamatan" : "Tes tertulis dan penilaian hasil kerja"}</td><td><input type="number" min="0" max="20" data-m="${esc(b.id)}" value="${b.minggu}" aria-label="Minggu untuk ${esc(b.m[1])}"></td><td>${b.jp}</td><td class="alat atur"><button type="button" data-g="naik" data-id="${esc(b.id)}" ${i ? "" : "disabled"} aria-label="Naikkan">↑</button><button type="button" data-g="turun" data-id="${esc(b.id)}" ${i < n - 1 ? "" : "disabled"} aria-label="Turunkan">↓</button></td></tr>`).join("")}<tr><td></td><td><strong>Jumlah</strong></td><td></td><td></td><td></td><td><strong>${a.jumlah}</strong></td><td><strong>${a.jumlah * jpm()}</strong></td><td class="alat"></td></tr></table><p>Cadangan ${a.cad} minggu untuk remedial, pengayaan, atau hari libur yang mengenai jadwal.</p>
+            <div class="alat aksi"><button type="button" data-g="keTp">Pilih tujuan untuk ATP</button><button type="button" data-g="rata">Bagi ulang minggu otomatis</button></div>${a.buang.length ? `<p class="alat">${a.buang.length} tujuan tidak dipakai. Lihat di menu TP.</p>` : ""}${kaki(d)}`;
         },
         kktp(d) {
             return `${kepala(d, "KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN", S.semester)}<h2>1. Interval nilai</h2>${tabel(["Nilai", "Kategori", "Tindak lanjut"], INTERVAL)}<h2>2. Kriteria tiap tujuan</h2><table><tr><th>Kode dan tujuan</th>${INTERVAL.map(i => `<th>${i[0]}</th>`).join("")}</tr>${alur(S.semester).baris.map(b => `<tr><td><strong>${b.kode}</strong> ${esc(besar(b.tp))}</td>${kriteria(b.m).map((t, i) => sunt("kk", b.id + "|" + i, t)).join("")}</tr>`).join("")}</table><p>Batas nilai ini contoh. Sesuaikan dengan kesepakatan sekolah.</p>${kaki(d)}`;
@@ -404,7 +404,7 @@ KETENTUAN
             a.baris.forEach(b => { for (let i = 0; i < b.minggu; i++) { const w = ef[p++]; if (w) isi[w.w] = b.id; } });
             const lebih = p > ef.length;
             const sel = (id) => k.M.map(x => x.efektif ? `<td class="mg${isi[x.w] === id ? " isi" : ""}">${isi[x.w] === id ? jp : ""}</td>` : `<td class="mg mati"></td>`).join("");
-            return `${lebih ? `<div class="catatan alat">Alur melebihi minggu efektif, jadi sebagian jam tidak tergambar. Atur ulang minggunya di tab ATP.</div>` : ""}${kepala(d, "PROGRAM SEMESTER", S.semester)}<table class="promes"><tr><th></th><th></th><th></th>${k.bulan.map(b => `<th class="mg" colspan="${b.m.length}">${b.m.length > 1 ? BLN[b.bln] : BLN[b.bln].slice(0, 3)}</th>`).join("")}</tr><tr><th>Kode</th><th>Materi</th><th>JP</th>${k.bulan.map(b => b.m.map((_, i) => `<th class="mg">${i + 1}</th>`).join("")).join("")}</tr>${a.baris.map(b => `<tr><td>${b.kode}</td><td>${esc(b.m[1])}</td><td>${b.jp}</td>${sel(b.id)}</tr>`).join("")}<tr><td></td><td>Cadangan</td><td>${a.cad * jp}</td>${k.M.map(x => { const c = x.efektif && ef.indexOf(x) >= p && ef.indexOf(x) < p + a.cad; return `<td class="mg${x.efektif ? c ? " isi" : "" : " mati"}">${c ? jp : ""}</td>`; }).join("")}</tr></table>
+            return `${lebih ? `<div class="catatan alat">Alur melebihi minggu efektif, jadi sebagian jam tidak tergambar. Atur ulang minggunya di menu ATP.</div>` : ""}${kepala(d, "PROGRAM SEMESTER", S.semester)}<table class="promes"><tr><th></th><th></th><th></th>${k.bulan.map(b => `<th class="mg" colspan="${b.m.length}">${b.m.length > 1 ? BLN[b.bln] : BLN[b.bln].slice(0, 3)}</th>`).join("")}</tr><tr><th>Kode</th><th>Materi</th><th>JP</th>${k.bulan.map(b => b.m.map((_, i) => `<th class="mg">${i + 1}</th>`).join("")).join("")}</tr>${a.baris.map(b => `<tr><td>${b.kode}</td><td>${esc(b.m[1])}</td><td>${b.jp}</td>${sel(b.id)}</tr>`).join("")}<tr><td></td><td>Cadangan</td><td>${a.cad * jp}</td>${k.M.map(x => { const c = x.efektif && ef.indexOf(x) >= p && ef.indexOf(x) < p + a.cad; return `<td class="mg${x.efektif ? c ? " isi" : "" : " mati"}">${c ? jp : ""}</td>`; }).join("")}</tr></table>
             <p>Kolom abu-abu adalah minggu tidak efektif:</p>${daftar(k.M.filter(x => !x.efektif).map(x => `${pendek(x.w)} sampai ${pendek(geser(x.w, S.hari - 1))}: ${esc(x.ket)}`))}${kaki(d)}`;
         }
     };
@@ -460,6 +460,8 @@ KETENTUAN
     }
 
     DOK.koku = dokKo;
+    /* Urutan ini juga dipakai menu kiri (data.js). */
+    const LANGKAH = window.LANGKAH_AJAR, posisi = () => LANGKAH.findIndex(l => l[0] === (tab === "pmodul" ? "modul" : tab));
     const NAMADOK = { cp: "CP", tp: "TP", atp: "ATP", kktp: "KKTP", hari: "Hari efektif", prota: "Prota", promes: "Promes", koku: "Kokurikuler" }, LANSKAP = { atp: 1, kktp: 1, promes: 1 };
     /* Salinan bersih untuk Word dan cetak: alat dibuang, isian angka menjadi teks. */
     function bersihDok(el, nama) {
@@ -504,6 +506,9 @@ KETENTUAN
     .dok-modul .lepas td{color:#64748b;background:#f8fafc}.dok-modul td input[type=checkbox],.mj .cek input{width:22px;height:22px;min-height:0;margin:0;display:block;accent-color:#1d4ed8;flex:none}.dok-modul .hitung{font-size:14px;font-weight:600;color:#475569}
     .mj fieldset{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px}.mj legend{font-size:13px;font-weight:600;color:#334155;margin-bottom:6px}.mj .cek{display:flex;gap:8px;align-items:center;min-height:42px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
     .mj .contoh{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.mj .contoh button{text-align:left;padding:14px;border:1px solid #94a3b8;border-radius:12px;background:#fff;cursor:pointer}.mj .contoh button:hover{border-color:#1d4ed8;background:#eff6ff}.mj .contoh span{display:block;font-size:14px;color:#475569;margin-top:2px}
+    .mj label.langkah-hp{display:none;margin:0;width:100%}.side-collapsed + main .mj label.langkah-hp{display:block;max-width:360px}
+    .mj .lanjut{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:18px}.mj .lanjut button{min-height:46px;padding:0 18px;border:1px solid #94a3b8;border-radius:10px;background:#fff;font-weight:600;font-size:15px;cursor:pointer}.mj .lanjut .utama{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+    @media(max-width:1023px){.mj label.langkah-hp{display:block}.mj .lanjut button{flex:1 1 200px}}
     .mj .mingguan{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 14px}.mj .mingguan label{font-size:13px;font-weight:600;color:#334155}.mj .mingguan .mati{background:none}.mj .mingguan .mati input{background:#f1f5f9;border-color:#64748b}
     @media print{.dok-modul+.dok-modul{break-before:page}.dok-modul .mati,.dok-modul .isi{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
     @media(max-width:1023px){.mj{grid-template-columns:minmax(0,1fr)}}
@@ -633,16 +638,18 @@ KETENTUAN
     function gambarForm() { const sv = tab === "modul" && S.id && isiL(modulK()); if (sv) ["pertemuan", "jp", "menit"].forEach(k => { if (sv[k]) S[k] = sv[k]; }); box.querySelector("[data-form]").innerHTML = form(); const w = S.jp * S.menit, t = box.querySelector("[data-total]"); box.firstElementChild.classList.toggle("luas", RENCANA()); if (t) t.textContent = `Total ${S.pertemuan} x ${w} menit = ${S.pertemuan * w} menit.`; }
     function gambar() {
         const d = data(), p = box.querySelector("[data-panel]");
-        box.querySelectorAll("[data-tab]").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-pressed", b.dataset.tab === tab); });
+        const li = posisi(), sb = LANGKAH[li - 1], sd = LANGKAH[li + 1]; box.querySelector("[data-langkah]").value = LANGKAH[li][0];
+        box.querySelector(".lanjut").innerHTML = (sb ? `<button type="button" data-tab="${sb[0]}">Sebelumnya: ${sb[1]}</button>` : "<span></span>") + (sd ? `<button type="button" class="utama" data-tab="${sd[0]}">Lanjut: ${sd[1]}</button>` : "");
+        document.dispatchEvent(new CustomEvent("langkah-ajar", { detail: LANGKAH[li][0] }));
         if (DOK[tab]) {
             p.innerHTML = `<div class="aksi"><button type="button" class="utama" data-a="wordDok">Unduh Word</button><button type="button" data-a="cetakDok">Cetak</button><button type="button" data-a="semua">Unduh semua perangkat</button></div><p class="total">${{ hari: "Perubahan di sini langsung dipakai ATP, prota, dan promes.", prota: "Disusun otomatis dari ATP.", promes: "Disusun otomatis dari ATP dan minggu efektif.", tp: "Klik isi kolom Murid mampu untuk mengubahnya. Perubahan tersimpan otomatis." }[tab] || "Klik isi kolom untuk mengubahnya. Perubahan tersimpan otomatis."}</p><div class="kotak" id="lembarModul"><div class="dok-modul" data-dok>${DOK[tab](d)}</div></div>`;
         } else if (tab === "modul") {
             sunting = false; const sv = isiL(modulK());
-            p.innerHTML = (sv ? `<div class="catatan">Ini modul yang sudah Anda ubah${sv.waktu ? " pada " + new Date(sv.waktu).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : ""}. <button type="button" class="pakai" data-g="ulang">Susun ulang dari awal</button></div>` : "") + (d.isi.umum && !sv ? `<div class="catatan"><strong>Isi umum.</strong> Bahan bacaan dan LKPD khusus untuk materi ini belum disusun. Lengkapi dengan tab Prompt modul, atau pilih materi bertanda "lengkap".</div>` : "") +
+            p.innerHTML = (sv ? `<div class="catatan">Ini modul yang sudah Anda ubah${sv.waktu ? " pada " + new Date(sv.waktu).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : ""}. <button type="button" class="pakai" data-g="ulang">Susun ulang dari awal</button></div>` : "") + (d.isi.umum && !sv ? `<div class="catatan"><strong>Isi umum.</strong> Bahan bacaan dan LKPD khusus untuk materi ini belum disusun. Lengkapi dengan tombol Lengkapi dengan AI, atau pilih materi bertanda "lengkap".</div>` : "") +
                 (d.jad.kurang.length && !sv ? `<div class="catatan">Waktunya belum cukup untuk ${d.jad.kurang.map(t => "TP" + t).join(" dan ")}. Tambah pertemuan atau JP, atau hapus tujuan itu dari modul.</div>` : "") +
-                `<div class="aksi"><button type="button" class="utama" data-a="word">Unduh Word</button><button type="button" data-a="cetak">Cetak</button></div><p class="total">Klik teks mana pun untuk mengubahnya. Perubahan tersimpan otomatis.</p><div class="kotak" id="lembarModul"><div class="dok-modul" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Isi modul ajar">${sv ? aman(sv.html) : modul(d)}</div></div>`;
+                `<div class="aksi"><button type="button" class="utama" data-a="word">Unduh Word</button><button type="button" data-a="cetak">Cetak</button><button type="button" data-tab="pmodul">Lengkapi dengan AI</button></div><p class="total">Klik teks mana pun untuk mengubahnya. Perubahan tersimpan otomatis.</p><div class="kotak" id="lembarModul"><div class="dok-modul" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Isi modul ajar">${sv ? aman(sv.html) : modul(d)}</div></div>`;
         } else if (tab === "pmodul") {
-            p.innerHTML = `<div class="kotak"><p class="total">Salin prompt ini ke ChatGPT, Gemini, atau Claude untuk memperkaya modul. Periksa hasilnya sebelum dipakai.</p><div class="aksi"><button type="button" class="utama" data-a="salinModul">Salin prompt</button></div><pre data-teks>${esc(promptModul(d))}</pre></div>`;
+            p.innerHTML = `<div class="kotak"><p class="total">Salin prompt ini ke ChatGPT, Gemini, atau Claude untuk memperkaya modul. Periksa hasilnya sebelum dipakai.</p><div class="aksi"><button type="button" class="utama" data-a="salinModul">Salin prompt</button><button type="button" data-tab="modul">Kembali ke modul</button></div><pre data-teks>${esc(promptModul(d))}</pre></div>`;
         } else {
             p.innerHTML = formSoal() + `<div class="kotak" style="margin-bottom:14px"><h2 class="jd">1. Salin prompt</h2><p class="total">Tempel ke ChatGPT, Gemini, atau Claude. Prompt ikut berubah mengikuti pengaturan di atas.</p><div class="aksi"><button type="button" class="utama" data-a="salinSoal">Salin prompt soal</button></div><pre data-teks style="max-height:260px">${esc(promptSoal(d))}</pre></div>
                 <div class="kotak"><h2 class="jd">2. Tempel hasilnya</h2><p class="total">Salin jawaban AI seluruhnya, lalu tempel di sini. Soal belum tersimpan sebelum Anda memeriksanya.</p><textarea data-hasil aria-label="Hasil dari AI" placeholder="PILIHAN GANDA&#10;Bacaan untuk soal nomor 1-2: …"></textarea><div class="aksi" style="margin-top:12px"><button type="button" class="utama" data-a="periksa">Periksa soal</button></div></div>`;
@@ -655,6 +662,10 @@ KETENTUAN
         navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(ok, manual) : manual();
     }
     const word = b => unduh(b, [box.querySelector(".dok-modul")], "Modul Ajar", data().materi[1]);
+    function pindah(ke) {
+        if (ke === tab || !(DOK[ke] || ["modul", "soal", "pmodul"].includes(ke))) return;
+        simpanModul(); tab = ke; gambarForm(); gambar(); window.scrollTo(0, 0);
+    }
     function formTambah(sl, p) {
         p.innerHTML = `<div class="kotak" style="width:100%"><label class="f">Nama materi<input id="mjJudul" maxlength="150"></label><label class="f">Elemen<select id="mjEl">${pil(P.cp[S.key].el.map(e => [e[0], e[0]]), "")}</select></label><label class="f">Murid mampu<input id="mjTp" maxlength="300" placeholder="menjelaskan …"></label><div class="aksi" style="margin:0"><button type="button" class="utama" id="mjOk">Tambahkan</button><button type="button" id="mjBatal">Batal</button></div></div>`;
         p.querySelector("#mjJudul").focus(); p.querySelector("#mjBatal").onclick = () => gambar();
@@ -678,7 +689,7 @@ KETENTUAN
     function pasang(el) {
         box = el;
         document.head.append(Object.assign(document.createElement("style"), { textContent: CSS }));
-        box.innerHTML = `<div class="mj"><div class="tb" style="grid-column:1/-1;margin:0"><div class="grup" role="group" aria-label="Perencanaan"><span>Perencanaan</span>${Object.keys(NAMADOK).map(k => `<button type="button" data-tab="${k}">${NAMADOK[k]}</button>`).join("")}</div><div class="grup" role="group" aria-label="Pembelajaran"><span>Pembelajaran</span><button type="button" data-tab="modul">Modul ajar</button><button type="button" data-tab="soal">Buat soal dengan AI</button><button type="button" data-tab="pmodul">Prompt modul</button></div><p class="total" data-status role="status" style="margin:0"></p></div><div class="kotak" data-form></div><div style="min-width:0"><div data-panel></div></div></div>`;
+        box.innerHTML = `<div class="mj"><div class="tb" style="grid-column:1/-1;margin:0"><label class="f langkah-hp">Langkah kerja<select data-langkah>${LANGKAH.map((l, i) => `<option value="${l[0]}">${i + 1}. ${l[1]}</option>`).join("")}</select></label><p class="total" data-status role="status" style="margin:0"></p></div><div class="kotak" data-form></div><div style="min-width:0"><div data-panel></div><nav class="lanjut" aria-label="Pindah langkah"></nav></div></div>`;
         box.addEventListener("input", e => { if (e.target.matches("[data-hasil]")) hasil = e.target.value; const c = e.target.closest("[data-e]");
             if (c) { const t = c.textContent.replace(/\s+/g, " ").trim(), id = c.dataset.id; if (c.dataset.e === "kk") { const [a, i] = id.split("|"), m = SEM.flatMap(daftarMateri).find(x => x[0] === a); S.kk[a] = kriteria(m).slice(); S.kk[a][i] = t; } else if (c.dataset.e === "ko") { const k = koAktif(), [f, i] = id.split("|"); if (k && t) { if (i !== undefined) k[f][i] = t; else k[f] = t; } } else if (t) S[c.dataset.e][id] = t; else delete S[c.dataset.e][id]; clearTimeout(tunggu); tunggu = setTimeout(simpan, 400); }
             else if (tab === "modul" && e.target.closest(".dok-modul")) { sunting = true; clearTimeout(tModul); tModul = setTimeout(simpanModul, 900); } });
@@ -686,7 +697,7 @@ KETENTUAN
         box.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-e]")) { e.preventDefault(); e.target.blur(); } });
         box.addEventListener("paste", e => { if (!e.target.closest || !e.target.closest("[contenteditable]")) return; e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(e.target.closest("[data-e]") ? /\s+/g : /\r/g, e.target.closest("[data-e]") ? " " : "")); });
         box.addEventListener("change", e => {
-            const t = e.target, s = t.dataset.s, q = t.dataset.q;
+            const t = e.target, s = t.dataset.s, q = t.dataset.q; if (t.dataset.langkah !== undefined) { pindah(t.value); return; }
             if (t.dataset.pakai) { if (t.checked) delete S.buang[t.dataset.pakai]; else S.buang[t.dataset.pakai] = 1; gambar(); simpan(); const n = box.querySelector(`[data-pakai="${t.dataset.pakai}"]`); if (n) n.focus(); return; }
             if (t.dataset.ko || t.dataset.kc) {
                 const k = koAktif(); if (!k) return; const f = t.dataset.ko, c = t.dataset.kc;
@@ -710,12 +721,7 @@ KETENTUAN
         });
         box.addEventListener("click", e => {
             const b = e.target.closest("button"); if (!b) return;
-            if (b.dataset.tab) {
-                if (b.dataset.tab === tab) return;
-                const ke = () => { tab = b.dataset.tab; gambarForm(); gambar(); };
-                simpanModul(); ke();
-                return;
-            }
+            if (b.dataset.tab) { pindah(b.dataset.tab); return; }
             const a = b.dataset.a, g = b.dataset.g, id = b.dataset.id;
             if (g) {
                 const sl = slot(S.semester);
@@ -723,7 +729,7 @@ KETENTUAN
                 if (g === "ulang") { openDialog({ title: "Susun Ulang Modul?", message: "Perubahan yang Anda ketik di modul ini akan dihapus.", showCancel: true, confirmText: "Ya, susun ulang", onConfirm: () => { sunting = false; clearTimeout(tModul); ubah(modulK(), null); gambarForm(); gambar(); } }); return; }
                 if (g === "pakaiJp") { const p = box.querySelector("[data-s=pertemuan]"); p.value = b.dataset.n; p.dispatchEvent(new Event("change", { bubbles: true })); return; }
                 if (g === "naik" || g === "turun") { const u = alur(S.semester).baris.map(x => x.id), i = u.indexOf(id), k = i + (g === "naik" ? -1 : 1); [u[i], u[k]] = [u[k], u[i]]; S.urut[sl] = u; }
-                else if (g === "keTp") { tab = "tp"; gambarForm(); gambar(); return; }
+                else if (g === "keTp") { pindah("tp"); return; }
                 else if (g === "hapusTambah") { openDialog({ title: "Hapus Tujuan Ini?", message: "Tujuan yang Anda tambahkan sendiri akan dihapus.", showCancel: true, confirmText: "Ya, hapus", onConfirm: () => { const k = slot(b.dataset.sem); S.tambah[k] = (S.tambah[k] || []).filter(m => m[0] !== id); ["tp", "kk", "buang", "minggu"].forEach(x => { delete S[x][id]; }); gambar(); simpan(); } }); return; }
                 else if (g === "kobuat") buatKo(+b.dataset.i);
                 else if (g === "kohapus") { const k = koAktif(); openDialog({ title: "Hapus Kegiatan?", message: `Kegiatan "${k.judul}" akan dihapus.`, showCancel: true, confirmText: "Ya, hapus", onConfirm: () => { S.koku[slotKo()] = daftarKo().filter(x => x.id !== k.id); gambar(); simpan(); } }); return; }
@@ -733,16 +739,18 @@ KETENTUAN
             }
             if (tab === "koku" && !koAktif() && (a === "wordDok" || a === "cetakDok")) { openDialog({ title: "Belum Ada Kegiatan", message: "Pilih contoh kegiatan kokurikuler dulu." }); return; }
             if (a === "word") word(b); else if (a === "wordDok") unduh(b, [bersihDok(box.querySelector("[data-dok]"), tab)], NAMADOK[tab]);
-            else if (a === "semua") unduh(b, Object.keys(DOK).filter(k => k !== "koku" || koAktif()).map(dokBaru), "Perangkat Ajar"); else if (a === "cetakDok") cetak(bersihDok(box.querySelector("[data-dok]"), tab)); else if (a === "cetak") cetak(null);
+            else if (a === "semua") unduh(b, LANGKAH.map(l => l[0]).filter(k => DOK[k]).filter(k => k !== "koku" || koAktif()).map(dokBaru), "Perangkat Ajar"); else if (a === "cetakDok") cetak(bersihDok(box.querySelector("[data-dok]"), tab)); else if (a === "cetak") cetak(null);
             else if (a === "salinSoal" || a === "salinModul") salin(box.querySelector("[data-teks]").textContent, b);
             else if (a === "periksa") ImporSoal.bukaTeks(hasil, "Soal dari AI");
         });
     }
     window.ModulAjar = {
-        async tampil(el) {
+        buka(ke) { if (S && milikku(pemilik)) pindah(ke); },
+        async tampil(el, ke) {
             if (!activeTeacher) return; if (!box) pasang(el);
             const baru = pemilik !== activeTeacher.id || !S;
-            if (baru) { muatL(); hasil = ""; tab = "cp"; sunting = false; box.firstElementChild.style.visibility = "hidden"; }
+            if (baru) { muatL(); hasil = ""; tab = ke || "cp"; sunting = false; box.firstElementChild.style.visibility = "hidden"; }
+            else if (ke) pindah(ke);
             const p = activeTeacher.id, sinkron = ambilAkun();
             if (!baru) { if (await sinkron && milikku(p) && !sunting && !box.contains(document.activeElement)) segar(); return; }
             // Tunggu data akun sebentar supaya guru tidak mengubah salinan lama. Jika lambat, pakai salinan perangkat dulu.
