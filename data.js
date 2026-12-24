@@ -8647,10 +8647,46 @@ window.BackupManager = (function () {
     return { refresh: refresh, download: download, previewFile: previewFile, restore: restore };
 })();
 
+/* ===== Menu Modul Ajar (guru). Berkasnya baru dimuat saat menu dibuka. ===== */
+(function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); }, V = "1", janji = null;
+    var nav = document.querySelector('nav[aria-label="Menu Guru"]'), akhir = $("teacherPanel-monitor");
+    if (!nav || !akhir) return;
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.id = "teacherTabBtn-modul"; btn.className = "nav-item";
+    btn.setAttribute("onclick", "switchTeacherTab('modul')");
+    btn.innerHTML = '<svg class="nav-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10.5 5.4 8.3 5 5 5v13c3.3 0 5.5.4 7 1.5 1.5-1.1 3.700-1.5 7-1.5V5c-3.3 0-5.5.4-7 1.5zm0 0v13"/></svg><span class="pjg">Modul ajar</span><span class="pdk">Modul</span>';
+    nav.insertBefore(btn, nav.querySelector(".nav-sep"));
+    var panel = document.createElement("div"), isi = document.createElement("div");
+    panel.id = "teacherPanel-modul"; panel.className = "hidden"; panel.append(isi); akhir.after(panel);
+
+    function skrip(src) {
+        return new Promise(function (ok, gagal) {
+            var s = document.createElement("script"); s.src = src + "?v=" + V; s.async = false; s.onload = ok;
+            s.onerror = function () { s.remove(); gagal(new Error(src)); }; document.head.append(s);
+        });
+    }
+    function muat() {
+        if (!janji) janji = Promise.all([skrip("aset/modul-kurikulum.js"), skrip("aset/modul-isi.js")]).then(function () { return skrip("aset/modul.js"); }).catch(function (e) { janji = null; throw e; });
+        return janji;
+    }
+    var asli = window.switchTeacherTab;
+    window.switchTeacherTab = function (tab) {
+        asli.apply(this, arguments);
+        btn.className = tab === "modul" ? "nav-item active" : "nav-item";
+        panel.classList.toggle("hidden", tab !== "modul");
+        if (tab !== "modul") return;
+        if (!window.ModulAjar) isi.textContent = "Memuat modul ajar…";
+        muat().then(function () { if (isi.textContent === "Memuat modul ajar…") isi.textContent = ""; ModulAjar.tampil(isi); })
+            .catch(function (e) { console.error(e); isi.textContent = "Modul ajar gagal dimuat. Periksa koneksi internet, lalu buka menu ini lagi."; });
+    };
+})();
+
 /* ===== Judul halaman portal & daftar soal di HP ===== */
 (function () {
     var JUDUL = {
-        t: { bank: "Bank soal", monitor: "Monitor ujian", results: "Hasil ujian", grades: "Nilai harian dan rapor" },
+        t: { bank: "Bank soal", monitor: "Monitor ujian", results: "Hasil ujian", grades: "Nilai harian dan rapor", modul: "Modul ajar" },
         a: { teachers: "Akun guru", students: "Data siswa", rombels: "Rombel dan kelas", proctors: "Proktor ruang", docs: "Administrasi ujian", cards: "Kartu peserta",
              questions: "Bank soal", monitor: "Monitor ujian", results: "Hasil ujian", settings: "Pengaturan", backup: "Backup dan restore" }
     };

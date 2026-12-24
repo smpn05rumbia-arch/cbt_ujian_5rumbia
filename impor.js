@@ -29,6 +29,11 @@
     const RE_CAPTION = /^(gambar|tabel|grafik|diagram|bagan|peta)\s*(\d+)\b/i;
     const RE_UNTUK = /\(?\s*(?:teks\s+|bacaan\s+)?untuk\s+(?:menjawab\s+)?soal\s*(?:nomor|no\.?)?\s*(\d+)(?:\s*(?:-|–|—|s\.?\s?d\.?|sampai(?:\s+dengan)?|dan|&)\s*(\d+))?\s*\)?\s*[.:]?/i;
 
+    const RE_STIMULUS = /^(?:bacaan|teks|stimulus|wacana|data|tabel|infografik|percakapan)\b.{0,40}?\buntuk\s+(?:menjawab\s+)?soal\b/i;
+    const RE_INFO = /^(?:info(?:rmasi)?|tag)\s*:\s*(?=.*(?:literasi|numerasi|\bTP\s*\d))(.+)$/i;
+    const RE_BAHAS = /^pembahasan\s*:\s*(.*)$/i;
+    const RE_SKOR = /^(?:skor|bobot)(?:\s+maksimal)?\s*[:=]\s*(\d+(?:[.,]\d+)?)\.?$/i;
+
     function jenisBagian(t) {
         const m = t.length < 110 && t.match(RE_BAGIAN);
         if (!m) return null;
@@ -388,16 +393,19 @@
             else if (m) q.kunci = m[1].toUpperCase(); else return false;
         } else if (q.type === "PGK") { const h = v.split("(")[0].toUpperCase().match(/\b[A-E]\b/g); if (!h) return false; q.kunci = h.join("|"); }
         else if (q.type === "BS") { if (/^(b|benar)\b/i.test(v)) q.kunci = "A"; else if (/^(s|salah)\b/i.test(v)) q.kunci = "B"; else return false; }
-        else if (q.type === "ISIAN") q.kunci = v.split(/\s*\/\s*|\s+atau\s+|\|/i).map(rapi).filter(Boolean).join("|");
+        else if (q.type === "ISIAN" && q.ai) q.kunci = v.split("|").map(rapi).filter(Boolean).join("|");
+        else if (q.type === "ISIAN") q.kunci = v.split(/(?<!\d)\s*\/\s*|\s*\/\s*(?!\d)|\s+atau\s+|\|/i).map(rapi).filter(Boolean).join("|");
         else q.kunci = v;
         q.tebakan = false;
         return true;
     }
 
     /* ---------- blok -> butir soal ---------- */
-    function susun(blok) {
+    /* ai = true untuk teks yang ditempel dari AI: bentuknya tetap, jadi batas tiap soal dibaca dari baris Kunci. */
+    function susun(blok, ai) {
+        let ladang = "", jodohAkhir = null;
         const soal = [], grup = [], blokKunci = []; let sec = null, cur = null, tunda = [], modeKunci = false, awalBagian = true, gambarAkhir = null;
-        const terbuka = q => q && (q.type === "PG" || q.type === "PGK" ? q.opsi.length === 0 : q.buka);
+        const terbuka = q => q && (q.ai ? !q.tutup : q.type === "PG" || q.type === "PGK" ? q.opsi.length === 0 : q.buka);
         const menggantung = t => /(:|\bberikut(?:\s+ini)?\s*[.!:]*)$/i.test(t.trim());
         function tempel(q, isi) {
             const awal = [];
@@ -416,7 +424,7 @@
         }
         function baru(no, t, type) {
             const q = { no, t: rapi(t), type: type || sec || "PG", opsi: [], opsiGbr: {}, gbr: [], kunci: "", bobot: 1, kiri: [], pool: [], tanda: new Set(), ambigu: !sec, tebal: [] };
-            q.buka = menggantung(q.t); q.tambah = [];
+            q.buka = menggantung(q.t); q.tambah = []; q.ai = !!ai; ladang = "";
             // bacaan sesudah soal essay ternyata milik soal berikutnya
             if (cur && !tunda.length && cur.tambah && cur.tambah.length && /\bdi\s+atas\b|berdasarkan\s+(teks|wacana|catatan|kutipan|bacaan|cerita)/i.test(q.t)) {
                 tunda = cur.tambah.map(x => ({ k: "p", t: x })); cur.t = cur.t.slice(0, -("\n" + cur.tambah.join("\n")).length); cur.tambah = [];
@@ -426,7 +434,7 @@
             tempel(q, bagiTunda()); soal.push(q); cur = q; awalBagian = false;
             return q;
         }
-        const masuk = b => { if (terbuka(cur)) { if (b.k === "p") { cur.t += "\n" + b.t; cur.buka = menggantung(b.t); } else cur.gbr.push(b); } else tunda.push(b); };
+        const masuk = b => { if (ai && terbuka(cur) && cur.opsi.length && b.k === "p") { cur.opsi[cur.opsi.length - 1] += " " + b.t; return; } if (terbuka(cur)) { if (b.k === "p") { cur.t += "\n" + b.t; cur.buka = menggantung(b.t); } else cur.gbr.push(b); } else tunda.push(b); };
         const visual = b => { gambarAkhir = b; masuk(b); };
 
         function barisP(t, b) {
@@ -435,12 +443,29 @@
             if (j) {
                 // nomor sebelum judul bagian pertama biasanya petunjuk umum, bukan soal
                 if (!sec) for (let i = soal.length - 1; i >= 0; i--) if (!soal[i].opsi.length) soal.splice(i, 1);
-                sec = j; cur = null; tunda = []; awalBagian = true; return;
+                const st = ai ? tunda.findIndex(x => x.k === "p" && RE_STIMULUS.test(x.t)) : -1;
+                sec = j; cur = null; tunda = st >= 0 ? tunda.slice(st) : []; awalBagian = true; jodohAkhir = null; return;
             }
+            const milik = cur ? [cur] : jodohAkhir || [];
+            const inf = t.match(RE_INFO), bh = t.match(RE_BAHAS), sk = t.match(RE_SKOR);
+            if (milik.length && inf) { milik.forEach(q => { q.info = inf[1]; }); ladang = ""; return; }
+            if (milik.length && bh) { milik.forEach(q => { q.bahas = bh[1]; }); ladang = "bahas"; if (cur) cur.tutup = true; return; }
+            if (milik.length && sk) { milik.forEach(q => { q.bobot = parseFloat(sk[1].replace(",", ".")); }); ladang = ""; return; }
             const kb = t.match(RE_KUNCI_BARIS);
-            if (kb && cur) { isiKunci(cur, kb[1]); return; }
+            if (ai && !cur && jodohAkhir && kb) { blokKunci.push({ k: "p", t: kb[1] }); return; }
+            if (ai && cur && !kb && /^(?:kunci(?:\s+jawaban)?|pedoman(?:\s+penskoran)?|jawaban)\s*:?$/i.test(t)) { cur.tutup = true; ladang = "kunci"; return; }
+            if (kb && cur && !(ai && /^[.…_\s]+$/.test(kb[1]))) { isiKunci(cur, kb[1]); cur.tutup = true; ladang = cur.type === "ESSAY" ? "kunci" : ""; return; }
+            if (ai && RE_STIMULUS.test(t)) { if (cur) cur.tutup = true; ladang = ""; tunda.push({ k: "p", t }); return; }
+            const nm = t.match(RE_NOMOR), lanjutNo = nm && cur && +nm[1] === cur.no + 1;
+            if (ai && ladang && cur && !lanjutNo) {
+                if (ladang === "bahas") cur.bahas = rapi(cur.bahas + "\n" + t);
+                else if (cur.type === "ESSAY") cur.kunci = rapi(cur.kunci + "\n" + t); else if (isiKunci(cur, t)) ladang = "";
+                return;
+            }
+            const stim = ai && tunda.map(x => x.k === "p" && RE_STIMULUS.test(x.t) && x.t.match(RE_UNTUK)).filter(Boolean).pop();
+            if (b.daftar || (stim && nm && +nm[1] !== +stim[1])) { tunda.push({ k: "p", t }); return; }
             const pg = !sec || sec === "PG" || sec === "PGK";
-            if (cur && pg && cur.type !== "JODOH") {
+            if (cur && pg && cur.type !== "JODOH" && !(ai && cur.tutup)) {
                 const o = t.match(RE_OPSI);
                 if (o && cur.opsi.length < 5) {
                     const h = o[1].toUpperCase().charCodeAt(0) - 65;
@@ -466,11 +491,11 @@
                     return;
                 }
             }
-            if (awalBagian && RE_PETUNJUK.test(t)) return;
+            if (awalBagian && !stim && RE_PETUNJUK.test(t)) return;
             const c = t.match(RE_CAPTION);
-            if (c && gambarAkhir && !gambarAkhir.ket) { gambarAkhir.ket = t; gambarAkhir.ref = c[1].toLowerCase() + c[2]; return; }
+            if (!ai && c && gambarAkhir && !gambarAkhir.ket) { gambarAkhir.ket = t; gambarAkhir.ref = c[1].toLowerCase() + c[2]; return; }
             if (b.gagal && cur) cur.tanda.add("gambar");
-            if (cur && cur.type === "ESSAY" && !b.wacana && !/^(perhatikan|bacalah|cermati|amati|simak)/i.test(t) && !tunda.length) {
+            if (!ai && cur && cur.type === "ESSAY" && !b.wacana && !/^(perhatikan|bacalah|cermati|amati|simak)/i.test(t) && !tunda.length) {
                 if (/^[a-z\d]\s*[.)]/.test(t) || cur.buka) cur.tambah = []; else cur.tambah.push(t);
                 cur.t += "\n" + t; cur.buka = menggantung(t); return; }
             masuk({ k: "p", t });
@@ -481,6 +506,7 @@
             if (rata.length === 1) { rata[0].isi.forEach(x => blokIsi(Object.assign(x, { wacana: true }))); return; }
             const barisNo = R.filter(r => /^\d{1,3}\.?$/.test(r[0]));
             const kolNo = r => /^\d{1,3}\.?$/.test(r[0]);
+            if (ai && sec !== "JODOH") { visual({ k: "tbl", rows: R }); return; }
             if (barisNo.length && (sec === "BS" || (/benar/.test(kep) && /salah/.test(kep)))) {
                 const lama = sec; sec = "BS";
                 const mulai = tunda; tunda = mulai;
@@ -491,7 +517,7 @@
                 });
                 sec = lama || "BS"; cur = null; return;
             }
-            if (barisNo.length >= 2 && (sec === "JODOH" || /kolom\s*b|pilihan|pasangan/.test(kep))) {
+            if (barisNo.length >= (ai ? 1 : 2) && (sec === "JODOH" || /kolom\s*b|pilihan|pasangan/.test(kep))) {
                 const q = baru(parseInt(barisNo[0][0], 10), "Pasangkan setiap pernyataan dengan jawaban yang tepat.", "JODOH");
                 const akhir = Math.max(...R.map(r => r.length)) - 1;
                 R.forEach((r, i) => {
@@ -502,7 +528,7 @@
                 });
                 // Setiap pernyataan tetap menjadi nomor sendiri, dengan daftar pilihan yang sama.
                 const pecah = q.kiri.map((k, n) => Object.assign({}, q, { no: k.no, t: k.t, kiri: [k], pool: q.pool.map(p => Object.assign({}, p)), gbr: n ? [] : q.gbr, tanda: new Set(q.tanda), bobot: 1 }));
-                soal.splice(soal.indexOf(q), 1, ...pecah); cur = null; return;
+                soal.splice(soal.indexOf(q), 1, ...pecah); cur = null; jodohAkhir = pecah; return;
             }
             // tabel yang hanya dipakai untuk menata pilihan atau butir soal
             const adaOpsi = R.flat().filter(x => /^\(?[A-Ea-e]\s*[.)]/.test(x)).length;
@@ -528,7 +554,24 @@
             b.t.split("\n").forEach(x => barisP(x, b));
             ambil();
         }
+        // Daftar bernomor di dalam bacaan bukan soal: soalnya adalah nomor awal yang terakhir sebelum pilihan atau kunci.
+        if (ai) blok.forEach((b, i) => {
+            const m = b.k === "p" && RE_STIMULUS.test(b.t) && b.t.match(RE_UNTUK); if (!m) return;
+            const calon = [];
+            for (let j = i + 1; j < blok.length; j++) {
+                const x = blok[j]; if (x.k !== "p") continue;
+                if (RE_OPSI.test(x.t) || RE_KUNCI_BARIS.test(x.t) || RE_STIMULUS.test(x.t)) break;
+                if (RE_NOMOR.test(x.t)) calon.push(x);
+            }
+            const soalnya = calon.filter(x => parseInt(x.t, 10) === +m[1]).pop();
+            if (soalnya) calon.slice(0, calon.indexOf(soalnya)).forEach(x => { x.daftar = true; });
+        });
         for (const b of blok) {
+            if (b.k === "kosong") { ladang = ""; if (cur && cur.opsi.length >= 4) cur.tutup = true; continue; }
+            if (ai && cur && !cur.kunci && b.k === "p" && /^(?:kunci\s+jawaban|pedoman\s+pen\w+)\s*:?$/i.test(b.t)) {
+                const n = blok.slice(blok.indexOf(b) + 1).find(x => x.k !== "kosong");
+                if (n && n.k === "p" && !/^\d+\s*[.)]/.test(n.t) && !jenisBagian(n.t)) { barisP(b.t, b); continue; }
+            }
             if (!modeKunci && b.k === "p" && b.t.length < 200 && RE_KUNCI_JUDUL.test(b.t) && soal.length) { modeKunci = true; continue; }
             if (modeKunci) blokKunci.push(b); else blokIsi(b);
         }
@@ -582,6 +625,7 @@
     function periksa(q) {
         const s = [], w = [];
         if (!q.t) s.push("Pertanyaan masih kosong.");
+        if (/\[\s*periksa\s*\]/i.test([q.t, q.kunci].concat(q.opsi, q.pool.map(p => p.t)).join(" "))) s.push("Ada tanda [PERIKSA] dari AI. Pastikan isinya benar, lalu hapus tandanya.");
         if (q.type === "PG" || q.type === "PGK") {
             const ada = q.opsi.slice(0, 4).filter((o, i) => o || q.opsiGbr[i]).length;
             if (ada < 4) s.push("Pilihan A sampai D belum lengkap.");
@@ -643,6 +687,7 @@
     #imporSoal .alat{background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
     #imporSoal .alat input[type=text]{flex:1 1 220px}
     @media(max-width:640px){#imporSoal .dorong,#imporSoal .dorong .btn{width:100%;justify-content:center;margin:0}#imporSoal .atas .kanan{margin-left:0}}
+    #imporSoal .info-soal{margin:0;font-size:14px;color:#334155;white-space:pre-line}#imporSoal .info-soal summary{cursor:pointer;font-weight:600}
     #questionText{white-space:pre-line}
     #examQuestionImage{max-height:min(70vh,560px)}`;
 
@@ -667,12 +712,14 @@
             <div class="kanan">${q.type === "JODOH" ? "Menjodohkan" : `<select data-a="tipe" aria-label="Jenis soal">${["PG", "PGK", "BS", "ISIAN", "ESSAY"].map(t => `<option value="${t}" ${t === q.type ? "selected" : ""}>${NAMA[t]}</option>`).join("")}</select>`}<label style="font-weight:600">Bobot <input type="number" min="0" step="0.5" data-a="bobot" value="${q.bobot}"></label></div></div>
             ${c.s.length + c.w.length ? `<ul class="pesan">${c.s.map(x => `<li class="s">${esc(x)}</li>`).join("")}${c.w.map(x => `<li class="w">${esc(x)}</li>`).join("")}</ul>` : ""}
             <textarea rows="${Math.min(9, 2 + Math.floor(q.t.length / 95) + (q.t.match(/\n/g) || []).length)}" data-a="teks" aria-label="Pertanyaan">${esc(q.t)}</textarea>
+            ${q.info ? `<p class="info-soal">${esc(q.info)}</p>` : ""}
             <div class="gbr">${q.image ? `<img src="${q.image}" alt="Gambar soal">` : ""}<label class="btn kecil">${q.image ? "Ganti gambar" : "Tambah gambar"}<input type="file" accept="image/*" data-a="gambar" hidden></label>${q.image ? `<button type="button" class="btn kecil" data-a="hapusGambar">Hapus gambar</button>` : ""}</div>
-            ${badan}</section>`;
+            ${badan}${q.bahas ? `<details class="info-soal"><summary>Pembahasan (tidak ikut disimpan)</summary>${esc(q.bahas)}</details>` : ""}</section>`;
     }
     function ringkas() {
         const p = S.soal.filter(q => q.pakai), b = p.filter(q => q.salah).length, k = [...S.rombel];
         el.querySelector(".ringkas").textContent = `${S.nama}: ${S.soal.length} butir terbaca, ${p.length} dipilih` + (b ? `, ${b} harus diperbaiki.` : ". Semua sudah lengkap.");
+        if (p.some(q => q.info)) el.querySelector(".ringkas").textContent += ` Literasi ${p.filter(q => /literasi/i.test(q.info || "")).length}, numerasi ${p.filter(q => /numerasi/i.test(q.info || "")).length}.`;
         const t = el.querySelector("[data-a=simpan]");
         t.disabled = !p.length || b > 0 || !k.length;
         t.textContent = `Tambahkan ${p.length} soal`;
@@ -753,25 +800,66 @@
         if (n.endsWith(".pdf")) return bacaPdf(await f.arrayBuffer());
         throw new Error("Gunakan berkas .docx atau .pdf. Berkas .doc lama: buka di Word, pilih Simpan Sebagai, lalu pilih .docx.");
     }
+    async function tampilkan(soal, nama) {
+        for (const q of soal) {
+            q.image = q.gbr.length ? await satukan(q.gbr) : ""; if (q.gbr.length && !q.image) q.tanda.add("gambar");
+            for (const k in q.opsiGbr) q.opsiGbr[k] = await satukan([{ k: "img", src: q.opsiGbr[k] }]);
+            q.pakai = true;
+        }
+        soal.forEach(q => { q.salah = periksa(q).s.length > 0; });
+        const rombel = getKnownRombels(), izin = (activeTeacher.allowedRombels || []).map(normalizeRombelValue);
+        S = { soal, nama, guru: activeTeacher.id, saring: false, rombel: new Set(rombel.length === 1 ? rombel : []) };
+        if (!el) buatLayar();
+        el.querySelector("[data-a=saring]").checked = false; el.querySelector("[data-a=kunciCepat]").value = "";
+        el.querySelector(".kelas").innerHTML = "<strong>Untuk kelas</strong>" + (rombel.length ? rombel.map(r => `<label><input type="checkbox" data-a="kelas" value="${esc(r)}" ${S.rombel.has(r) ? "checked" : ""}>${esc(r)}${izin.length && !izin.includes(r) ? " (belum diizinkan ikut)" : ""}</label>`).join("") : "Belum ada data kelas. Minta admin mengisinya dulu.");
+        closeDialog(); el.hidden = false; document.body.style.overflow = "hidden"; gambarUlang(); el.querySelector(".isi").scrollTop = 0;
+    }
     async function buka(f) {
         if (!activeTeacher) return;
         openDialog({ title: "Membaca Berkas", message: "Mohon tunggu, soal sedang dibaca…" });
         try {
             const soal = susun(await baca(f));
             if (!soal.length) throw new Error("Tidak ada soal yang dikenali. Pastikan soal bernomor 1, 2, 3 dan pilihannya ditulis A, B, C, D.");
-            for (const q of soal) {
-                q.image = q.gbr.length ? await satukan(q.gbr) : ""; if (q.gbr.length && !q.image) q.tanda.add("gambar");
-                for (const k in q.opsiGbr) q.opsiGbr[k] = await satukan([{ k: "img", src: q.opsiGbr[k] }]);
-                q.pakai = true;
-            }
-            soal.forEach(q => { q.salah = periksa(q).s.length > 0; });
-            const rombel = getKnownRombels(), izin = (activeTeacher.allowedRombels || []).map(normalizeRombelValue);
-            S = { soal, nama: f.name, guru: activeTeacher.id, saring: false, rombel: new Set(rombel.length === 1 ? rombel : []) };
-            if (!el) buatLayar();
-            el.querySelector("[data-a=saring]").checked = false; el.querySelector("[data-a=kunciCepat]").value = "";
-            el.querySelector(".kelas").innerHTML = "<strong>Untuk kelas</strong>" + (rombel.length ? rombel.map(r => `<label><input type="checkbox" data-a="kelas" value="${esc(r)}" ${S.rombel.has(r) ? "checked" : ""}>${esc(r)}${izin.length && !izin.includes(r) ? " (belum diizinkan ikut)" : ""}</label>`).join("") : "Belum ada data kelas. Minta admin mengisinya dulu.");
-            closeDialog(); el.hidden = false; document.body.style.overflow = "hidden"; gambarUlang(); el.querySelector(".isi").scrollTop = 0;
+            await tampilkan(soal, f.name);
         } catch (e) { console.error(e); openDialog({ title: "Berkas Tidak Bisa Dibaca", message: e.message || "Terjadi kesalahan saat membaca berkas." }); }
+    }
+
+    /* ---------- teks yang ditempel, misalnya jawaban AI ---------- */
+    function bacaTeks(teks) {
+        let t = String(teks || "").replace(/\r\n?/g, "\n");
+        const pagar = [...t.matchAll(/^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm)].map(m => m[1]).filter(x => /^\W*\d{1,3}[.)|\s]/m.test(x));
+        if (pagar.length) t = pagar.join("\n\n");
+        const BIN = { times: "×", cdot: "·", div: "÷", leq: "≤", le: "≤", geq: "≥", ge: "≥", neq: "≠", approx: "≈", pi: "π", circ: "°", rightarrow: "→", to: "→", pm: "±" };
+        const latex = x => x.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, a, b) => (/^[\w.,]*$/.test(a) ? a : "(" + a + ")") + "/" + (/^[\w.,]*$/.test(b) ? b : "(" + b + ")")).replace(/\\sqrt\s*\{([^{}]*)\}/g, (_, a) => "√" + (/^\w*$/.test(a) ? a : "(" + a + ")")).replace(/\\(?:text|mathrm|mathbf)\s*\{([^{}]*)\}/g, "$1")
+            .replace(/\^\{?\\circ\}?/g, "°").replace(/\\([a-z]+)/gi, (m, k) => BIN[k] || m).replace(/\^\{([^{}]+)\}/g, (_, a) => naikkan(a, NAIK, "^")).replace(/\^(-?\d+|n\b)/g, (_, a) => naikkan(a, NAIK, "^")).replace(/_\{?(\d+)\}?/g, (_, a) => naikkan(a, TURUN, "_")).replace(/\\([%&#_${}])/g, "$1");
+        t = t.replace(/\\[([]\s*([\s\S]*?)\s*\\[)\]]/g, (_, a) => latex(a)).replace(/\$\$?([^$\n]*[\\^_{][^$\n]*)\$\$?/g, (_, a) => latex(a)).replace(/\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}|\\(?:times|div|cdot)\b/g, latex);
+        const bersih = x => x.replace(/^\s*#{1,6}\s+/, "").replace(/^\s*>\s?/, "").replace(/\*\*/g, "").replace(/(^|[\s(])\*(?=\S)([^*\n]*\S)\*(?=[\s).,;:?!]|$)/g, "$1$2").replace(/`/g, "").replace(/\\([.)*#|_-])/g, "$1").replace(/&nbsp;/g, " ")
+            .replace(/^\s*[-*•]\s+(?=\(?[A-E]\s*[.)]\s|(?:kunci|info|skor|pembahasan)\b)/i, "").replace(/^\s*[*•]\s+/, "- ").replace(/^\s*soal\s+(?:nomor\s+)?(\d{1,3})\s*[.:)]\s*/i, "$1. ")
+            .replace(/(untuk\s+(?:menjawab\s+)?soal\s*(?:nomor|no\.?)?\s*)(\d+)((?:\s*,\s*\d+)*\s*,?\s*(?:dan|&)\s*)(\d+)/i, "$1$2-$4").trim();
+        const L = t.split("\n"), out = [], GARIS = /^[\s|:+-]*-[\s|:+-]*$/, sel = x => x.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
+        const buatTabel = R => { const n = Math.max(...R.map(r => r.length)); out.push({ k: "tbl", rows: R.map(r => Array.from({ length: n }, (_, i) => { const v = bersih((r[i] || "").replace(/<br\s*\/?>/gi, " ")); return { isi: v ? [{ k: "p", t: v, imgs: [] }] : [], lebar: 1 }; })) }); };
+        for (let i = 0; i < L.length; i++) {
+            const x = L[i];
+            if (!x.trim()) { out.push({ k: "kosong" }); continue; }
+            const pipa = y => y !== undefined && /^\s*\|.*\|\s*$/.test(y), pisah = y => y !== undefined && y.includes("|") && y.includes("-") && GARIS.test(y);
+            if (pipa(x) || (x.includes("|") && pisah(L[i + 1]))) {
+                const R = []; while (i < L.length && L[i].includes("|") && L[i].trim() && (pipa(x) ? pipa(L[i]) || pisah(L[i]) : true)) { if (!pisah(L[i])) R.push(sel(L[i])); i++; }
+                i--; buatTabel(R); continue;
+            }
+            const tab = y => y !== undefined && y.includes("\t") && !RE_OPSI.test(y.trim()) && !/^\s*\d{1,3}\s*[.)]\s/.test(y);
+            if (tab(x) && tab(L[i + 1])) { const R = []; while (tab(L[i])) { R.push(L[i].split("\t")); i++; } i--; buatTabel(R); continue; }
+            if (/^\s*([-*_=])\1{2,}\s*$/.test(x) || /^\s*```/.test(x)) continue;
+            x.split(/<br\s*\/?>/i).map(bersih).filter(Boolean).forEach(y => out.push({ k: "p", t: y, imgs: [] }));
+        }
+        return out;
+    }
+    async function bukaTeks(teks, nama) {
+        if (!activeTeacher) return;
+        try {
+            const soal = susun(bacaTeks(teks), true);
+            if (!soal.length) throw new Error("Tidak ada soal yang dikenali. Salin seluruh jawaban AI, termasuk judul bagian seperti PILIHAN GANDA dan nomor soalnya.");
+            await tampilkan(soal, nama || "Teks tempel");
+        } catch (e) { console.error(e); openDialog({ title: "Soal Tidak Terbaca", message: e.message || "Terjadi kesalahan saat membaca teks." }); }
     }
 
     document.head.appendChild(Object.assign(document.createElement("style"), { textContent: CSS }));
@@ -781,5 +869,5 @@
         if (f && /\.(docx?|pdf)$/i.test(f.name)) { ev.target.value = ""; buka(f); return; }
         return lama(ev);
     };
-    window.ImporSoal = { buka, uji: { baca, susun, bacaKunci, pakaiKunci, periksa, layar: () => S } };
+    window.ImporSoal = { buka, bukaTeks, uji: { bacaTeks, baca, susun, bacaKunci, pakaiKunci, periksa, layar: () => S } };
 })();
