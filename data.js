@@ -4061,7 +4061,6 @@ Minimum version required to store current data is: `+i+`.
            Kata sandi disimpan server dalam bentuk teracak dan tidak bisa dibaca lagi, termasuk oleh admin. */
         window.Akun = (function () {
             const $ = id => document.getElementById(id);
-            const HURUF = "abcdefghjkmnpqrstuvwxyz23456789";
             let daftar = null;      // null = belum dimuat
             let ctx = null, sibuk = false, terakhir = [];
 
@@ -4098,16 +4097,20 @@ Minimum version required to store current data is: `+i+`.
                 const a = cari(peran, ref);
                 if (!a) return '<span class="px-2 py-0.5 rounded-md border text-[11px] font-bold bg-amber-50 border-amber-200 text-amber-800">Belum ada akun</span>';
                 return '<span class="font-semibold text-slate-800 block">' + escapeHtml(a.nama_pengguna) + '</span><span class="text-[11px] text-slate-500">' +
-                    (a.terakhir ? "Masuk " + escapeHtml(formatDateTimeId(a.terakhir)) : "Belum pernah masuk") + "</span>";
+                    (a.terakhir ? "Masuk " + escapeHtml(formatDateTimeId(a.terakhir)) : "Belum pernah masuk") + '</span><button type="button" onclick="Akun.reset(\'' + peran + "', '" + escapeHtml(ref) + '\')" title="Untuk yang lupa kata sandi atau kartunya hilang" class="block mt-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-900 whitespace-nowrap">Sandi baru</button>';
             }
 
-            function acak() {
-                const out = [], buf = new Uint8Array(1);
-                while (out.length < 9) { crypto.getRandomValues(buf); if (buf[0] < 248) out.push(HURUF[buf[0] % HURUF.length]); }
-                return out.join("");
-            }
+            // Mudah dibaca dan diketik: kata-4 angka-kata, misalnya "kebun-4827-perahu".
+            const KATA = "angin awan bambu batik bukit bulan bunga cahaya cemara danau daun delima durian elang embun fajar gajah garam gelas gunung hujan hutan ikan intan jagung jambu jati jendela jeruk kapal kapas kayu kebun kelapa kemiri kertas kijang kopi kuda lampu langit laut lebah lemari lilin madu mangga matahari melati meja merpati mutiara nanas ombak padi pagar pahat pandan pantai papan pasir pelangi pena perahu permata pintu pisang pohon pulau rembulan rotan rumput rusa sagu sawah semut senja sepeda sirih sungai surya tebu telaga tembaga teratai tikar topi tugu ubi udara ular wortel zamrud".split(" ");
+            function angka(n) { const b = new Uint32Array(1), maks = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(b); while (b[0] >= maks); return b[0] % n; }
+            function acak() { return KATA[angka(KATA.length)] + "-" + String(1000 + angka(9000)) + "-" + KATA[angka(KATA.length)]; }
+            const SINGKAT = [[/agama islam/, "pai"], [/agama kristen/, "pak"], [/bahasa indonesia/, "bindo"], [/bahasa inggris/, "bing"], [/bahasa (daerah|makassar)/, "bdaerah"], [/pancasila|kewarganegaraan|ppkn|pkn/, "ppkn"], [/jasmani|pjok/, "pjok"], [/seni/, "seni"], [/ilmu pengetahuan alam/, "ipa"], [/ilmu pengetahuan sosial/, "ips"], [/bimbingan/, "bk"]];
             function usul(peran, o, terpakai) {
-                const slug = String(peran === "guru" ? o.subject : (o.room || o.name)).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "").slice(0, 18) || "akun";
+                const teks = String(peran === "guru" ? o.subject : (o.room || o.name)).toLowerCase().normalize("NFKD"), s = peran === "guru" && SINGKAT.find(x => x[0].test(teks));
+                const kata = teks.split(/[^a-z0-9]+/).filter(Boolean);
+                let slug = s ? s[1] : kata.join("");
+                if (slug.length > 14) slug = kata.length > 2 ? kata.filter(k => k !== "dan").map(k => k[0]).join("") : slug.slice(0, 14);
+                slug = slug || "akun";
                 const dipakai = n => terpakai.has(n) || Object.keys(daftar || {}).some(k => daftar[k].nama_pengguna === n);
                 const dasar = peran + "." + slug;
                 let n = dasar;
@@ -4197,36 +4200,79 @@ Minimum version required to store current data is: `+i+`.
                 catch (e) { openDialog({ title: "Akun Belum Terhapus", message: "Data dihapus, tetapi akun loginnya belum: " + pesan(e) }); }
             }
 
-            /* ---- buat banyak akun sekaligus ---- */
-            async function createAll() {
-                const btn = $("akunSemuaBtn");
-                if (sibuk || !daftar) return;
-                const list = belum();
-                if (!list.length) return;
+            /* ---- buat atau ganti kata sandi untuk banyak akun ---- */
+            async function proses(list, btn, kerja) {
+                if (sibuk || !daftar || !list.length) return;
                 sibuk = true; btn.disabled = true;
                 const jadi = [], gagal = [], terpakai = new Set();
                 try {
                     if (!(await sbFlush())) throw new Error("Data belum tersimpan ke server. Periksa koneksi internet, lalu coba lagi.");
                     for (const [p, o] of list) {
-                        btn.textContent = "Membuat akun " + (jadi.length + gagal.length + 1) + " dari " + list.length + "…";
-                        const sandi = acak();
+                        btn.textContent = kerja + " " + (jadi.length + gagal.length + 1) + " dari " + list.length + "…";
+                        const sandi = acak(), a = cari(p, o.id);
                         try {
-                            const h = await sbRpc("matabe_akun_simpan", { p_peran: p, p_ref: o.id, p_nama: usul(p, o, terpakai), p_sandi: sandi });
+                            const h = await sbRpc("matabe_akun_simpan", { p_peran: p, p_ref: o.id, p_nama: a ? a.nama_pengguna : usul(p, o, terpakai), p_sandi: sandi });
                             jadi.push({ nama: o.name, ket: ket(p, o), pengguna: h.nama_pengguna, sandi });
                         } catch (e) { gagal.push(o.name + ": " + pesan(e)); }
                     }
                 } catch (e) { gagal.push(pesan(e)); }
                 sibuk = false;
+                tutupKartu();
                 await refresh();
                 if (jadi.length) hasil(jadi, gagal);
-                else openDialog({ title: "Akun Belum Dibuat", message: gagal.join(" ") });
+                else openDialog({ title: "Kata Sandi Belum Dibuat", message: gagal.join(" ") });
+            }
+            function createAll() { return proses(daftar ? belum() : [], $("akunSemuaBtn"), "Membuat akun"); }
+
+            /* ---- guru lupa kata sandi atau kartunya hilang ---- */
+            function reset(peran, ref) {
+                const o = orang(peran, ref), a = cari(peran, ref);
+                if (!o || !daftar) return;
+                if (!a) { open(peran, ref); return; }
+                openDialog({
+                    title: "Buat Kata Sandi Baru?",
+                    message: o.name + " (" + a.nama_pengguna + ") akan mendapat kata sandi baru dan kartu baru. Kata sandi lama langsung tidak berlaku.",
+                    showCancel: true, confirmText: "Buat sandi baru",
+                    onConfirm: async () => {
+                        openDialog({ title: "Membuat Kata Sandi", message: "Mohon tunggu…" });
+                        await proses([[peran, o]], $("akunSemuaBtn"), "Membuat sandi");
+                        if (terakhir.length) closeDialog();
+                    }
+                });
+            }
+
+            /* ---- kartu login untuk beberapa akun sekaligus ---- */
+            function semuaOrang() { return teachers.map(o => ["guru", o]).concat(proctors.map(o => ["proktor", o])); }
+            function kartu() {
+                if (!daftar) { openDialog({ title: "Daftar Akun Belum Dimuat", message: "Periksa koneksi internet, lalu muat ulang halaman." }); return; }
+                $("kartuAkunBody").innerHTML = semuaOrang().map(([p, o], i) => {
+                    const a = cari(p, o.id), st = !a ? "Belum punya akun" : a.terakhir ? "Masuk " + formatDateTimeId(a.terakhir) : "Belum pernah masuk";
+                    return '<label class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50"><input type="checkbox" data-i="' + i + '" data-aman="' + (!a || !a.terakhir ? 1 : 0) + '" class="w-5 h-5 accent-blue-700"><span class="flex-1 min-w-0"><span class="block font-semibold text-slate-900">' +
+                        escapeHtml(o.name) + '</span><span class="text-sm text-slate-600">' + escapeHtml(ket(p, o) + (a ? ", " + a.nama_pengguna : "")) + '</span></span><span class="text-sm text-slate-600 text-right">' + escapeHtml(st) + "</span></label>";
+                }).join("") || '<p class="p-4 text-sm text-slate-600">Belum ada data guru.</p>';
+                pilih("aman");
+                $("kartuAkunModal").classList.remove("hidden");
+                $("kartuAkunModal").classList.add("flex");
+            }
+            const centang = () => [...$("kartuAkunBody").querySelectorAll("input")];
+            function pilih(mode) { centang().forEach(c => { c.checked = mode === "semua" || (mode === "aman" && c.dataset.aman === "1"); }); hitungKartu(); }
+            function hitungKartu() {
+                const c = centang().filter(x => x.checked), aktif = c.filter(x => x.dataset.aman === "0").length, b = $("kartuAkunBtn");
+                b.disabled = !c.length; b.textContent = "Buat " + c.length + " kartu";
+                $("kartuAkunInfo").textContent = aktif ? aktif + " akun yang dipilih sudah pernah dipakai. Kata sandi lamanya langsung tidak berlaku." : "";
+            }
+            function tutupKartu() { if (sibuk) return; $("kartuAkunModal").classList.add("hidden"); $("kartuAkunModal").classList.remove("flex"); }
+            function buatKartu() {
+                const s = semuaOrang();
+                return proses(centang().filter(x => x.checked).map(x => s[+x.dataset.i]), $("kartuAkunBtn"), "Membuat kartu");
             }
 
             /* ---- kata sandi baru, tampil satu kali ---- */
             function hasil(list, gagal) {
                 terakhir = list;
-                $("akunHasilBody").innerHTML = list.map(x => '<tr><td class="py-2.5 px-3"><span class="font-semibold text-slate-900 block">' + escapeHtml(x.nama) + '</span><span class="text-xs text-slate-500">' + escapeHtml(x.ket) +
-                    '</span></td><td class="py-2.5 px-3 font-semibold">' + escapeHtml(x.pengguna) + '</td><td class="py-2.5 px-3 font-mono font-bold text-blue-800 select-all">' + escapeHtml(x.sandi) + "</td></tr>").join("");
+                $("akunHasilBody").innerHTML = list.map((x, i) => '<tr><td class="py-2.5 px-3"><span class="font-semibold text-slate-900 block">' + escapeHtml(x.nama) + '</span><span class="text-xs text-slate-500">' + escapeHtml(x.ket) +
+                    '</span></td><td class="py-2.5 px-3 font-semibold">' + escapeHtml(x.pengguna) + '</td><td class="py-2.5 px-3 font-mono font-bold text-blue-800 select-all whitespace-nowrap">' + escapeHtml(x.sandi) +
+                    '</td><td class="py-2.5 px-3 text-right"><button type="button" onclick="Akun.salin(' + i + ', this)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 whitespace-nowrap">Salin pesan</button></td></tr>').join("");
                 const g = $("akunHasilGagal");
                 g.textContent = gagal && gagal.length ? "Belum berhasil: " + gagal.join(" ") : "";
                 g.classList.toggle("hidden", !g.textContent);
@@ -4246,10 +4292,20 @@ Minimum version required to store current data is: `+i+`.
                 const pa = $("printCardsArea");
                 if (!pa || !terakhir.length) return;
                 pa.dataset.akun = "1";
-                pa.innerHTML = '<div class="kp-grid">' + terakhir.map(x => '<div class="kp-card"><div><div class="kp-school">' + escapeHtml(examConfig.schoolName) + '</div><div class="kp-title">Akun MATABE\', simpan dan jangan dibagikan</div></div>' +
-                    '<div class="kp-info"><div class="kp-name">' + escapeHtml(x.nama) + '</div><div class="kp-meta">' + escapeHtml(x.ket) + '</div><div class="kp-label" style="margin-top:6px">Nama pengguna</div><div class="kp-nisn">' + escapeHtml(x.pengguna) +
-                    '</div><div class="kp-label">Kata sandi</div><div class="kp-nisn">' + escapeHtml(x.sandi) + '</div></div><div class="kp-foot">' + escapeHtml(alamat()) + "</div></div>").join("") + "</div>";
-                window.print();
+                const qr = renderQrSvgForCard(alamat());
+                pa.innerHTML = '<div class="kp-grid">' + terakhir.map(x => '<div class="kp-card ka-kartu"><div class="ka-atas"><img src="logo.png?v=1" alt=""><div><b>MATABE\'</b><span>' + escapeHtml(examConfig.schoolName) + '</span></div></div>' +
+                    '<div class="kp-body"><div class="kp-info"><div class="kp-name">' + escapeHtml(x.nama) + '</div><div class="kp-meta">' + escapeHtml(x.ket) + '</div><div class="kp-label">Nama pengguna</div><div class="ka-isi">' + escapeHtml(x.pengguna) +
+                    '</div><div class="kp-label">Kata sandi</div><div class="ka-isi">' + escapeHtml(x.sandi) + '</div></div><div class="kp-qr-wrap">' + qr + '<div class="kp-qr-cap">Halaman masuk</div></div></div>' +
+                    '<div class="kp-foot">' + escapeHtml(alamat().replace(/^https?:\/\//, "")) + "<br>Rahasia. Jika hilang, minta kartu baru ke operator.</div></div>").join("") + "</div>";
+                const img = [...pa.querySelectorAll("img")];
+                Promise.race([Promise.all(img.map(i => i.decode().catch(() => { i.remove(); }))), new Promise(r => setTimeout(r, 2500))]).then(() => window.print());
+            }
+            function salin(i, btn) {
+                const x = terakhir[i]; if (!x) return;
+                const t = "Akun MATABE' untuk " + x.nama + " (" + x.ket + ")\n\nNama pengguna: " + x.pengguna + "\nKata sandi: " + x.sandi + "\nHalaman masuk: " + alamat() + "\n\nJangan dibagikan ke orang lain. Kata sandi bisa diganti lewat menu Ganti kata sandi.";
+                const ok = () => { btn.textContent = "Tersalin"; setTimeout(() => { btn.textContent = "Salin pesan"; }, 2000); };
+                const manual = () => { const a = document.createElement("textarea"); a.value = t; $("akunHasilModal").appendChild(a); a.select(); try { document.execCommand("copy") ? ok() : 0; } finally { a.remove(); } };
+                navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(ok, manual) : manual();
             }
             function csv() {
                 const q = v => { const t = String(v == null ? "" : v).replace(/^([=+\-@])/, "'$1"); return '"' + t.replace(/"/g, '""') + '"'; };
@@ -4258,7 +4314,7 @@ Minimum version required to store current data is: `+i+`.
                 a.href = url; a.download = "akun_matabe.csv"; document.body.appendChild(a); a.click(); a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
             }
-            return { refresh, cell, open, openSelf, close, submit, remove, createAll, togglePass: lihat, random: isiAcak, print, csv, closeResult };
+            return { refresh, cell, reset, kartu, pilih, hitungKartu, tutupKartu, buatKartu, salin, open, openSelf, close, submit, remove, createAll, togglePass: lihat, random: isiAcak, print, csv, closeResult };
         })();
 
         document.addEventListener("keydown", function (e) {
@@ -4337,7 +4393,7 @@ Minimum version required to store current data is: `+i+`.
                             </svg>
                             <span>Edit</span>
                         </button>
-                        <button type="button" onclick="Akun.open('guru', '${safeId}')" title="Nama pengguna dan kata sandi"
+                        <button type="button" onclick="Akun.open('guru', '${safeId}')" title="Ubah nama pengguna atau isi kata sandi sendiri"
                                 class="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 transition align-middle">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>

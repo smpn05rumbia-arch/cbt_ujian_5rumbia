@@ -108,7 +108,7 @@
             html, body { background: #fff !important; }
             body > *:not(#printCardsArea) { display: none !important; }
             #printCardsArea { display: block !important; }
-            #printCardsArea .kp-grid { grid-template-columns: 1fr 1fr; gap: 4mm; }
+            #printCardsArea .kp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4mm; padding: 1px; }
             #printCardsArea .kp-card { height: 62mm; min-height: 0; padding: 3mm 3.5mm; gap: 1.5mm; break-inside: avoid; page-break-inside: avoid; }
             #printCardsArea .kp-nisn { font-size: 15pt; padding: 1mm 2mm; margin: 0.5mm 0 1.2mm; }
             #printCardsArea .kp-name { font-size: 10pt; }
@@ -118,6 +118,14 @@
             #printCardsArea .kp-qr-cap { font-size: 5.8pt; }
             #printCardsArea .kp-foot { font-size: 6.5pt; padding-top: 1mm; max-height: 8.5mm; }
         }
+        /* ===== Kartu login guru ===== */
+        .ka-kartu { border: 1px solid #0f1e3d; padding: 0 !important; gap: 0 !important; overflow: hidden; }
+        .ka-atas { display: flex; align-items: center; gap: 2.5mm; padding: 2mm 3.5mm; background: #0f1e3d; color: #fff; border-bottom: 1mm solid #e0ae3f; }
+        .ka-atas img { width: 9mm; height: 9mm; object-fit: contain; background: #fff; border-radius: 50%; padding: .4mm; box-sizing: border-box; }
+        .ka-atas b { display: block; font-size: 11pt; line-height: 1.1; } .ka-atas span { font-size: 7pt; color: #f3d38a; }
+        .ka-kartu .kp-body { padding: 1.5mm 3.5mm; } .ka-kartu .kp-label { margin-top: 1.2mm; font-size: 6.5pt; }
+        .ka-kartu .ka-isi { font: 700 12pt ui-monospace, Consolas, monospace; line-height: 1.25; word-break: break-all; }
+        .ka-kartu .kp-foot { padding: 1mm 3.5mm 1.5mm !important; }
             /* ===== Pengamanan ujian ===== */
         body.exam-active { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
         body.exam-active textarea, body.exam-active input { -webkit-user-select: text; user-select: text; }
@@ -328,7 +336,7 @@
     </style>
 <script>try{if(sessionStorage.getItem("cbt_staff_session_v1"))document.documentElement.classList.add("staff-restoring");}catch(e){}</script>
     <!-- Harus tetap paling akhir di head, supaya urutan gaya sama seperti versi 3 -->
-    <link rel="stylesheet" href="aset/gaya.css?v=6">
+    <link rel="stylesheet" href="aset/gaya.css?v=7">
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 
@@ -605,11 +613,11 @@
     <div id="akunHasilModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-900/70 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="akunHasilTitle">
         <div class="bg-white rounded-2xl max-w-2xl w-full p-6 my-4">
             <h2 id="akunHasilTitle" class="text-xl font-extrabold text-slate-900">Akun siap dibagikan</h2>
-            <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">Catat, cetak, atau unduh sekarang. Kata sandi <strong>tidak bisa ditampilkan lagi</strong> setelah jendela ini ditutup. Kalau lupa, admin tinggal membuat yang baru.</p>
+            <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">Catat, cetak, atau unduh sekarang. Kata sandi <strong>tidak bisa ditampilkan lagi</strong> setelah jendela ini ditutup. Kalau hilang, tekan "Sandi baru" di baris gurunya.</p>
             <p id="akunHasilGagal" class="hidden mt-3 text-sm font-semibold text-rose-700"></p>
             <div class="mt-4 max-h-[50vh] overflow-auto rounded-xl border border-slate-300">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-slate-50 text-slate-600 sticky top-0"><tr><th class="py-2.5 px-3">Nama</th><th class="py-2.5 px-3">Nama pengguna</th><th class="py-2.5 px-3">Kata sandi</th></tr></thead>
+                    <thead class="bg-slate-50 text-slate-600 sticky top-0"><tr><th class="py-2.5 px-3">Nama</th><th class="py-2.5 px-3">Nama pengguna</th><th class="py-2.5 px-3">Kata sandi</th><th></th></tr></thead>
                     <tbody id="akunHasilBody" class="divide-y divide-slate-200"></tbody>
                 </table>
             </div>
@@ -617,6 +625,25 @@
                 <button type="button" onclick="Akun.csv()" class="px-4 py-2.5 rounded-xl border border-slate-400 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800">Unduh CSV</button>
                 <button type="button" onclick="Akun.print()" class="px-4 py-2.5 rounded-xl border border-slate-400 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800">Cetak kartu</button>
                 <button type="button" onclick="Akun.closeResult()" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-sm font-bold text-white">Sudah saya simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== KARTU LOGIN GURU & PROKTOR ==================== -->
+    <div id="kartuAkunModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-900/70 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="kartuAkunTitle">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 my-4">
+            <h2 id="kartuAkunTitle" class="text-xl font-extrabold text-slate-900">Kartu login</h2>
+            <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">Setiap kartu berisi kata sandi baru, karena kata sandi lama tidak bisa dibaca lagi. Pilih hanya guru yang memerlukannya.</p>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" onclick="Akun.pilih('aman')" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800">Yang belum pernah masuk</button>
+                <button type="button" onclick="Akun.pilih('semua')" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800">Semua</button>
+                <button type="button" onclick="Akun.pilih('')" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800">Kosongkan</button>
+            </div>
+            <div id="kartuAkunBody" onchange="Akun.hitungKartu()" class="mt-3 max-h-[50vh] overflow-auto rounded-xl border border-slate-300 divide-y divide-slate-200"></div>
+            <p id="kartuAkunInfo" class="mt-3 text-sm font-semibold text-amber-800"></p>
+            <div class="mt-4 flex flex-wrap justify-end gap-2.5">
+                <button type="button" onclick="Akun.tutupKartu()" class="px-4 py-2.5 rounded-xl border border-slate-400 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800">Batal</button>
+                <button type="button" id="kartuAkunBtn" onclick="Akun.buatKartu()" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-slate-200 disabled:text-slate-600 text-sm font-bold text-white">Buat kartu</button>
             </div>
         </div>
     </div>
@@ -1576,6 +1603,7 @@
                             <p class="text-[11px] text-slate-500">Klik tombol Edit pada baris guru untuk mengubah nama, mapel, token, durasi, status, atau kelas</p>
                         </div>
                         <div class="flex items-center gap-2">
+                            <button type="button" onclick="Akun.kartu()" class="px-3.5 py-2 rounded-lg border border-slate-400 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold">Kartu login</button>
                             <button type="button" id="akunSemuaBtn" onclick="Akun.createAll()" disabled class="px-3.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:bg-slate-200 disabled:text-slate-600 text-white text-xs font-bold">Memuat akun…</button>
                             <span id="adminTeacherCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                                 3 Guru
@@ -1950,7 +1978,7 @@
             if (document.activeElement === b) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
         }
     </script>
-    <script src="data.js?v=9"></script>
-    <script src="impor.js?v=9"></script>
+    <script src="data.js?v=10"></script>
+    <script src="impor.js?v=10"></script>
 </body>
 </html>
