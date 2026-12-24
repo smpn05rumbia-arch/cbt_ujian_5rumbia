@@ -5654,13 +5654,6 @@ Minimum version required to store current data is: `+i+`.
             backToStepVerify();
             showView("viewStart");
         }
-        /* Logo Pemda Kabupaten Jeneponto: jangan menimpa SVG fallback jika logo-jeneponto.png gagal dimuat */
-        (function applyJenepontoLogo() {
-            const logoImg = document.getElementById("jenepontoLogoImg");
-            if (logoImg) {
-                logoImg.classList.remove("hidden");
-            }
-        })();
 
 /* =========================================================================
    MODUL NILAI GURU: Nilai Harian, PTS, PAS/Semester + Nilai Akhir Rapor
