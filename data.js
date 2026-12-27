@@ -5777,7 +5777,7 @@ Minimum version required to store current data is: `+i+`.
         }
 
 /* =========================================================================
-   MODUL NILAI GURU: Nilai Harian, PTS, PAS/Semester + Nilai Akhir Rapor
+   MODUL NILAI GURU: Nilai Harian, PTS, PAS/Semester, Presensi + Nilai Akhir Rapor
    Modul ini digabung langsung di bawah script utama index.html.
    Bergantung pada fungsi/variabel global aplikasi: activeTeacher, registeredStudents,
    examResults, getKnownRombels, normalizeRombelValue, escapeHtml, openDialog,
@@ -5826,6 +5826,10 @@ Minimum version required to store current data is: `+i+`.
             wH: d.wH !== undefined ? d.wH : 40,
             wPTS: d.wPTS !== undefined ? d.wPTS : 20,
             wPAS: d.wPAS !== undefined ? d.wPAS : 40,
+            // Presensi: bobot 0 berarti tidak ikut dihitung. Sakit dan izin: "lewat", "separuh", atau "absen".
+            wPRS: d.wPRS !== undefined ? d.wPRS : 0,
+            prsS: d.prsS || "lewat",
+            prsI: d.prsI || "lewat",
             comps: Array.isArray(d.comps) ? d.comps : [],
             scores: d.scores && typeof d.scores === "object" ? d.scores : {}
         };
@@ -5922,15 +5926,101 @@ Minimum version required to store current data is: `+i+`.
         return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     }
 
+    /* ---------- PRESENSI SEBAGAI KOMPONEN NILAI ----------
+       Diambil dari menu Presensi siswa milik guru ini: kelas yang dipilih, sepanjang semester yang dipilih. */
+    const PRS_CARA = [["lewat", "Tidak dihitung"], ["separuh", "Dihitung setengah"], ["absen", "Dihitung tidak hadir"]];
+    let prs = { kunci: "", hari: null, gagal: false, belumAda: false }, prsUrut = 0;
+    const pakaiPrs = () => (Number(cur.wPRS) || 0) > 0;
+    const prsBelumSiap = () => pakaiPrs() && !prs.hari;
+
+    function prsRentang() {
+        const m = String(cur.ta).match(/\d{4}/), y = m ? Number(m[0]) : Number(defaultYear().slice(0, 4));
+        return cur.sem === "Genap" ? [(y + 1) + "-01-01", (y + 1) + "-06-30"] : [y + "-07-01", y + "-12-31"];
+    }
+
+    // Isian presensi di perangkat ini yang belum sampai ke server
+    function prsTertunda(tid, rombel, a, z) {
+        let d = {};
+        const hasil = {};
+        try { d = JSON.parse(localStorage.getItem("matabe_presensi_v1_" + tid) || "{}") || {}; } catch (e) { d = {}; }
+        Object.keys(d).forEach(k => {
+            const i = k.lastIndexOf("|"), t = k.slice(i + 1);
+            if (k.slice(0, i) === rombel && t >= a && t <= z && d[k] && d[k].u) hasil[t] = d[k].u;
+        });
+        return hasil;
+    }
+
+    async function muatPrs(paksa) {
+        if (!pakaiPrs() || !ui.rombel) return;
+        const tid = activeTeacher.id, rombel = ui.rombel, [a, z] = prsRentang(), kunci = [tid, rombel, a].join("|");
+        if (prs.kunci === kunci && !paksa) return;
+        if (prs.kunci !== kunci) prs = { kunci, hari: null };
+        prs.gagal = prs.belumAda = false;
+        const no = ++prsUrut, sebelum = prsTertunda(tid, rombel, a, z);
+        try {
+            const r = await sbRpc("matabe_presensi_ambil", { p_rombel: rombel, p_dari: a, p_sampai: z });
+            if (no !== prsUrut) return;
+            const per = {};
+            ((r && r.isi) || []).forEach(x => { per[x.tanggal] = Object.assign({}, x.data); });
+            [sebelum, prsTertunda(tid, rombel, a, z)].forEach(o => Object.keys(o).forEach(t => { per[t] = Object.assign(per[t] || {}, o[t]); }));
+            prs.hari = Object.keys(per).map(t => per[t]).filter(h => Object.keys(h).some(n => h[n]));
+        } catch (e) {
+            if (no !== prsUrut) return;
+            console.error("Presensi untuk nilai gagal dimuat:", e);
+            prs.gagal = true;
+            prs.belumAda = /PGRST202|^404/.test(String((e && e.message) || e));
+        }
+        segarkanPrs();
+    }
+
+    function prsDari(nisn) {
+        if (!prs.hari) return null;
+        const cara = { S: cur.prsS, I: cur.prsI };
+        let hadir = 0, n = 0;
+        prs.hari.forEach(h => {
+            const v = h[nisn];
+            if (v === "H" || v === "HP") { hadir++; n++; }
+            else if (v === "A") n++;
+            else if (cara[v] === "separuh") { hadir += 0.5; n++; }
+            else if (cara[v] === "absen") n++;
+        });
+        return n ? hadir * 100 / n : null;
+    }
+
+    function prsInfo() {
+        if (!pakaiPrs()) return `<p class="text-[11px] text-slate-500 mt-1.5">Bobot presensi masih 0, jadi kehadiran belum ikut dihitung. Untuk memakainya, isi bobotnya (misalnya 10) lalu kurangi bobot lain supaya totalnya 100%.</p>`;
+        const pilih = (k, l) => `<label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">${l}
+            <select data-set="${k}" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-800">${PRS_CARA.map(([v, t]) => `<option value="${v}"${cur[k] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+        const sem = `semester ${escapeHtml(cur.sem.toLowerCase())} ${escapeHtml(cur.ta)}`;
+        let ket;
+        if (prs.gagal) ket = `<p class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">${prs.belumAda ? "Presensi belum aktif di server. Admin perlu menjalankan tahap5_presensi.sql." : prs.hari ? "Presensi terbaru belum bisa dimuat. Yang dipakai adalah data yang terakhir terbaca." : "Presensi belum bisa dimuat, jadi nilai akhir belum ditampilkan. Periksa koneksi internet."} <button type="button" data-act="prsulang" class="underline">Coba lagi</button></p>`;
+        else if (!prs.hari) ket = `<p class="text-[11px] text-slate-500">Memuat presensi...</p>`;
+        else if (!prs.hari.length) ket = `<p class="text-[11px] text-slate-500">Belum ada presensi kelas ${escapeHtml(ui.rombel)} pada ${sem}, jadi bobot ini belum berpengaruh. Isi di menu Presensi siswa.</p>`;
+        else ket = `<p class="text-[11px] text-slate-500">Nilai presensi = jumlah hadir ÷ jumlah pertemuan yang dihitung × 100. Diambil dari ${prs.hari.length} tanggal di menu Presensi siswa, kelas ${escapeHtml(ui.rombel)}, ${sem}.</p>`;
+        return `<div class="mt-3 pt-3 border-t border-slate-100 space-y-2"><div class="flex flex-wrap items-center gap-3">${pilih("prsS", "Sakit")}${pilih("prsI", "Izin")}</div>${ket}</div>`;
+    }
+
+    // Perbarui angka di layar tanpa menggambar ulang tabel, supaya guru yang sedang mengetik tidak terganggu
+    function segarkanPrs() {
+        const el = $("gbPrs");
+        if (!el || !activeTeacher || !cur) return;
+        el.innerHTML = prsInfo();
+        studentsOf(ui.rombel).forEach(s => refreshRow(s.nisn, true));
+        updateFoot();
+    }
+
     function calc(nisn, comps) {
         const g = {
             H: avgOf(nisn, comps.filter(c => c.type === "H")),
             PTS: avgOf(nisn, comps.filter(c => c.type === "PTS")),
-            PAS: avgOf(nisn, comps.filter(c => c.type === "PAS"))
+            PAS: avgOf(nisn, comps.filter(c => c.type === "PAS")),
+            PRS: pakaiPrs() ? prsDari(nisn) : null
         };
-        const w = { H: Number(cur.wH) || 0, PTS: Number(cur.wPTS) || 0, PAS: Number(cur.wPAS) || 0 };
+        // Kehadiran saja tidak cukup untuk jadi nilai akhir, dan nilai tidak ditampilkan sebelum presensi terbaca.
+        const w = { H: Number(cur.wH) || 0, PTS: Number(cur.wPTS) || 0, PAS: Number(cur.wPAS) || 0, PRS: Number(cur.wPRS) || 0 };
+        if (prsBelumSiap() || !["H", "PTS", "PAS"].some(k => g[k] !== null && w[k] > 0)) return { ...g, final: null };
         let sum = 0, wsum = 0;
-        ["H", "PTS", "PAS"].forEach(k => { if (g[k] !== null && w[k] > 0) { sum += g[k] * w[k]; wsum += w[k]; } });
+        ["H", "PTS", "PAS", "PRS"].forEach(k => { if (g[k] !== null && w[k] > 0) { sum += g[k] * w[k]; wsum += w[k]; } });
         return { ...g, final: wsum > 0 ? sum / wsum : null };
     }
 
@@ -5943,7 +6033,7 @@ Minimum version required to store current data is: `+i+`.
     }
 
     /* ---------- RENDER ---------- */
-    function render() {
+    function render(paksa) {
         const box = $("teacherPanel-grades");
         if (!box || !activeTeacher) return;
         load();
@@ -5953,7 +6043,10 @@ Minimum version required to store current data is: `+i+`.
         const comps = visibleComps();
         const students = studentsOf(ui.rombel);
         const inp = "px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-800 focus:bg-white focus:border-blue-600 outline-none";
-        const wTotal = (Number(cur.wH) || 0) + (Number(cur.wPTS) || 0) + (Number(cur.wPAS) || 0);
+        const wTotal = (Number(cur.wH) || 0) + (Number(cur.wPTS) || 0) + (Number(cur.wPAS) || 0) + (Number(cur.wPRS) || 0);
+        const denganPrs = pakaiPrs();
+        muatPrs(paksa === true);
+        const [rH, rPTS, rPAS] = denganPrs ? ["gb-r4", "gb-r3", "gb-r2"] : ["gb-r3", "gb-r2", "gb-r1"];
 
         const head = comps.map(c => `
             <th class="py-2 px-2 min-w-[128px] align-top border-l border-slate-200">
@@ -5985,9 +6078,10 @@ Minimum version required to store current data is: `+i+`.
                     <td class="py-1.5 px-2 font-semibold text-slate-800 gb-s gb-l1" title="${escapeHtml(s.name)}"><span class="gb-name">${escapeHtml(s.name)}</span></td>
                     <td class="py-2 px-2.5 whitespace-nowrap"><div class="flex items-center gap-2"><span class="font-mono text-xs font-bold text-blue-800">${escapeHtml(s.nisn)}</span><button type="button" data-act="clrrow" data-nisn="${escapeHtml(s.nisn)}" title="Kosongkan semua nilai siswa ini" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100">Kosong</button></div></td>
                     ${cells}
-                    <td class="py-2 px-2.5 text-center text-xs font-bold text-blue-800 gb-s gb-r3 c-H">${fmt(k.H)}</td>
-                    <td class="py-2 px-2.5 text-center text-xs font-bold text-amber-800 gb-s gb-r2 c-PTS">${fmt(k.PTS)}</td>
-                    <td class="py-2 px-2.5 text-center text-xs font-bold text-purple-800 gb-s gb-r1 c-PAS">${fmt(k.PAS)}</td>
+                    <td class="py-2 px-2.5 text-center text-xs font-bold text-blue-800 gb-s ${rH} c-H">${fmt(k.H)}</td>
+                    <td class="py-2 px-2.5 text-center text-xs font-bold text-amber-800 gb-s ${rPTS} c-PTS">${fmt(k.PTS)}</td>
+                    <td class="py-2 px-2.5 text-center text-xs font-bold text-purple-800 gb-s ${rPAS} c-PAS">${fmt(k.PAS)}</td>
+                    ${denganPrs ? `<td class="py-2 px-2.5 text-center text-xs font-bold text-slate-700 gb-s gb-r1 c-PRS">${fmt(k.PRS)}</td>` : ""}
                     <td class="py-2 px-2.5 text-center font-heading text-base font-extrabold gb-s gb-r0 c-F ${finalClass(k.final)}">${finalCell(k.final)}</td>
                 </tr>`;
             }).join("");
@@ -6015,12 +6109,13 @@ Minimum version required to store current data is: `+i+`.
                 <div class="pt-3 border-t border-slate-100">
                     <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Bobot Nilai Akhir (%)</span>
                     <div class="flex flex-wrap items-center gap-3">
-                        ${[["wH", "Harian"], ["wPTS", "PTS"], ["wPAS", "PAS"]].map(([k, l]) => `
+                        ${[["wH", "Harian"], ["wPTS", "PTS"], ["wPAS", "PAS"], ["wPRS", "Presensi"]].map(([k, l]) => `
                         <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">${l}
                             <input type="number" min="0" max="100" data-set="${k}" value="${escapeHtml(String(cur[k]))}" class="${inp} w-20 text-center"></label>`).join("")}
                         <span class="text-[11px] font-bold ${wTotal === 100 ? "text-emerald-700" : "text-amber-700"}">Total: ${wTotal}%${wTotal === 100 ? "" : " (disarankan 100%; nilai akhir tetap dinormalkan)"}</span>
                     </div>
                     <p class="text-[11px] text-slate-500 mt-1.5">Nilai akhir = rata-rata tiap kelompok × bobot. Kelompok yang belum punya nilai tidak ikut dihitung.</p>
+                    <div id="gbPrs">${prsInfo()}</div>
                 </div>
             </div>
 
@@ -6058,9 +6153,10 @@ Minimum version required to store current data is: `+i+`.
                             <tr>
                                 <th class="py-2 px-2.5 gb-s gb-l0">No</th><th class="py-2 px-2.5 gb-s gb-l1">Nama</th><th class="py-2 px-2.5">NISN</th>
                                 ${head}
-                                <th class="py-2 px-2.5 text-center gb-s gb-r3">Rata H</th>
-                                <th class="py-2 px-2.5 text-center gb-s gb-r2">PTS</th>
-                                <th class="py-2 px-2.5 text-center gb-s gb-r1">PAS</th>
+                                <th class="py-2 px-2.5 text-center gb-s ${rH}">Rata H</th>
+                                <th class="py-2 px-2.5 text-center gb-s ${rPTS}">PTS</th>
+                                <th class="py-2 px-2.5 text-center gb-s ${rPAS}">PAS</th>
+                                ${denganPrs ? `<th class="py-2 px-2.5 text-center gb-s gb-r1" title="Nilai presensi">Hadir</th>` : ""}
                                 <th class="py-2 px-2.5 text-center gb-s gb-r0">Nilai Akhir</th>
                             </tr>
                         </thead>
@@ -6085,17 +6181,18 @@ Minimum version required to store current data is: `+i+`.
         el.textContent = `Rata-rata kelas: ${r1(avg)} • Tertinggi: ${Math.max(...finals)} • Terendah: ${Math.min(...finals)} • Di bawah KKM (${cur.kkm}): ${below} siswa`;
     }
 
-    function refreshRow(nisn) {
+    function refreshRow(nisn, tanpaKaki) {
         const tr = document.querySelector(`#teacherPanel-grades tr[data-nisn="${CSS.escape(nisn)}"]`);
         if (!tr) return;
         const k = calc(nisn, visibleComps());
         tr.querySelector(".c-H").textContent = fmt(k.H);
         tr.querySelector(".c-PTS").textContent = fmt(k.PTS);
         tr.querySelector(".c-PAS").textContent = fmt(k.PAS);
+        if (tr.querySelector(".c-PRS")) tr.querySelector(".c-PRS").textContent = fmt(k.PRS);
         const f = tr.querySelector(".c-F");
         f.textContent = finalCell(k.final);
         f.className = "py-2 px-2.5 text-center font-heading text-base font-extrabold gb-s gb-r0 c-F " + finalClass(k.final);
-        updateFoot();
+        if (!tanpaKaki) updateFoot();
     }
 
     /* ---------- AKSI ---------- */
@@ -6307,8 +6404,9 @@ Minimum version required to store current data is: `+i+`.
         const comps = visibleComps();
         const students = studentsOf(ui.rombel);
         if (!students.length) { openDialog({ title: "Tidak Ada Data", message: "Belum ada siswa untuk diekspor." }); return; }
+        if (prsBelumSiap()) { openDialog({ title: "Presensi Belum Terbaca", message: "Bobot presensi dipakai, tetapi data presensinya belum termuat. Tunggu sebentar atau tekan Coba lagi, supaya nilai akhirnya tidak keliru." }); return; }
         const esc = v => '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"';
-        const header = ["No", "NISN", "Nama", "Rombel", ...comps.map(c => `${c.name} (${TYPES[c.type].label})`), "Rata Harian", "PTS", "PAS", "Nilai Akhir"];
+        const header = ["No", "NISN", "Nama", "Rombel", ...comps.map(c => `${c.name} (${TYPES[c.type].label})`), "Rata Harian", "PTS", "PAS", ...(pakaiPrs() ? ["Presensi"] : []), "Nilai Akhir"];
         const lines = [header.map(esc).join(";")];
         students.forEach((s, i) => {
             const k = calc(s.nisn, comps);
@@ -6316,6 +6414,7 @@ Minimum version required to store current data is: `+i+`.
                 i + 1, '="' + s.nisn + '"', s.name, ui.rombel,
                 ...comps.map(c => (cur.scores[s.nisn] || {})[c.id]),
                 k.H === null ? "" : r1(k.H), k.PTS === null ? "" : r1(k.PTS), k.PAS === null ? "" : r1(k.PAS),
+                ...(pakaiPrs() ? [k.PRS === null ? "" : r1(k.PRS)] : []),
                 k.final === null ? "" : Math.round(k.final)
             ].map(esc).join(";"));
         });
@@ -6537,6 +6636,7 @@ Minimum version required to store current data is: `+i+`.
         const comps = visibleComps();
         const students = studentsOf(ui.rombel);
         if (!students.length) return;
+        if (prsBelumSiap()) { openDialog({ title: "Presensi Belum Terbaca", message: "Bobot presensi dipakai, tetapi data presensinya belum termuat. Tunggu sebentar atau tekan Coba lagi, supaya nilai akhirnya tidak keliru." }); return; }
         const th = "border:1px solid #475569;padding:4px 6px;font-size:11px;background:#e2e8f0;";
         const td = "border:1px solid #475569;padding:4px 6px;font-size:11px;";
         const body = students.map((s, i) => {
@@ -6544,16 +6644,17 @@ Minimum version required to store current data is: `+i+`.
             return `<tr><td style="${td}text-align:center">${i + 1}</td><td style="${td}">${escapeHtml(s.nisn)}</td><td style="${td}">${escapeHtml(s.name)}</td>` +
                 comps.map(c => `<td style="${td}text-align:center">${escapeHtml(String((cur.scores[s.nisn] || {})[c.id] ?? ""))}</td>`).join("") +
                 `<td style="${td}text-align:center">${fmt(k.H)}</td><td style="${td}text-align:center">${fmt(k.PTS)}</td><td style="${td}text-align:center">${fmt(k.PAS)}</td>` +
+                (pakaiPrs() ? `<td style="${td}text-align:center">${fmt(k.PRS)}</td>` : "") +
                 `<td style="${td}text-align:center;font-weight:bold">${finalCell(k.final)}</td></tr>`;
         }).join("");
         $("printCardsArea").innerHTML = `
             <div style="font-family:Inter,sans-serif;color:#0f172a">
                 <h2 style="margin:0;font-size:15px">REKAP NILAI ${escapeHtml(normalizeSubjectName(activeTeacher.subject).toUpperCase())}</h2>
-                <p style="margin:2px 0 8px;font-size:11px">${escapeHtml(examConfig.schoolName)} • Rombel ${escapeHtml(ui.rombel)} • Semester ${escapeHtml(cur.sem)} • TA ${escapeHtml(cur.ta)} • KKM ${escapeHtml(String(cur.kkm))} • Guru: ${escapeHtml(activeTeacher.name)}</p>
+                <p style="margin:2px 0 8px;font-size:11px">${escapeHtml(examConfig.schoolName)} • Rombel ${escapeHtml(ui.rombel)} • Semester ${escapeHtml(cur.sem)} • TA ${escapeHtml(cur.ta)} • KKM ${escapeHtml(String(cur.kkm))} • Guru: ${escapeHtml(activeTeacher.name)}${pakaiPrs() ? `<br>Bobot: harian ${cur.wH}, PTS ${cur.wPTS}, PAS ${cur.wPAS}, presensi ${cur.wPRS}` : ""}</p>
                 <table style="border-collapse:collapse;width:100%"><thead><tr>
                     <th style="${th}">No</th><th style="${th}">NISN</th><th style="${th}">Nama</th>
                     ${comps.map(c => `<th style="${th}">${escapeHtml(c.name)}<br>(${TYPES[c.type].label})</th>`).join("")}
-                    <th style="${th}">Rata H</th><th style="${th}">PTS</th><th style="${th}">PAS</th><th style="${th}">Nilai Akhir</th>
+                    <th style="${th}">Rata H</th><th style="${th}">PTS</th><th style="${th}">PAS</th>${pakaiPrs() ? `<th style="${th}">Presensi</th>` : ""}<th style="${th}">Nilai Akhir</th>
                 </tr></thead><tbody>${body}</tbody></table>
             </div>`;
         window.print();
@@ -6604,6 +6705,7 @@ Minimum version required to store current data is: `+i+`.
             case "tpl": downloadTemplate(); break;
             case "csv": exportCsv(); break;
             case "print": printRecap(); break;
+            case "prsulang": muatPrs(true); segarkanPrs(); break;
         }
     }
 
@@ -6613,7 +6715,7 @@ Minimum version required to store current data is: `+i+`.
         if (!key) return;
         const v = e.target.value;
         if (key === "rombel") { ui.rombel = v; render(); return; }
-        if (key === "sem" || key === "ta") cur[key] = v.trim() || cur[key];
+        if (["sem", "ta", "prsS", "prsI"].includes(key)) cur[key] = v.trim() || cur[key];
         else {
             const n = parseFloat(v);
             cur[key] = isFinite(n) ? Math.min(Math.max(n, 0), 100) : cur[key];
@@ -6636,15 +6738,18 @@ Minimum version required to store current data is: `+i+`.
 #teacherPanel-grades .gb-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   font-size:12px;line-height:1.25;white-space:normal;word-break:break-word}
 #teacherPanel-grades .gb-r0{right:0;min-width:58px;width:58px;border-left:2px solid #cbd5e1}
-#teacherPanel-grades .gb-r1{right:58px;min-width:46px;width:46px}
-#teacherPanel-grades .gb-r2{right:104px;min-width:46px;width:46px}
-#teacherPanel-grades .gb-r3{right:150px;min-width:46px;width:46px;box-shadow:-2px 0 0 #e2e8f0}
-#teacherPanel-grades thead .gb-r0,#teacherPanel-grades thead .gb-r1,#teacherPanel-grades thead .gb-r2,#teacherPanel-grades thead .gb-r3{padding-left:4px!important;padding-right:4px!important;line-height:1.1}
+#teacherPanel-grades .gb-r1{right:56px;min-width:46px;width:46px}
+#teacherPanel-grades .gb-r2{right:102px;min-width:46px;width:46px}
+#teacherPanel-grades .gb-r3{right:148px;min-width:46px;width:46px;box-shadow:-2px 0 0 #e2e8f0}
+#teacherPanel-grades .gb-r4{right:194px;min-width:46px;width:46px;box-shadow:-2px 0 0 #e2e8f0}
+#teacherPanel-grades .gb-r4~.gb-r3{box-shadow:none}
+#teacherPanel-grades .gb-r0,#teacherPanel-grades .gb-r1,#teacherPanel-grades .gb-r2,#teacherPanel-grades .gb-r3,#teacherPanel-grades .gb-r4{padding-left:3px!important;padding-right:3px!important;white-space:normal!important}
+#teacherPanel-grades thead .gb-r0,#teacherPanel-grades thead .gb-r1,#teacherPanel-grades thead .gb-r2,#teacherPanel-grades thead .gb-r3,#teacherPanel-grades thead .gb-r4{padding-left:4px!important;padding-right:4px!important;line-height:1.1}
 @media (max-width:767px){
   #teacherPanel-grades .gb-l0{display:none}
   #teacherPanel-grades .gb-l1{left:0;min-width:92px;width:92px;max-width:92px}
   /* Layar kecil: kolom rata-rata/nilai akhir ikut bergulir agar kolom TH, PTS, SAS tidak tertutup */
-  #teacherPanel-grades .gb-r0,#teacherPanel-grades .gb-r1,#teacherPanel-grades .gb-r2,#teacherPanel-grades .gb-r3{position:static}
+  #teacherPanel-grades .gb-r0,#teacherPanel-grades .gb-r1,#teacherPanel-grades .gb-r2,#teacherPanel-grades .gb-r3,#teacherPanel-grades .gb-r4{position:static}
 }`;
         document.head.appendChild(st);
     }
@@ -6727,7 +6832,7 @@ Minimum version required to store current data is: `+i+`.
                 pn.classList.toggle("hidden", t !== tab);
             });
             if (tab === "results") renderResultsPanel("t");
-            if (tab === "grades") render();
+            if (tab === "grades") render(true);
         };
     }
 
