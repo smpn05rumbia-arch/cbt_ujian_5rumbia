@@ -3,10 +3,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Masuk guru / pengawas - MAPPATABE'</title>
+<title>MAPPATABE' Guru</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=../#guru">
-<script>location.replace("../#guru");</script>
+<meta name="theme-color" content="#1f4f96">
+<link rel="manifest" href="aplikasi.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<!-- Pintu masuk guru, pengawas, dan admin. Halaman ini juga tempat memasang aplikasinya; halaman ujian siswa tidak ikut berubah. -->
+<script>
+var KUNCI = "mappatabe_guru_langsung", q = new URLSearchParams(location.search);
+var terpasang = q.has("app") || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+var langsung = false;
+try { langsung = localStorage.getItem(KUNCI) === "1"; } catch (e) {}
+// Dari ikon aplikasi, dari aplikasi ujian, atau yang sudah pernah memilih Masuk: langsung ke halaman masuk.
+if (terpasang || /MatabeApp/.test(navigator.userAgent) || (langsung && !q.has("pasang"))) location.replace("../#guru");
+</script>
+<style>
+@font-face{font-family:'Plus Jakarta Sans';font-weight:200 800;font-display:swap;src:url(../aset/huruf-latin.woff2) format('woff2')}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#e9f0fa;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#16243f;line-height:1.5}
+main{width:100%;max-width:420px;background:#fff;border:1px solid #cfdcee;border-radius:16px;padding:28px 24px;text-align:center}
+main>img{width:76px;height:76px;object-fit:contain}h1{font-size:26px;line-height:1.25;margin:8px 0 4px}p{margin:0 0 16px;font-size:16px;color:#3c4a63}
+.btn{display:block;width:100%;min-height:52px;padding:13px;border-radius:12px;font:inherit;font-size:17px;font-weight:700;text-align:center;text-decoration:none;border:1.5px solid #1f4f96;margin-bottom:10px;cursor:pointer}
+.utama{background:#1f4f96;color:#fff}.kedua{background:#fff;color:#1f4f96}.btn:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
+section{text-align:left;border-top:1px solid #d9e3f1;margin-top:18px;padding-top:18px}h2{font-size:18px;margin:0 0 4px}ol{margin:0 0 6px;padding-left:22px;font-size:16px;color:#3c4a63}li{margin-bottom:6px}
+.ingat{background:#fff8e1;color:#5b4408;border-radius:12px;padding:11px 14px;font-size:15px}[hidden]{display:none}
+</style>
 </head>
-<body><p><a href="../#guru">Buka halaman masuk guru / pengawas</a></p></body>
+<body>
+<main>
+<img src="../logo.png?v=1" alt="" onerror="this.remove()">
+<h1>MAPPATABE' Guru</h1>
+<p>Untuk guru, pengawas, dan admin.</p>
+<a class="btn utama" id="masuk" href="../#guru">Masuk</a>
+<section id="pasang">
+<h2 id="judul">Pasang di perangkat ini</h2>
+<p id="ket">Setelah dipasang, cukup buka dari ikonnya, tanpa membuka browser dulu.</p>
+<button type="button" class="btn kedua" id="tombol">Pasang aplikasi guru</button>
+<ol id="cara" hidden></ol>
+<p class="ingat" id="luar" hidden>Halaman ini terbuka di dalam aplikasi lain, seperti WhatsApp. Tekan menu titik tiga, pilih <b>Buka di Chrome</b>, lalu pasang dari sana.</p>
+</section>
+</main>
+<script>
+(function () {
+    var $ = function (i) { return document.getElementById(i); }, tawaran = null, ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+    function cara(langkah) { $("cara").innerHTML = langkah.map(function (l) { return "<li>" + l + "</li>"; }).join(""); $("cara").hidden = false; }
+    $("masuk").addEventListener("click", function () { try { localStorage.setItem(KUNCI, "1"); } catch (e) {} });
+    if (android && /; wv\)|FBAN|FBAV|Instagram|WhatsApp/.test(ua)) { $("luar").hidden = false; $("tombol").hidden = true; return; }
+    if (ios) { $("tombol").hidden = true; cara(["Buka halaman ini di Safari.", "Tekan tombol <b>Bagikan</b>.", "Pilih <b>Tambah ke Layar Utama</b>."]); return; }
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); tawaran = e; $("cara").hidden = true; });
+    window.addEventListener("appinstalled", function () {
+        $("judul").textContent = "Sudah terpasang"; $("ket").textContent = "Buka MAPPATABE' Guru dari ikonnya di layar."; $("tombol").hidden = true; $("cara").hidden = true;
+    });
+    $("tombol").addEventListener("click", function () {
+        if (tawaran) { tawaran.prompt(); tawaran = null; return; }
+        cara(android
+            ? ["Tekan menu titik tiga (⋮) di pojok Chrome.", "Pilih <b>Tambahkan ke layar utama</b>.", "Pilih <b>Instal</b>, bukan Buat pintasan."]
+            : ["Pakai Chrome atau Edge.", "Tekan ikon pasang di ujung kanan bilah alamat.", "Kalau ikonnya tidak ada, aplikasinya mungkin sudah terpasang."]);
+    });
+})();
+</script>
+</body>
 </html>
